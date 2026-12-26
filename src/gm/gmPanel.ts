@@ -10,7 +10,7 @@ import { SLOT_ORDER } from '../data/modules';
  */
 export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | null, onBuildChange: () => void): HTMLElement {
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:25;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:4px;';
+  wrap.style.cssText = 'position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:42%;transform:translateX(-50%);z-index:25;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:4px;';
 
   const toggle = document.createElement('button');
   toggle.type = 'button';
@@ -20,7 +20,7 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
 
   const tray = document.createElement('div');
   tray.className = 'fw-panel';
-  tray.style.cssText = 'display:none;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px;max-width:92vw;';
+  tray.style.cssText = 'display:none;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px;max-width:min(440px,58vw);';
   let open = false;
   let rarityIdx = 0;
 

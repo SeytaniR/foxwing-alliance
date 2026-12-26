@@ -9,6 +9,7 @@ export interface BakedAircraft {
 
 export class SpriteBank {
   readonly images: Record<string, HTMLCanvasElement> = {};
+  readonly shadows: Record<string, HTMLCanvasElement> = {};
   readonly ready: Record<string, boolean> = {};
   loadedCount = 0;
 
@@ -47,6 +48,22 @@ export class SpriteBank {
 
   isReady(key: string): boolean {
     return !!this.ready[key] && !!this.images[key];
+  }
+
+  getShadowCanvas(key: string): HTMLCanvasElement | null {
+    if (this.shadows[key]) return this.shadows[key];
+    if (!this.isReady(key)) return null;
+    const src = this.images[key];
+    const sc = document.createElement('canvas');
+    sc.width = src.width;
+    sc.height = src.height;
+    const sctx = sc.getContext('2d')!;
+    sctx.drawImage(src, 0, 0);
+    sctx.globalCompositeOperation = 'source-in';
+    sctx.fillStyle = '#081420';
+    sctx.fillRect(0, 0, sc.width, sc.height);
+    this.shadows[key] = sc;
+    return sc;
   }
 
   bakeAircraft(build: AircraftBuild): BakedAircraft {

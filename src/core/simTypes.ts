@@ -1,6 +1,24 @@
 import type { Poolable } from './pool';
 import type { EnemyKind } from '../data/enemies';
 
+export interface PooledSegment {
+  x: number;
+  y: number;
+  angle: number;
+  radius: number;
+  flash: number;
+}
+
+export interface GroundRuin {
+  x: number;
+  y: number;
+  rot: number;
+  life: number;
+  maxLife: number;
+  smokeTimer: number;
+  seaPlatform: boolean;
+}
+
 export interface PooledEnemy extends Poolable {
   id: number;
   kind: EnemyKind;
@@ -10,12 +28,17 @@ export interface PooledEnemy extends Poolable {
   vy: number;
   angle: number;
   turretAngle: number;
+  speed: number;
   hp: number;
   maxHp: number;
   pips: number;
   maxPips: number;
   radius: number;
   flash: number;
+  defeated: boolean;
+  deathTimer: number;
+  deathStep: number;
+  deathIdx: number;
   timer: number;
   aimTimer: number;
   bombCooldown: number;
@@ -24,12 +47,34 @@ export interface PooledEnemy extends Poolable {
   lockX: number;
   lockY: number;
   seaPlatform: boolean;
-  // Used by articulated centipede & curved kamikaze
+  hoverPhase: number;
+  smokeTimer: number;
+  dripTimer: number;
+  // Crab boss fields
+  abilityTimer: number;
+  nextAbility: number; // 0 = HOOK, 1 = DASH
+  turretCooldown: number;
+  turretLockTimer: number;
+  turretLockBeeped: boolean;
+  dashDirX: number;
+  dashDirY: number;
+  dashHitPlayer: boolean;
+  hookX: number;
+  hookY: number;
+  hookVx: number;
+  hookVy: number;
+  hookAngle: number;
+  hookCaught: boolean;
+  // Centipede & Kamikaze fields
   phase: number;
+  swoopBaseAngle: number;
+  zigDir: number;
+  coilTurnDir: number;
   sx: number;
   sy: number;
   cx: number;
   cy: number;
+  segments: PooledSegment[];
 }
 
 export type ProjectileKind =
@@ -94,7 +139,21 @@ export type SimEvent =
   | { type: 'hit_player'; shield: boolean }
   | { type: 'dash' }
   | { type: 'special' }
-  | { type: 'shake'; mag: number; dur: number };
+  | { type: 'shake'; mag: number; dur: number }
+  | { type: 'turret_lock' }
+  | { type: 'cannon_boom' }
+  | { type: 'dash_charge' }
+  | { type: 'dash_launch' }
+  | { type: 'hook_windup' }
+  | { type: 'hook_launch' }
+  | { type: 'hook_latch' }
+  | { type: 'crunch_impact' }
+  | { type: 'centipede_hiss' }
+  | { type: 'venom_splash' }
+  | { type: 'drone_arm' }
+  | { type: 'drone_launch' }
+  | { type: 'kamikaze_boom' }
+  | { type: 'armor_hit' };
 
 export interface PlayerState {
   id: number;
@@ -122,6 +181,9 @@ export interface PlayerState {
   poisonTimer: number;
   poisonTick: number;
   poisonDps: number;
+  hooked: boolean;
+  kbVx: number;
+  kbVy: number;
   fireCd: number;
   sideCd: number;
   flamerCd: number;

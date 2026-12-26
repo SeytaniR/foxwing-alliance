@@ -15,7 +15,7 @@ export interface EnemyArchetype {
 
 /**
  * Enemy Pool registry (Rule 12): every enemy is spawned from reusable pools
- * using data-driven archetypes.
+ * using data-driven archetypes faithful to the prototype stats.
  */
 export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
   aa_turret: {
@@ -36,9 +36,9 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
     isGround: false,
     isBoss: false,
     maxHp: 55,
-    radius: 17,
-    drawSize: 52,
-    speed: 175,
+    radius: 16,
+    drawSize: 56,
+    speed: 290,
     xp: 25
   },
   crab: {
@@ -46,10 +46,10 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
     nameKey: 'enemy.crab',
     isGround: false,
     isBoss: true,
-    maxHp: 520,
-    radius: 44,
-    drawSize: 120,
-    speed: 82,
+    maxHp: 1200,
+    radius: 54,
+    drawSize: 188,
+    speed: 108,
     xp: 180
   },
   centipede: {
@@ -57,10 +57,10 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
     nameKey: 'enemy.centipede',
     isGround: false,
     isBoss: true,
-    maxHp: 460,
-    radius: 30,
-    drawSize: 64,
-    speed: 188,
+    maxHp: 1100,
+    radius: 28,
+    drawSize: 86,
+    speed: 225,
     xp: 190
   }
 };

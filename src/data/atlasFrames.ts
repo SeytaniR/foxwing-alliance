@@ -2,184 +2,232 @@
 export const ATLAS_URL = 'assets/sprites/atlas.png';
 
 export const ATLAS_FRAMES: Record<string, readonly [number, number, number, number]> = {
-  "crab_hull": [
-    2,
-    2,
-    896,
-    224
-  ],
   "crab_turret": [
-    900,
+    906,
     2,
     192,
     192
   ],
-  "kamikaze_drone": [
-    1480,
-    2,
-    256,
-    128
-  ],
-  "centipede_parts": [
-    1094,
-    2,
-    384,
-    128
+  "crab_hook": [
+    1432,
+    228,
+    96,
+    96
   ],
   "aa_base": [
-    1494,
+    1530,
     228,
     96,
     96
   ],
   "aa_turret": [
-    1592,
+    1628,
+    228,
+    96,
+    96
+  ],
+  "aa_ruin": [
+    1726,
     228,
     96,
     96
   ],
   "player_bomb": [
-    1690,
+    1824,
     228,
     64,
     64
   ],
   "mod_hull_crimson": [
-    584,
-    228,
+    1876,
+    2,
     128,
     128
   ],
   "mod_hull_ironclad": [
-    714,
+    2,
     228,
     128,
     128
   ],
   "mod_hull_stealth": [
-    844,
+    132,
     228,
     128,
     128
   ],
   "mod_hull_royal": [
-    974,
+    262,
     228,
     128,
     128
   ],
   "mod_cabin_ace": [
-    1756,
+    1890,
     228,
     64,
     64
   ],
   "mod_cabin_dome": [
-    1822,
+    1956,
     228,
     64,
     64
   ],
   "mod_cabin_tesla": [
-    1888,
-    228,
-    64,
-    64
-  ],
-  "mod_cabin_gunner": [
-    1954,
-    228,
-    64,
-    64
-  ],
-  "mod_lift_biplane": [
-    1738,
-    2,
-    192,
-    128
-  ],
-  "mod_lift_delta": [
-    2,
-    228,
-    192,
-    128
-  ],
-  "mod_lift_swept": [
-    196,
-    228,
-    192,
-    128
-  ],
-  "mod_lift_rotors": [
-    390,
-    228,
-    192,
-    128
-  ],
-  "mod_prop_rockets": [
-    1104,
-    228,
-    128,
-    128
-  ],
-  "mod_prop_turbine": [
-    1234,
-    228,
-    128,
-    128
-  ],
-  "mod_prop_pulse": [
-    1364,
-    228,
-    128,
-    128
-  ],
-  "mod_wpn_mg": [
     2,
     358,
     64,
     64
   ],
-  "mod_wpn_cannon": [
+  "mod_cabin_gunner": [
     68,
     358,
     64,
     64
   ],
-  "mod_wpn_gatling": [
+  "mod_lift_biplane": [
+    1100,
+    2,
+    192,
+    128
+  ],
+  "mod_lift_delta": [
+    1294,
+    2,
+    192,
+    128
+  ],
+  "mod_lift_swept": [
+    1488,
+    2,
+    192,
+    128
+  ],
+  "mod_lift_rotors": [
+    1682,
+    2,
+    192,
+    128
+  ],
+  "mod_prop_rockets": [
+    392,
+    228,
+    128,
+    128
+  ],
+  "mod_prop_turbine": [
+    522,
+    228,
+    128,
+    128
+  ],
+  "mod_prop_pulse": [
+    652,
+    228,
+    128,
+    128
+  ],
+  "mod_wpn_mg": [
     134,
     358,
     64,
     64
   ],
-  "mod_wpn_tesla": [
+  "mod_wpn_cannon": [
     200,
     358,
     64,
     64
   ],
-  "mod_wpn_side_pod": [
+  "mod_wpn_gatling": [
     266,
     358,
     64,
     64
   ],
-  "mod_wpn_flamer": [
+  "mod_wpn_tesla": [
     332,
     358,
     64,
     64
   ],
-  "mod_wpn_turret": [
+  "mod_wpn_side_pod": [
     398,
     358,
     64,
     64
   ],
-  "mod_wpn_shield_gen": [
+  "mod_wpn_flamer": [
     464,
     358,
     64,
     64
+  ],
+  "mod_wpn_turret": [
+    530,
+    358,
+    64,
+    64
+  ],
+  "mod_wpn_shield_gen": [
+    596,
+    358,
+    64,
+    64
+  ],
+  "crab_hull_0": [
+    2,
+    2,
+    224,
+    224
+  ],
+  "crab_hull_1": [
+    228,
+    2,
+    224,
+    224
+  ],
+  "crab_hull_2": [
+    454,
+    2,
+    224,
+    224
+  ],
+  "crab_hull_3": [
+    680,
+    2,
+    224,
+    224
+  ],
+  "centipede_head": [
+    782,
+    228,
+    128,
+    128
+  ],
+  "centipede_body": [
+    912,
+    228,
+    128,
+    128
+  ],
+  "centipede_tail": [
+    1042,
+    228,
+    128,
+    128
+  ],
+  "kamikaze_0": [
+    1172,
+    228,
+    128,
+    128
+  ],
+  "kamikaze_1": [
+    1302,
+    228,
+    128,
+    128
   ]
 };

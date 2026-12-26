@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Packs all 30 active Foxwing Alliance sprites into a single lossless PNG atlas
+"""Packs all active Foxwing Alliance sprites into a single lossless PNG atlas
 plus a typed TypeScript frame map (src/data/atlasFrames.ts).
-This drops gameplay asset requests from 30 -> 1 for faster mobile/web loading.
+Slices horizontal multi-frame sprite sheets (crab_hull, centipede_parts, kamikaze_drone)
+into individual crisp frames so WebGL never draws whole strip sheets as one sprite.
 """
 import json
 from pathlib import Path
@@ -11,13 +12,13 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT_PNG = ROOT / "public/assets/sprites/atlas.png"
 OUT_TS = ROOT / "src/data/atlasFrames.ts"
 
-ASSET_KEYS = [
-    ("crab_hull", "assets_src/sprites/crab_hull.png"),
+# Single-image sprites: (atlas_key, source_path)
+SINGLE_ASSETS = [
     ("crab_turret", "assets_src/sprites/crab_turret.png"),
-    ("kamikaze_drone", "assets_src/sprites/kamikaze_drone.png"),
-    ("centipede_parts", "assets_src/sprites/centipede_parts.png"),
+    ("crab_hook", "assets_src/sprites/crab_hook.png"),
     ("aa_base", "assets_src/sprites/aa_base.png"),
     ("aa_turret", "assets_src/sprites/aa_turret.png"),
+    ("aa_ruin", "assets_src/sprites/aa_ruin.png"),
     ("player_bomb", "assets_src/sprites/player_bomb.png"),
     ("mod_hull_crimson", "assets_src/sprites/mod/hull_crimson.png"),
     ("mod_hull_ironclad", "assets_src/sprites/mod/hull_ironclad.png"),
@@ -44,14 +45,35 @@ ASSET_KEYS = [
     ("mod_wpn_shield_gen", "assets_src/sprites/mod/wpn_shield_gen.png"),
 ]
 
+# Horizontal multi-frame sheets: (source_path, [frame_keys...])
+SHEET_ASSETS = [
+    ("assets_src/sprites/crab_hull.png", ["crab_hull_0", "crab_hull_1", "crab_hull_2", "crab_hull_3"]),
+    ("assets_src/sprites/centipede_parts.png", ["centipede_head", "centipede_body", "centipede_tail"]),
+    ("assets_src/sprites/kamikaze_drone.png", ["kamikaze_0", "kamikaze_1"]),
+]
+
 PAD = 2
 MAX_W = 2048
 
+
 def main():
     items = []
-    for key, rel in ASSET_KEYS:
+    key_order = []
+
+    for key, rel in SINGLE_ASSETS:
         img = Image.open(ROOT / rel).convert("RGBA")
         items.append((key, img))
+        key_order.append(key)
+
+    for rel, frame_keys in SHEET_ASSETS:
+        sheet = Image.open(ROOT / rel).convert("RGBA")
+        sw, sh = sheet.size
+        count = len(frame_keys)
+        fw = sw // count
+        for i, fkey in enumerate(frame_keys):
+            frame = sheet.crop((i * fw, 0, (i + 1) * fw, sh))
+            items.append((fkey, frame))
+            key_order.append(fkey)
 
     # Shelf pack tallest-first for compact height
     items.sort(key=lambda kv: (-kv[1].height, -kv[1].width))
@@ -73,10 +95,12 @@ def main():
         row_h = max(row_h, h)
 
     atlas_h = y + row_h + PAD
-    # Keep power-of-two? Not required for WebGL2, compact exact dims saves VRAM
+    if used_w > MAX_W or atlas_h > 2048:
+        raise RuntimeError(f"Atlas exceeds 2048x2048: {used_w}x{atlas_h}")
+
     atlas = Image.new("RGBA", (used_w, atlas_h), (0, 0, 0, 0))
     frames = {}
-    for key, _ in ASSET_KEYS:
+    for key in key_order:
         px, py, w, h, img = placements[key]
         atlas.paste(img, (px, py))
         frames[key] = [px, py, w, h]
@@ -92,7 +116,8 @@ def main():
         + ";\n"
     )
     OUT_TS.write_text(ts, encoding="utf-8")
-    print(f"Packed {len(ASSET_KEYS)} sprites -> {OUT_PNG.name} ({used_w}x{atlas_h}, {OUT_PNG.stat().st_size // 1024} KB)")
+    print(f"Packed {len(key_order)} frames -> {OUT_PNG.name} ({used_w}x{atlas_h}, {OUT_PNG.stat().st_size // 1024} KB)")
+
 
 if __name__ == "__main__":
     main()

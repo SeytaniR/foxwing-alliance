@@ -47,10 +47,10 @@ export const COMBAT_BALANCE = {
   specialDuration: 0.9,
   skill1Cooldown: 6.5,
   skill2Cooldown: 9.0,
-  aaFlakDamage: 16,
-  droneBlastDamage: 24,
-  crabShellDamage: 15,
+  aaFlakDamage: 18,
+  droneBlastDamage: 32,
+  crabShellDamage: 20,
   centipedePoisonDps: 4,
-  centipedePoisonDuration: 4.5,
+  centipedePoisonDuration: 5.0,
   playerXpPerKill: 25
 } as const;

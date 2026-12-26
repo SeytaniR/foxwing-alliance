@@ -97,7 +97,7 @@ export function updateEnemies(
               p.x = mx; p.y = my; p.x0 = mx; p.y0 = my;
               p.tx = e.lockX; p.ty = e.lockY; p.vx = 0; p.vy = 0; p.angle = e.turretAngle;
               p.speed = 0; p.damage = COMBAT_BALANCE.aaFlakDamage; p.radius = 14;
-              p.life = 0; p.maxLife = 3.0; p.z = 0; p.vz = 1.24;
+              p.life = 0; p.maxLife = 3.0; p.z = 0; p.vz = 0.96;
               p.targetId = 0; p.hitChecked = false; p.flybyDone = false;
             }
             e.recoil = 1;

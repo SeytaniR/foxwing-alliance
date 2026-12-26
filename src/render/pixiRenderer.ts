@@ -2,6 +2,7 @@ import { Application, Container } from 'pixi.js';
 import type { GameSimulation } from '../core/simulation';
 import type { SpriteBank } from './spriteBaker';
 import { TerrainLayer } from './terrainLayer';
+import { CloudLayer } from './cloudLayer';
 import { EntityLayer } from './entityLayer';
 import { FxLayer } from './fxLayer';
 
@@ -9,6 +10,7 @@ export class PixiRenderer {
   readonly app = new Application();
   readonly worldRoot = new Container();
   terrain!: TerrainLayer;
+  clouds!: CloudLayer;
   entities!: EntityLayer;
   fx!: FxLayer;
   camX = 0;
@@ -31,8 +33,11 @@ export class PixiRenderer {
     host.innerHTML = '';
     host.appendChild(this.app.canvas);
     this.entities = new EntityLayer(sprites);
+    this.clouds = new CloudLayer();
     this.fx = new FxLayer();
+    // Layer stack: terrain (0) -> ground/shadows/AA (1) -> mid-altitude clouds (2) -> air units (3) -> fx (4)
     this.worldRoot.addChild(this.entities.groundContainer);
+    this.worldRoot.addChild(this.clouds.container);
     this.worldRoot.addChild(this.entities.airContainer);
     this.worldRoot.addChild(this.fx.container);
     this.app.stage.addChild(this.worldRoot);
@@ -79,6 +84,7 @@ export class PixiRenderer {
     this.worldRoot.scale.set(this.zoom);
 
     this.terrain.update(this.camX, this.camY, vw, vh, this.zoom);
+    this.clouds.update(this.camX, this.camY, dt);
     this.entities.render(sim, this.camX, this.camY, vw, vh, this.zoom);
     this.fx.render(sim);
   }

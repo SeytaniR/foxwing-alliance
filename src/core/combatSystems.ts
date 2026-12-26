@@ -229,6 +229,14 @@ export function updateProjectiles(
           continue;
         }
       }
+      if (p.z >= 1.0 && p.targetId === 0) {
+        p.targetId = 1;
+        cb.spawnParticle('ring', p.tx, p.ty, 0, 0, 10, '#ffb862', 0.28, 34);
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 2 + Math.random() * 0.6;
+          cb.spawnParticle('smoke', p.tx, p.ty, Math.cos(a) * 28, Math.sin(a) * 28, 8, '#26282e', 0.48);
+        }
+      }
       if (p.z >= 1.42 && !p.flybyDone) {
         p.flybyDone = true;
         cb.addLensFlash(0.28);

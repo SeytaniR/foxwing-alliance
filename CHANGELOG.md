@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.4.0-alpha] - 2026-12-26
+### Melhorado e Adicionado
+- **Vozes neurais únicas por piloto (`tools/generate_voices.py` / `voiceEngine.ts`):** gerados 8 arquivos MP3 exclusivos (`pt-BR` e `en-US`, ~27–42 KB cada, com EQ de rádio de cockpit via `ffmpeg`) usando vozes neurais distintas para cada piloto (`Francisca`, `Antonio`, `AvaMultilingual`, `EmmaMultilingual` em pt-BR). As falas agora são frases pessoais de impacto e tocam automaticamente ao tocar no piloto — removido o botão `Ouvir fala`.
+- **Separação visual Chão × Ar (`cloudLayer.ts` / `pixiRenderer.ts` / `entityLayer.ts`):** adicionada camada de nuvens translúcidas com paralaxe (`0,88×`) posicionada **entre** o chão (terreno, bunkers AA e todas as sombras) e as entidades aéreas (jogador, Caranguejo, Centopeia, Drones). Sombras aéreas passaram a ter deslocamento realista de altitude, enquanto torres AA ganharam base escavada de concreto/terra, sombra de contato curta, leve tom atmosférico e colchetes âmbar de bombardeio ao aproximar.
+- **Clareza e timing dos tiros antiaéreos do chão (`enemyVisuals.ts` / `combatSystems.ts` / `enemySystems.ts`):** subida calibrada (`vz = 0.96`), linha tracejada do bunker até o céu durante a mira, **mira fixa na altitude do avião** com **anel de contagem regressiva que fecha exatamente em `z = 1.0`**, projétil que cruza debaixo para cima das nuvens crescendo com cauda luminosa e anel de explosão antiaérea + fumaça ao atingir a altitude do avião.
+- **Simetria na Tela Inicial (`menuStyles.css`):** `Novo Jogo` ocupa a linha superior e `Jogos Salvos`, `Modo Online` e `Configurações` ficam alinhados em 3 colunas iguais no desktop.
+
 ## [0.3.0-alpha] - 2026-12-26
 ### Melhorado e Adicionado
 - **Tela inicial com banner animado (`menuBanner.ts` / `menu_banner.webp`):** removidos os pilotos da tela principal; agora exibe ilustração dieselpunk de pôr do sol (`82 KB` WebP) com efeito Ken Burns, nuvens flutuantes, aviões em patrulha com rastros, brasas douradas e apenas o emblema e botões do menu.

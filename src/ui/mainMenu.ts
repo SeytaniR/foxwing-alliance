@@ -142,10 +142,9 @@ export class MainMenu {
         <div class="fw-quote-box">
           <span class="fw-quote-eq" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="fw-quote-text">“${t(hero.quoteKey)}”</span>
-          <button type="button" class="fw-btn small fw-replay-btn" id="fw-replay-voice">🔊 ${t('menu.replay_voice')}</button>
         </div>
       </div>`;
-    spot.querySelector('#fw-replay-voice')?.addEventListener('click', () => this.cb.onHeroSelect(hero));
+    spot.querySelector('.fw-pilot-art')?.addEventListener('click', () => this.cb.onHeroSelect(hero));
 
     const foot = document.createElement('div');
     foot.className = 'fw-modal-foot';

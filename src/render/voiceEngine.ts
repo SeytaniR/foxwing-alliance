@@ -1,60 +1,70 @@
 import type { HeroDef } from '../data/heroes';
 import type { LocaleId } from '../i18n';
 
-const FEMALE_HINTS = ['luciana', 'francisca', 'vitoria', 'vitória', 'maria', 'ana', 'camila', 'fernanda', 'google português', 'samantha', 'victoria', 'zira', 'aria'];
-const MALE_HINTS = ['daniel', 'antonio', 'antônio', 'ricardo', 'felipe', 'marcos', 'lucas', 'joao', 'joão', 'david', 'mark', 'guy'];
-
 /**
- * Web Speech API pilot voice synthesizer (zero external MP3 bloat).
- * Plays each hero's localized spoken callout with custom pitch/rate tuning.
+ * Plays unique pre-rendered neural voice lines per pilot (pt-BR & en-US MP3s)
+ * with subtle cockpit radio cue, falling back gracefully to Web Speech API only if audio fails.
  */
 export class VoiceEngine {
-  private voices: SpeechSynthesisVoice[] = [];
-  private bound = false;
-
-  private ensureVoices(): void {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    const synth = window.speechSynthesis;
-    if (!this.bound) {
-      this.bound = true;
-      synth.addEventListener('voiceschanged', () => { this.voices = synth.getVoices(); });
-    }
-    if (this.voices.length === 0) this.voices = synth.getVoices();
-  }
-
-  private pickVoice(locale: LocaleId, gender: 'female' | 'male'): SpeechSynthesisVoice | null {
-    this.ensureVoices();
-    const pref = locale.toLowerCase();
-    const langPrefix = pref.split('-')[0];
-    const pool = this.voices.filter((v) => v.lang.toLowerCase().replace('_', '-') === pref);
-    const broad = pool.length > 0 ? pool : this.voices.filter((v) => v.lang.toLowerCase().startsWith(langPrefix));
-    if (broad.length === 0) return null;
-
-    const hints = gender === 'male' ? MALE_HINTS : FEMALE_HINTS;
-    const gendered = broad.find((v) => hints.some((h) => v.name.toLowerCase().includes(h)));
-    return gendered ?? broad[0];
-  }
+  private readonly cache = new Map<string, HTMLAudioElement>();
+  private activeAudio: HTMLAudioElement | null = null;
+  private playSeq = 0;
 
   stop(): void {
+    this.playSeq++;
+    if (this.activeAudio) {
+      try {
+        this.activeAudio.pause();
+        this.activeAudio.currentTime = 0;
+      } catch { /* noop */ }
+      this.activeAudio = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try { window.speechSynthesis.cancel(); } catch { /* noop */ }
     }
   }
 
-  speakHeroLine(hero: HeroDef, text: string, locale: LocaleId, enabled: boolean, onRadioCue?: () => void): void {
-    this.stop();
-    if (!enabled) return;
-    onRadioCue?.();
+  private getAudio(url: string): HTMLAudioElement {
+    const existing = this.cache.get(url);
+    if (existing) return existing;
+    const el = new Audio(url);
+    el.preload = 'auto';
+    el.volume = 0.96;
+    this.cache.set(url, el);
+    return el;
+  }
+
+  private fallbackSpeak(hero: HeroDef, text: string, locale: LocaleId): void {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     try {
       const utt = new SpeechSynthesisUtterance(text);
-      const voice = this.pickVoice(locale, hero.voiceGender);
-      if (voice) utt.voice = voice;
       utt.lang = locale;
       utt.pitch = hero.voicePitch;
       utt.rate = hero.voiceRate;
-      utt.volume = 0.92;
+      utt.volume = 0.9;
       window.speechSynthesis.speak(utt);
-    } catch { /* ignore unsupported browsers */ }
+    } catch { /* noop */ }
+  }
+
+  speakHeroLine(hero: HeroDef, text: string, locale: LocaleId, enabled: boolean, onRadioCue?: () => void): void {
+    this.stop();
+    if (!enabled) return;
+    const seq = this.playSeq;
+    onRadioCue?.();
+
+    const url = `assets/audio/voices/${locale}/${hero.id}.mp3`;
+    const audio = this.getAudio(url);
+    this.activeAudio = audio;
+    audio.currentTime = 0;
+
+    setTimeout(() => {
+      if (this.playSeq !== seq) return;
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (this.playSeq === seq) this.fallbackSpeak(hero, text, locale);
+        });
+      }
+    }, 55);
   }
 }

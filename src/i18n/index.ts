@@ -1,11 +1,13 @@
 import ptBR from './pt-BR.json';
 import enUS from './en-US.json';
+import heroesPtBR from './heroes-pt-BR.json';
+import heroesEnUS from './heroes-en-US.json';
 
 export type LocaleId = 'pt-BR' | 'en-US';
 
 const DICTS: Record<LocaleId, Record<string, string>> = {
-  'pt-BR': ptBR,
-  'en-US': enUS
+  'pt-BR': { ...ptBR, ...heroesPtBR },
+  'en-US': { ...enUS, ...heroesEnUS }
 };
 
 let currentLocale: LocaleId = 'pt-BR';

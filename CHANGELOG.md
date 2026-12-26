@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.5.0-alpha] - 2026-12-26
+### Adicionado e Melhorado
+- **Pool expandida de 4 → 16 pilotos (`src/data/heroes.ts`, `public/assets/heroes/`):** adicionados 12 novos aviadores (3 por espécie: **Raposas**, **Lobos**, **Águias** e **Corujas**), cada um com nome único, função, lore, bônus de voo, cor de destaque, habilidades futuras e frase pessoal de impacto em `pt-BR` e `en-US` (sem áudio de voz).
+- **Retratos extraídos com segurança (`tools/extract_heroes.py`):** remoção de fundo por flood-fill de borda (preservando pelos/penas brancas de `wolf_2`, `owl_2`, `owl_3` e `fox_4`), limpeza dos bolsos fechados sob os braços erguidos (`owl` e `fox_4`) e alinhamento rente à base (`0px` de folga inferior) em `256×256` RGBA.
+- **Molduras de retrato ancoradas (`menuStyles.css`, `styles.css`, `main.ts`):** removida completamente a animação de flutuação (`@keyframes fw-float`); todos os 16 retratos agora aparecem apoiados na base de molduras clássicas de latão no Spotlight, miniaturas seletoras, Jogos Salvos, Hangar, chip da HUD e modal do Piloto.
+- **Seletor de 16 pilotos por espécie (`mainMenu.ts`):** abas compactas (`Raposas (4)`, `Lobos (4)`, `Águias (4)`, `Corujas (4)`) + paginação rápida (`‹ X / 16 ›`) sem scroll no desktop e mobile.
+- **Traduções modularizadas (`src/i18n/heroes-pt-BR.json`, `heroes-en-US.json`):** separação das falas e textos dos heróis mesclada em `src/i18n/index.ts`, mantendo todos os arquivos abaixo de 300 linhas.
+
 ## [0.4.2-alpha] - 2026-12-26
 ### Removido
 - **Vozes dos pilotos removidas:** apagados `public/assets/audio/voices/` (8 MP3s), `tools/generate_voices.py`, `src/render/voiceEngine.ts`, `playRadioCue` em `audioEngine.ts`, campos de síntese em `heroes.ts` e o ícone de equalizador na tela de seleção. Mantidas intactas as **frases de impacto em texto**, lore, bônus, banner animado, Hangar minimalista, nuvens em paralaxe, separação chão × ar e mira/timing antiaéreo.

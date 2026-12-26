@@ -1,4 +1,4 @@
-/* Animated Full-Bleed Sky Banner, Minimalist Home, Pilot Spotlight & Zero-Scroll Hangar */
+/* Animated Full-Bleed Sky Banner, Minimalist Home, Grounded Pilot Portraits & Zero-Scroll Hangar */
 .fw-menu-screen { background: #0d2238; overflow: hidden; }
 .fw-banner-bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 .fw-banner-img {
@@ -68,36 +68,58 @@
   font-size: 10px; font-weight: 700; color: rgba(255, 240, 206, 0.65); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
-/* Pilot Selection Spotlight */
+/* Pilot Selection Spotlight (16 Pilots, Grounded Framed Portraits) */
 .fw-pilot-modal {
   position: relative; z-index: 2; width: min(740px, 100%); max-height: 100%;
-  padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden;
+  padding: 15px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
   backdrop-filter: blur(10px);
 }
 .fw-helper-text { font-size: 11px; color: var(--muted); line-height: 1.3; margin-top: 2px; }
+.fw-species-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.fw-species-tab {
+  padding: 6px 8px; border-radius: 9px; cursor: pointer; font-size: 11px; font-weight: 800;
+  color: var(--muted); background: rgba(12, 20, 30, 0.72); border: 1.5px solid rgba(214, 174, 96, 0.24);
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.fw-species-tab.active {
+  color: #fff4d2; background: rgba(74, 54, 24, 0.78); border-color: #ffd97a;
+}
+
 .fw-pilot-pills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .fw-pilot-pill {
-  display: flex; align-items: center; justify-content: center; gap: 7px; padding: 6px 8px;
-  border-radius: 10px; border: 1.5px solid rgba(214, 174, 96, 0.3); cursor: pointer;
-  background: rgba(14, 22, 32, 0.82); color: var(--text); font-size: 12px; font-weight: 800;
+  display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 5px 8px;
+  border-radius: 10px; border: 1.5px solid rgba(214, 174, 96, 0.28); cursor: pointer;
+  background: rgba(14, 22, 32, 0.84); color: var(--text); font-size: 11.5px; font-weight: 800;
   transition: transform 0.1s, border-color 0.14s, background 0.14s;
 }
-.fw-pilot-pill img { width: 32px; height: 32px; object-fit: contain; }
-.fw-pilot-pill.selected { border-color: var(--accent, #ffd86d); background: rgba(46, 40, 26, 0.72); transform: translateY(-1px); }
+.fw-mini-frame {
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 8px; overflow: hidden;
+  border: 1.5px solid rgba(226, 184, 92, 0.45); display: flex; align-items: flex-end; justify-content: center;
+  background: linear-gradient(180deg, #223447, #0d1722);
+}
+.fw-mini-frame img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; display: block; }
+.fw-pilot-pill.selected { border-color: var(--accent, #ffd86d); background: rgba(46, 40, 26, 0.76); transform: translateY(-1px); }
+.fw-pilot-pill.selected .fw-mini-frame { border-color: var(--accent, #ffd86d); }
 
 .fw-pilot-spotlight {
-  display: grid; grid-template-columns: 168px 1fr; gap: 16px; align-items: center;
+  display: grid; grid-template-columns: 164px 1fr; gap: 16px; align-items: center;
   padding: 14px; border-radius: 12px;
   background: linear-gradient(135deg, rgba(16, 28, 42, 0.88), rgba(10, 18, 28, 0.94));
   border: 1.5px solid color-mix(in srgb, var(--accent, #e2b85c) 55%, transparent);
 }
 .fw-pilot-art {
-  width: 160px; height: 160px; margin: 0 auto; border-radius: 14px;
-  display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--accent, #e2b85c) 24%, transparent), transparent 72%);
+  width: 156px; height: 180px; margin: 0 auto; border-radius: 12px;
+  position: relative; overflow: hidden;
+  display: flex; align-items: flex-end; justify-content: center;
+  border: 2px solid color-mix(in srgb, var(--accent, #e2b85c) 70%, #d6ae60);
+  background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--accent, #e2b85c) 24%, #22354a), #0c1622 86%);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.55), 0 6px 18px rgba(0, 0, 0, 0.45);
 }
-.fw-pilot-art img { width: 144px; height: 144px; object-fit: contain; animation: fw-float 3.6s ease-in-out infinite; }
-@keyframes fw-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.fw-pilot-art::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 -14px 18px rgba(6, 12, 18, 0.55), inset 0 0 0 1px rgba(255, 240, 200, 0.16);
+}
+.fw-pilot-art img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; display: block; }
 
 .fw-pilot-info { display: flex; flex-direction: column; gap: 8px; text-align: left; min-width: 0; }
 .fw-pilot-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -118,6 +140,9 @@
 }
 .fw-quote-text { flex: 1; font-size: 11.5px; font-style: italic; color: #fff0c8; line-height: 1.3; }
 .fw-modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
+.fw-pilot-nav { justify-content: space-between; align-items: center; }
+.fw-pager { display: flex; align-items: center; gap: 8px; }
+.fw-pager-count { font-size: 11px; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; }
 .fw-empty-msg { padding: 18px; text-align: center; font-size: 12px; color: var(--muted); }
 
 /* Minimalist Zero-Scroll Tabbed Hangar */
@@ -142,7 +167,10 @@
   padding: 2px 8px 2px 3px; border-radius: 999px; font-size: 10px; font-weight: 800;
   background: rgba(8, 16, 24, 0.78); border: 1px solid rgba(226, 184, 92, 0.45);
 }
-.fw-preview-pilot img { width: 20px; height: 20px; object-fit: contain; }
+.fw-preview-pilot img {
+  width: 22px; height: 22px; border-radius: 50%; object-fit: cover; object-position: center 22%;
+  border: 1px solid var(--brass); background: #142232;
+}
 .fw-stat-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
 .fw-weight-badge {
   text-align: center; font-size: 10px; font-weight: 800; letter-spacing: 0.06em;
@@ -187,12 +215,13 @@
 @media (max-width: 680px) {
   .fw-home-dock { grid-template-columns: 1fr; width: min(290px, 100%); }
   .fw-cta-main { grid-column: auto; }
+  .fw-species-tabs { gap: 4px; }
+  .fw-species-tab { padding: 5px 4px; font-size: 9.5px; }
   .fw-pilot-pills { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
-  .fw-pilot-pill { flex-direction: column; gap: 2px; padding: 5px 2px; font-size: 9.5px; }
-  .fw-pilot-pill img { width: 34px; height: 34px; }
-  .fw-pilot-spotlight { grid-template-columns: 1fr; text-align: center; gap: 10px; padding: 10px; }
-  .fw-pilot-art { width: 104px; height: 104px; }
-  .fw-pilot-art img { width: 96px; height: 96px; }
+  .fw-pilot-pill { flex-direction: column; justify-content: center; gap: 3px; padding: 5px 2px; font-size: 9.5px; }
+  .fw-mini-frame { width: 42px; height: 42px; }
+  .fw-pilot-spotlight { grid-template-columns: 1fr; text-align: center; gap: 8px; padding: 10px; }
+  .fw-pilot-art { width: 110px; height: 124px; }
   .fw-pilot-info, .fw-pilot-name-row, .fw-bonus-row { align-items: center; justify-content: center; text-align: center; }
   .fw-quote-box { flex-wrap: wrap; justify-content: center; }
   .fw-hangar-shell { padding: 10px; gap: 8px; overflow-y: auto; }
@@ -208,8 +237,8 @@
   .fw-mod-name { font-size: 10.5px; }
 }
 @media (max-height: 460px) {
-  .fw-pilot-spotlight { grid-template-columns: 110px 1fr; padding: 8px; }
-  .fw-pilot-art, .fw-pilot-art img { width: 96px; height: 96px; }
+  .fw-pilot-spotlight { grid-template-columns: 104px 1fr; padding: 8px; gap: 10px; }
+  .fw-pilot-art { width: 96px; height: 106px; }
   .fw-hangar-grid { grid-template-columns: 170px 1fr; }
   .fw-preview-box { width: 146px; height: 146px; }
 }

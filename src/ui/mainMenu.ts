@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { HEROES, HeroDef, HeroId, getHeroDef } from '../data/heroes';
+import { HEROES, HERO_SPECIES, HeroDef, HeroId, HeroSpecies, getHeroDef, getHeroesBySpecies } from '../data/heroes';
 import { SaveSlotData } from '../storage/saveDb';
 import { createMenuBanner } from './menuBanner';
 
@@ -16,6 +16,7 @@ export class MainMenu {
   readonly el = document.createElement('div');
   private view: 'home' | 'pilot' | 'saves' = 'home';
   private selectedHero: HeroId = 'fox';
+  private selectedSpecies: HeroSpecies = 'fox';
   private notice = '';
   private saves: (SaveSlotData | null)[] = [];
   private bannerEl = createMenuBanner();
@@ -31,7 +32,10 @@ export class MainMenu {
   }
 
   openPilotView(heroId?: HeroId): void {
-    if (heroId) this.selectedHero = heroId;
+    if (heroId) {
+      this.selectedHero = heroId;
+      this.selectedSpecies = getHeroDef(heroId).species;
+    }
     this.view = 'pilot';
     this.notice = '';
     this.render();
@@ -53,6 +57,14 @@ export class MainMenu {
     if (hero.bonusFireRate > 0) chips.push(`+${Math.round(hero.bonusFireRate * 100)}% CAD`);
     if (hero.bonusDmg > 1) chips.push(`+${Math.round((hero.bonusDmg - 1) * 100)}% ${t('stat.firepower')}`);
     return chips.map((c) => `<span class="fw-bonus-pill">${c}</span>`).join('');
+  }
+
+  private cycleHero(delta: number): void {
+    const idx = HEROES.findIndex((h) => h.id === this.selectedHero);
+    const next = HEROES[(idx + delta + HEROES.length) % HEROES.length];
+    this.selectedHero = next.id;
+    this.selectedSpecies = next.species;
+    this.render();
   }
 
   private renderHome(): void {
@@ -98,6 +110,9 @@ export class MainMenu {
 
   private renderPilotSelect(): void {
     const hero = getHeroDef(this.selectedHero);
+    this.selectedSpecies = hero.species;
+    const globalIdx = HEROES.findIndex((h) => h.id === hero.id) + 1;
+
     const card = document.createElement('div');
     card.className = 'fw-panel fw-pilot-modal';
 
@@ -109,14 +124,34 @@ export class MainMenu {
     backTop.addEventListener('click', () => { this.view = 'home'; this.render(); });
     head.appendChild(backTop);
 
+    const speciesTabs = document.createElement('div');
+    speciesTabs.className = 'fw-species-tabs';
+    for (const sp of HERO_SPECIES) {
+      const spHeroes = getHeroesBySpecies(sp);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `fw-species-tab ${sp === this.selectedSpecies ? 'active' : ''}`;
+      b.textContent = `${t(`species.${sp}`)} (${spHeroes.length})`;
+      b.addEventListener('click', () => {
+        if (this.selectedSpecies === sp) return;
+        this.selectedSpecies = sp;
+        if (getHeroDef(this.selectedHero).species !== sp) {
+          this.selectedHero = spHeroes[0].id;
+        }
+        this.render();
+      });
+      speciesTabs.appendChild(b);
+    }
+
     const tabs = document.createElement('div');
     tabs.className = 'fw-pilot-pills';
-    for (const h of HEROES) {
+    for (const h of getHeroesBySpecies(this.selectedSpecies)) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `fw-pilot-pill ${h.id === this.selectedHero ? 'selected' : ''}`;
       b.style.setProperty('--accent', h.accent);
-      b.innerHTML = `<img src="${h.portrait}" alt="${t(h.nameKey)}" /><span>${t(h.nameKey).split(' ')[0]}</span>`;
+      const shortName = t(h.nameKey).replace(/^Cmd\.\s+|^Prof\.\s+/, '').split(' ')[0];
+      b.innerHTML = `<div class="fw-mini-frame"><img src="${h.portrait}" alt="${t(h.nameKey)}" /></div><span>${shortName}</span>`;
       b.addEventListener('click', () => {
         this.selectedHero = h.id;
         this.render();
@@ -141,13 +176,26 @@ export class MainMenu {
       </div>`;
 
     const foot = document.createElement('div');
-    foot.className = 'fw-modal-foot';
+    foot.className = 'fw-modal-foot fw-pilot-nav';
+    const nav = document.createElement('div');
+    nav.className = 'fw-pager';
+    const prev = document.createElement('button');
+    prev.type = 'button'; prev.className = 'fw-btn small'; prev.textContent = '‹';
+    prev.addEventListener('click', () => this.cycleHero(-1));
+    const count = document.createElement('span');
+    count.className = 'fw-pager-count';
+    count.textContent = `${globalIdx} / ${HEROES.length}`;
+    const nxt = document.createElement('button');
+    nxt.type = 'button'; nxt.className = 'fw-btn small'; nxt.textContent = '›';
+    nxt.addEventListener('click', () => this.cycleHero(1));
+    nav.append(prev, count, nxt);
+
     const next = document.createElement('button');
     next.type = 'button'; next.className = 'fw-btn primary'; next.textContent = t('menu.next_hangar');
     next.addEventListener('click', () => { this.cb.onProceedToHangar(this.selectedHero); });
-    foot.appendChild(next);
+    foot.append(nav, next);
 
-    card.append(head, tabs, spot, foot);
+    card.append(head, speciesTabs, tabs, spot, foot);
     this.el.appendChild(card);
   }
 

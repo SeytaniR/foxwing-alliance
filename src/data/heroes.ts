@@ -1,11 +1,20 @@
 /**
- * Hero Pool for Foxwing Alliance (Rule 14).
+ * Hero Pool for Foxwing Alliance (Rule 14) — 16 pilots across 4 species.
  * Names, roles, lore, catchphrases, and future unique skills are fully localized via i18n keys.
  */
-export type HeroId = 'fox' | 'wolf' | 'eagle' | 'owl';
+export type HeroSpecies = 'fox' | 'wolf' | 'eagle' | 'owl';
+
+export const HERO_SPECIES: readonly HeroSpecies[] = ['fox', 'wolf', 'eagle', 'owl'];
+
+export type HeroId =
+  | 'fox' | 'fox_2' | 'fox_3' | 'fox_4'
+  | 'wolf' | 'wolf_2' | 'wolf_3' | 'wolf_4'
+  | 'eagle' | 'eagle_2' | 'eagle_3' | 'eagle_4'
+  | 'owl' | 'owl_2' | 'owl_3' | 'owl_4';
 
 export interface HeroDef {
   id: HeroId;
+  species: HeroSpecies;
   portrait: string;
   nameKey: string;
   roleKey: string;
@@ -20,69 +29,60 @@ export interface HeroDef {
   bonusDmg: number;
 }
 
+function mkHero(
+  id: HeroId,
+  species: HeroSpecies,
+  accent: string,
+  bonusHp: number,
+  bonusSpeed: number,
+  bonusFireRate: number,
+  bonusDmg: number
+): HeroDef {
+  return {
+    id,
+    species,
+    portrait: `assets/heroes/${id}.png`,
+    nameKey: `hero.${id}.name`,
+    roleKey: `hero.${id}.role`,
+    loreKey: `hero.${id}.lore`,
+    quoteKey: `hero.${id}.quote`,
+    skill1Key: `hero.${id}.skill1`,
+    skill2Key: `hero.${id}.skill2`,
+    accent,
+    bonusHp,
+    bonusSpeed,
+    bonusFireRate,
+    bonusDmg
+  };
+}
+
 export const HEROES: readonly HeroDef[] = [
-  {
-    id: 'fox',
-    portrait: 'assets/heroes/fox.png',
-    nameKey: 'hero.fox.name',
-    roleKey: 'hero.fox.role',
-    loreKey: 'hero.fox.lore',
-    quoteKey: 'hero.fox.quote',
-    skill1Key: 'hero.fox.skill1',
-    skill2Key: 'hero.fox.skill2',
-    accent: '#ff8a3d',
-    bonusHp: 0,
-    bonusSpeed: 18,
-    bonusFireRate: 0.06,
-    bonusDmg: 1.0
-  },
-  {
-    id: 'wolf',
-    portrait: 'assets/heroes/wolf.png',
-    nameKey: 'hero.wolf.name',
-    roleKey: 'hero.wolf.role',
-    loreKey: 'hero.wolf.lore',
-    quoteKey: 'hero.wolf.quote',
-    skill1Key: 'hero.wolf.skill1',
-    skill2Key: 'hero.wolf.skill2',
-    accent: '#9db4cc',
-    bonusHp: 28,
-    bonusSpeed: -4,
-    bonusFireRate: 0.0,
-    bonusDmg: 1.06
-  },
-  {
-    id: 'eagle',
-    portrait: 'assets/heroes/eagle.png',
-    nameKey: 'hero.eagle.name',
-    roleKey: 'hero.eagle.role',
-    loreKey: 'hero.eagle.lore',
-    quoteKey: 'hero.eagle.quote',
-    skill1Key: 'hero.eagle.skill1',
-    skill2Key: 'hero.eagle.skill2',
-    accent: '#f5ca5a',
-    bonusHp: 6,
-    bonusSpeed: 6,
-    bonusFireRate: 0.1,
-    bonusDmg: 1.1
-  },
-  {
-    id: 'owl',
-    portrait: 'assets/heroes/owl.png',
-    nameKey: 'hero.owl.name',
-    roleKey: 'hero.owl.role',
-    loreKey: 'hero.owl.lore',
-    quoteKey: 'hero.owl.quote',
-    skill1Key: 'hero.owl.skill1',
-    skill2Key: 'hero.owl.skill2',
-    accent: '#6edcff',
-    bonusHp: 12,
-    bonusSpeed: 2,
-    bonusFireRate: 0.08,
-    bonusDmg: 1.04
-  }
+  // Foxes (Raposas)
+  mkHero('fox',   'fox', '#ff8a3d',  0, 18, 0.06, 1.00),
+  mkHero('fox_2', 'fox', '#f25c3b',  4, 14, 0.08, 1.04),
+  mkHero('fox_3', 'fox', '#c85a72',  2, 12, 0.10, 1.05),
+  mkHero('fox_4', 'fox', '#5bc0eb',  0, 22, 0.05, 0.98),
+  // Wolves (Lobos)
+  mkHero('wolf',   'wolf', '#9db4cc', 28, -4, 0.00, 1.06),
+  mkHero('wolf_2', 'wolf', '#8fd3f4', 34, -6, 0.02, 1.05),
+  mkHero('wolf_3', 'wolf', '#d48c46', 20,  4, 0.04, 1.12),
+  mkHero('wolf_4', 'wolf', '#e04848', 16,  8, 0.06, 1.10),
+  // Eagles (Águias)
+  mkHero('eagle',   'eagle', '#f5ca5a',  6,  6, 0.10, 1.10),
+  mkHero('eagle_2', 'eagle', '#c88a36', 22,  0, 0.02, 1.16),
+  mkHero('eagle_3', 'eagle', '#b8c8d8',  4, 16, 0.12, 1.04),
+  mkHero('eagle_4', 'eagle', '#f0e4c8', 18,  4, 0.08, 1.08),
+  // Owls (Corujas)
+  mkHero('owl',   'owl', '#6edcff', 12, 2, 0.08, 1.04),
+  mkHero('owl_2', 'owl', '#e8b84b', 24, 6, 0.06, 1.00),
+  mkHero('owl_3', 'owl', '#68c98e', 10, 8, 0.06, 1.12),
+  mkHero('owl_4', 'owl', '#d47452', 14, 0, 0.14, 1.06)
 ];
 
 export function getHeroDef(id: string): HeroDef {
   return HEROES.find((h) => h.id === id) ?? HEROES[0];
+}
+
+export function getHeroesBySpecies(species: HeroSpecies): HeroDef[] {
+  return HEROES.filter((h) => h.species === species);
 }

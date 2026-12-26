@@ -115,7 +115,7 @@ async function bootstrap(): Promise<void> {
     card.className = 'fw-panel fw-modal';
     card.style.maxWidth = '500px';
     card.innerHTML = `<div class="fw-modal-head"><div class="fw-modal-title">${t('pilot.title')}</div><button type="button" class="fw-btn small" id="fw-p-close">${t('settings.close')}</button></div>
-      <div style="display:flex;gap:12px;align-items:center"><img src="${hero.portrait}" style="width:72px;height:72px;object-fit:contain" />
+      <div style="display:flex;gap:12px;align-items:center"><div class="fw-pilot-modal-portrait"><img src="${hero.portrait}" alt="${t(hero.nameKey)}" /></div>
       <div><strong style="font-size:15px">${t(hero.nameKey)}</strong> · <span style="color:#ffd97a">${t(hero.roleKey)}</span>
       <div class="fw-subtitle" style="margin:2px 0">${t(hero.loreKey)}</div>
       <div style="font-size:11px;color:#9eff92">${t('pilot.level', { n: sim.player.pilotLevel })} · ${t('pilot.xp', { cur: sim.player.pilotXp, max: 100 + (sim.player.pilotLevel - 1) * 65 })}</div></div></div>

@@ -1,0 +1,180 @@
+import { t } from '../i18n';
+import type { GameSimulation } from '../core/simulation';
+import type { TerrainLayer } from '../render/terrainLayer';
+import type { InputManager } from '../input/inputManager';
+import type { ControlPosition, KeyBinds } from '../storage/saveDb';
+import { getHeroDef } from '../data/heroes';
+import { Minimap } from './minimap';
+
+export const DEFAULT_ARC_LAYOUT: Record<string, ControlPosition> = {
+  boost:   { x: 91, y: 86, scale: 1 },
+  dash:    { x: 80, y: 89, scale: 1 },
+  special: { x: 91, y: 70, scale: 1 },
+  skill1:  { x: 81, y: 75, scale: 1 },
+  skill2:  { x: 72, y: 87, scale: 1 }
+};
+
+export class HudView {
+  readonly el = document.createElement('div');
+  private readonly minimap = new Minimap(96);
+  private readonly coords = document.createElement('div');
+  private readonly borderWarn = document.createElement('div');
+  private readonly pilotChip = document.createElement('button');
+  private readonly btns = new Map<string, HTMLButtonElement>();
+  private readonly joyEl = document.createElement('div');
+  private readonly joyKnob = document.createElement('div');
+  private layout: Record<string, ControlPosition>;
+  private keybinds: KeyBinds;
+
+  constructor(
+    private readonly input: InputManager,
+    layout: Record<string, ControlPosition>,
+    keybinds: KeyBinds,
+    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void }
+  ) {
+    this.layout = { ...DEFAULT_ARC_LAYOUT, ...layout };
+    this.keybinds = { ...keybinds };
+    this.el.style.cssText = 'position:fixed;inset:0;pointer-events:none;';
+    this.build();
+  }
+
+  setLayout(layout: Record<string, ControlPosition>): void {
+    this.layout = { ...DEFAULT_ARC_LAYOUT, ...layout };
+    this.applyPositions();
+  }
+
+  setKeybinds(kb: KeyBinds): void {
+    this.keybinds = { ...kb };
+    this.refreshLabels();
+  }
+
+  private fmtKey(code: string): string {
+    return code.replace('Key', '').replace('ShiftLeft', 'SHF').replace('Space', 'SPC');
+  }
+
+  private build(): void {
+    // Top-left: Minimap + coords
+    const tl = document.createElement('div');
+    tl.className = 'fw-hud-tl';
+    const ring = document.createElement('div');
+    ring.className = 'fw-minimap-ring';
+    ring.appendChild(this.minimap.canvas);
+    this.coords.className = 'fw-coords';
+    this.coords.textContent = '0E 0N';
+    tl.append(ring, this.coords);
+
+    // Top-right: Pilot portrait + Hangar + Settings gear (zero debug buttons!)
+    const tr = document.createElement('div');
+    tr.className = 'fw-hud-tr';
+    this.pilotChip.type = 'button';
+    this.pilotChip.className = 'fw-btn fw-pilot-chip';
+    this.pilotChip.addEventListener('click', () => this.cbs.onOpenPilot());
+
+    const hangar = document.createElement('button');
+    hangar.type = 'button'; hangar.className = 'fw-btn small'; hangar.textContent = t('hud.hangar');
+    hangar.addEventListener('click', () => this.cbs.onOpenHangar());
+
+    const gear = document.createElement('button');
+    gear.type = 'button'; gear.className = 'fw-btn fw-icon-btn'; gear.textContent = '⚙';
+    gear.setAttribute('aria-label', t('settings.title'));
+    gear.addEventListener('click', () => this.cbs.onOpenSettings());
+    tr.append(this.pilotChip, hangar, gear);
+
+    this.borderWarn.className = 'fw-border-warn';
+    this.borderWarn.textContent = t('hud.border_warn');
+
+    // Bottom-left: virtual joystick (hidden on desktop via CSS)
+    this.joyEl.className = 'fw-joy';
+    this.joyKnob.className = 'fw-joy-knob';
+    this.joyEl.appendChild(this.joyKnob);
+    this.bindJoystick();
+
+    // Bottom-right: Arc buttons (Boost, Dash, Special, H1, H2) — visible on mobile & desktop!
+    const defs: Array<{ id: keyof KeyBinds; cls: string; key: string }> = [
+      { id: 'boost', cls: 'boost', key: 'hud.boost' },
+      { id: 'dash', cls: 'dash', key: 'hud.dash' },
+      { id: 'special', cls: 'special', key: 'hud.special' },
+      { id: 'skill1', cls: 'skill', key: 'hud.skill1' },
+      { id: 'skill2', cls: 'skill', key: 'hud.skill2' }
+    ];
+    for (const d of defs) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `fw-act-btn ${d.cls}`;
+      b.dataset.labelKey = d.key;
+      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); this.input.setAction(d.id, true); });
+      const up = () => this.input.setAction(d.id, false);
+      b.addEventListener('pointerup', up);
+      b.addEventListener('pointercancel', up);
+      b.addEventListener('pointerleave', up);
+      this.btns.set(d.id, b);
+      this.el.appendChild(b);
+    }
+
+    this.el.append(tl, tr, this.borderWarn, this.joyEl);
+    this.applyPositions();
+    this.refreshLabels();
+  }
+
+  private applyPositions(): void {
+    for (const [id, b] of this.btns) {
+      const p = this.layout[id] ?? DEFAULT_ARC_LAYOUT[id];
+      b.style.left = `${p.x}%`;
+      b.style.top = `${p.y}%`;
+      b.style.transform = `translate(-50%,-50%) scale(${p.scale})`;
+    }
+  }
+
+  refreshLabels(): void {
+    for (const [id, b] of this.btns) {
+      const lbl = t(b.dataset.labelKey || '');
+      const k = this.fmtKey(this.keybinds[id as keyof KeyBinds]);
+      b.innerHTML = `<span>${lbl}</span><span class="fw-act-key">${k}</span>`;
+    }
+    this.borderWarn.textContent = t('hud.border_warn');
+  }
+
+  private bindJoystick(): void {
+    let pid: number | null = null;
+    const maxR = 42;
+    const move = (e: PointerEvent) => {
+      if (e.pointerId !== pid) return;
+      const r = this.joyEl.getBoundingClientRect();
+      const dx = e.clientX - (r.left + r.width * 0.5);
+      const dy = e.clientY - (r.top + r.height * 0.5);
+      const dist = Math.hypot(dx, dy) || 1;
+      const clamped = Math.min(maxR, dist);
+      this.joyKnob.style.transform = `translate(calc(-50% + ${(dx / dist) * clamped}px), calc(-50% + ${(dy / dist) * clamped}px))`;
+      this.input.setJoystick(true, dx / dist, dy / dist, clamped / maxR);
+    };
+    this.joyEl.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); e.preventDefault();
+      pid = e.pointerId;
+      this.joyEl.setPointerCapture(pid);
+      move(e);
+    });
+    this.joyEl.addEventListener('pointermove', move);
+    const end = () => {
+      pid = null;
+      this.joyKnob.style.transform = 'translate(-50%,-50%)';
+      this.input.setJoystick(false, 0, 0, 0);
+    };
+    this.joyEl.addEventListener('pointerup', end);
+    this.joyEl.addEventListener('pointercancel', end);
+  }
+
+  update(dt: number, sim: GameSimulation, terrain?: TerrainLayer): void {
+    const p = sim.player;
+    this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
+    this.borderWarn.classList.toggle('visible', p.borderWarn);
+    const hero = getHeroDef(sim.heroId);
+    const chipHtml = `<img src="${hero.portrait}" alt="" /><span>${t('pilot.level', { n: p.pilotLevel })}</span>`;
+    if (this.pilotChip.innerHTML !== chipHtml) this.pilotChip.innerHTML = chipHtml;
+
+    this.btns.get('dash')?.classList.toggle('cd', p.dashCooldown > 0);
+    this.btns.get('special')?.classList.toggle('ready', p.special >= 100);
+    this.btns.get('skill1')?.classList.toggle('cd', p.skill1Cd > 0);
+    this.btns.get('skill2')?.classList.toggle('cd', p.skill2Cd > 0);
+    this.minimap.update(dt, sim, terrain);
+  }
+}

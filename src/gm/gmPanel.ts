@@ -1,0 +1,66 @@
+import { t } from '../i18n';
+import { RARITY_ORDER } from '../data/balance';
+import type { GameSimulation } from '../core/simulation';
+import { SLOT_ORDER } from '../data/modules';
+
+/**
+ * Isolated GM QA Panel (Rule 17).
+ * Dynamically imported ONLY when __GM_ENABLED__ === true so Vite/Rollup
+ * completely strips this entire module from production / APK builds!
+ */
+export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | null, onBuildChange: () => void): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:25;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:4px;';
+
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'fw-btn small';
+  toggle.style.cssText = 'background:rgba(120,28,92,0.88);border-color:#ff94df;color:#ffe6f8;';
+  toggle.textContent = t('gm.title');
+
+  const tray = document.createElement('div');
+  tray.className = 'fw-panel';
+  tray.style.cssText = 'display:none;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px;max-width:92vw;';
+  let open = false;
+  let rarityIdx = 0;
+
+  toggle.addEventListener('click', () => { open = !open; tray.style.display = open ? 'flex' : 'none'; });
+
+  const mk = (lbl: string, fn: (sim: GameSimulation) => void) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'fw-btn small'; b.textContent = lbl;
+    b.addEventListener('click', () => { const s = getSim(); if (s) fn(s); });
+    tray.appendChild(b);
+  };
+
+  mk(t('gm.god'), (s) => { s.player.godMode = !s.player.godMode; });
+  mk(t('gm.heal'), (s) => { s.player.hp = s.player.maxHp; s.player.shield = s.player.maxShield; s.player.poisonTimer = 0; });
+  mk(t('gm.fill_special'), (s) => { s.player.special = 100; });
+  mk(t('gm.spawn_aa'), (s) => s.spawnKind('aa_turret'));
+  mk(t('gm.spawn_drone'), (s) => { s.spawnKind('kamikaze'); s.spawnKind('kamikaze'); });
+  mk(t('gm.spawn_crab'), (s) => s.spawnKind('crab'));
+  mk(t('gm.spawn_centipede'), (s) => s.spawnKind('centipede'));
+  mk(t('gm.clear'), (s) => s.clearEnemies());
+  mk(t('gm.level_up'), (s) => {
+    for (const sl of SLOT_ORDER) {
+      const k = `${sl}:${s.build.slots[sl]}`;
+      if (s.build.states[k]) s.build.states[k].level += 1;
+    }
+    s.applyBuild(s.build);
+    onBuildChange();
+  });
+  mk(t('gm.cycle_rarity'), (s) => {
+    rarityIdx = (rarityIdx + 1) % RARITY_ORDER.length;
+    const r = RARITY_ORDER[rarityIdx];
+    for (const sl of SLOT_ORDER) {
+      const k = `${sl}:${s.build.slots[sl]}`;
+      if (s.build.states[k]) s.build.states[k].rarity = r;
+    }
+    s.applyBuild(s.build);
+    onBuildChange();
+  });
+
+  wrap.append(tray, toggle);
+  host.appendChild(wrap);
+  return wrap;
+}

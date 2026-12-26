@@ -1,0 +1,139 @@
+import type { Poolable } from './pool';
+import type { EnemyKind } from '../data/enemies';
+
+export interface PooledEnemy extends Poolable {
+  id: number;
+  kind: EnemyKind;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  turretAngle: number;
+  hp: number;
+  maxHp: number;
+  pips: number;
+  maxPips: number;
+  radius: number;
+  flash: number;
+  timer: number;
+  aimTimer: number;
+  bombCooldown: number;
+  recoil: number;
+  state: number;
+  lockX: number;
+  lockY: number;
+  seaPlatform: boolean;
+  // Used by articulated centipede & curved kamikaze
+  phase: number;
+  sx: number;
+  sy: number;
+  cx: number;
+  cy: number;
+}
+
+export type ProjectileKind =
+  | 'tracer' | 'heavy' | 'missile' | 'mine' | 'lightning' | 'flamer' | 'bomb' | 'flame' | 'arc_pulse'
+  | 'orb' | 'shell' | 'flak';
+
+export interface PooledProjectile extends Poolable {
+  fromPlayer: boolean;
+  kind: ProjectileKind;
+  x: number;
+  y: number;
+  x0: number;
+  y0: number;
+  tx: number;
+  ty: number;
+  vx: number;
+  vy: number;
+  angle: number;
+  speed: number;
+  damage: number;
+  radius: number;
+  life: number;
+  maxLife: number;
+  z: number;   // 0 = ground, 1 = air plane, >1 = cinema flyby toward camera
+  vz: number;
+  targetId: number;
+  hitChecked: boolean;
+  flybyDone: boolean;
+}
+
+export interface PooledParticle extends Poolable {
+  kind: 'spark' | 'fire' | 'smoke' | 'ring' | 'arc';
+  x: number;
+  y: number;
+  x2: number;
+  y2: number;
+  vx: number;
+  vy: number;
+  size: number;
+  r1: number;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+export interface FloatTextItem {
+  x: number;
+  y: number;
+  vy: number;
+  text: string;
+  color: string;
+  life: number;
+  maxLife: number;
+}
+
+export type SimEvent =
+  | { type: 'shoot'; weapon: 'mg' | 'cannon' | 'gatling' | 'tesla' | 'missile' | 'flamer' | 'turret' | 'mine' }
+  | { type: 'bomb_drop' }
+  | { type: 'aa_fire' }
+  | { type: 'aa_flyby' }
+  | { type: 'boom'; scale: number; ground?: boolean }
+  | { type: 'hit_player'; shield: boolean }
+  | { type: 'dash' }
+  | { type: 'special' }
+  | { type: 'shake'; mag: number; dur: number };
+
+export interface PlayerState {
+  id: number;
+  x: number;
+  y: number;
+  angle: number;
+  speed: number;
+  bank: number;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  maxShield: number;
+  shieldDelay: number;
+  boostFuel: number;
+  boosting: boolean;
+  boostHeat: number;
+  dashTimer: number;
+  dashCooldown: number;
+  special: number;
+  specialActive: number;
+  skill1Cd: number;
+  skill2Cd: number;
+  invuln: number;
+  flash: number;
+  poisonTimer: number;
+  poisonTick: number;
+  poisonDps: number;
+  fireCd: number;
+  sideCd: number;
+  flamerCd: number;
+  rearCd: number;
+  mineCd: number;
+  trailCd: number;
+  turretAngle: number;
+  turretLocalAngle: number;
+  godMode: boolean;
+  borderWarn: boolean;
+  pilotLevel: number;
+  pilotXp: number;
+  kills: number;
+  playTimeSec: number;
+}

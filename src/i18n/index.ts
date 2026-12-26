@@ -1,0 +1,39 @@
+import ptBR from './pt-BR.json';
+import enUS from './en-US.json';
+
+export type LocaleId = 'pt-BR' | 'en-US';
+
+const DICTS: Record<LocaleId, Record<string, string>> = {
+  'pt-BR': ptBR,
+  'en-US': enUS
+};
+
+let currentLocale: LocaleId = 'pt-BR';
+const listeners = new Set<(loc: LocaleId) => void>();
+
+export function getLocale(): LocaleId {
+  return currentLocale;
+}
+
+export function setLocale(loc: LocaleId): void {
+  if (!DICTS[loc] || loc === currentLocale) return;
+  currentLocale = loc;
+  document.documentElement.lang = loc;
+  listeners.forEach((cb) => cb(loc));
+}
+
+export function onLocaleChange(cb: (loc: LocaleId) => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+export function t(key: string, vars?: Record<string, string | number>): string {
+  const dict = DICTS[currentLocale];
+  let str = dict[key] ?? DICTS['pt-BR'][key] ?? key;
+  if (vars) {
+    for (const k of Object.keys(vars)) {
+      str = str.replaceAll(`{${k}}`, String(vars[k]));
+    }
+  }
+  return str;
+}

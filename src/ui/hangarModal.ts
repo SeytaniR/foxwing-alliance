@@ -122,7 +122,8 @@ export class HangarModal {
     stageBox.appendChild(this.previewCanvas);
     const pilotTag = document.createElement('div');
     pilotTag.className = 'fw-preview-pilot';
-    pilotTag.innerHTML = `<img src="${this.hero.portrait}" alt="" /><span>${t(this.hero.nameKey).split(' ')[0]}</span>`;
+    const shortName = t(this.hero.nameKey).replace(/^Cmd\.\s+|^Prof\.\s+/, '').split(' ')[0];
+    pilotTag.innerHTML = `<img src="${this.hero.portrait}" alt="" /><span>${shortName}</span>`;
     stageBox.appendChild(pilotTag);
 
     const st = computeAircraftStats(this.draft, this.hero);

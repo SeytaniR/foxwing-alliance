@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.5.1-alpha] - 2026-12-26
+### Melhorado e Corrigido
+- **Molduras ornamentadas por espécie (`tools/extract_heroes.py`, `public/assets/heroes/`):** os 16 retratos agora são compostos diretamente dentro das 4 molduras enviadas (`1798328109894.jpg`) — **Lobo** (aço rebitado), **Raposa** (cobre/bronze), **Águia** (ouro e esmeralda) e **Coruja** (engrenagens em latão) — com gradiente de estúdio escuro, corte octagonal rente sem halo e ombros encaixados atrás do chanfro inferior em `300×356` RGBA.
+- **Fim das caixas duplas em CSS (`menuStyles.css`, `styles.css`):** removidas as bordas/caixas CSS extras ao redor dos retratos no Spotlight, miniaturas seletoras, Jogos Salvos, Hangar, chip da HUD e modal **Piloto & Talentos**, mantendo apenas sombra suave.
+- **Correções de HUD e Hangar (`hud.ts`, `hangarModal.ts`):** cacheado o `innerHTML` do chip de piloto na HUD para eliminar regravação por frame e garantir abertura no primeiro clique; removidos prefixos `Prof.`/`Cmd.` no selo do Hangar para exibir `Orin` e `Valerius`.
+
 ## [0.5.0-alpha] - 2026-12-26
 ### Adicionado e Melhorado
 - **Pool expandida de 4 → 16 pilotos (`src/data/heroes.ts`, `public/assets/heroes/`):** adicionados 12 novos aviadores (3 por espécie: **Raposas**, **Lobos**, **Águias** e **Corujas**), cada um com nome único, função, lore, bônus de voo, cor de destaque, habilidades futuras e frase pessoal de impacto em `pt-BR` e `en-US` (sem áudio de voz).

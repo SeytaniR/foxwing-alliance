@@ -25,6 +25,7 @@ export class HudView {
   private readonly joyKnob = document.createElement('div');
   private layout: Record<string, ControlPosition>;
   private keybinds: KeyBinds;
+  private lastChipKey = '';
 
   constructor(
     private readonly input: InputManager,
@@ -168,8 +169,11 @@ export class HudView {
     this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
     this.borderWarn.classList.toggle('visible', p.borderWarn);
     const hero = getHeroDef(sim.heroId);
-    const chipHtml = `<img src="${hero.portrait}" alt="" /><span>${t('pilot.level', { n: p.pilotLevel })}</span>`;
-    if (this.pilotChip.innerHTML !== chipHtml) this.pilotChip.innerHTML = chipHtml;
+    const chipKey = `${hero.id}:${p.pilotLevel}`;
+    if (this.lastChipKey !== chipKey) {
+      this.lastChipKey = chipKey;
+      this.pilotChip.innerHTML = `<img src="${hero.portrait}" alt="" /><span>${t('pilot.level', { n: p.pilotLevel })}</span>`;
+    }
 
     this.btns.get('dash')?.classList.toggle('cd', p.dashCooldown > 0);
     this.btns.get('special')?.classList.toggle('ready', p.special >= 100);

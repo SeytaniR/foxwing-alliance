@@ -12,7 +12,6 @@ import { deleteSlot, GameSettings, loadAllSaves, loadSettings, SAVE_SCHEMA_VERSI
 import { SpriteBank } from './render/spriteBaker';
 import { PixiRenderer } from './render/pixiRenderer';
 import { AudioEngine } from './render/audioEngine';
-import { VoiceEngine } from './render/voiceEngine';
 import { InputManager } from './input/inputManager';
 import { MainMenu } from './ui/mainMenu';
 import { LoadingScreen } from './ui/loadingScreen';
@@ -46,11 +45,10 @@ async function bootstrap(): Promise<void> {
   setLocale(settings.locale);
 
   const sprites = new SpriteBank();
-  const spritePreload = sprites.loadAll(); // warm atlas immediately for Step-2 Initial Hangar
+  const spritePreload = sprites.loadAll();
   const renderer = new PixiRenderer();
   const audio = new AudioEngine();
   audio.setEnabled(settings.audioOn);
-  const voice = new VoiceEngine();
   const input = new InputManager(stage, settings.keybinds);
   const transport = new LocalTransport();
 
@@ -85,7 +83,6 @@ async function bootstrap(): Promise<void> {
     openModal(new SettingsModal(settings, (next) => {
       setLocale(next.locale);
       audio.setEnabled(next.audioOn);
-      if (!next.audioOn) voice.stop();
       input.setKeybinds(next.keybinds);
       hud?.setKeybinds(next.keybinds);
       hud?.refreshLabels();
@@ -130,7 +127,6 @@ async function bootstrap(): Promise<void> {
   };
 
   const launchGame = async (slot: number, heroId: HeroId, existing?: SaveSlotData, initialBuild?: AircraftBuild) => {
-    voice.stop();
     setupHangarEl?.remove(); setupHangarEl = null;
     activeSlot = slot;
     ui.innerHTML = '';
@@ -192,10 +188,6 @@ async function bootstrap(): Promise<void> {
   };
 
   const menu = new MainMenu({
-    onHeroSelect: (hero) => {
-      voice.speakHeroLine(hero, t(hero.quoteKey), settings.locale, settings.audioOn, () => audio.playRadioCue(hero.id));
-    },
-    onStopVoice: () => voice.stop(),
     onProceedToHangar: (heroId) => { void openSetupHangar(heroId); },
     onLoadGame: (data) => { void launchGame(data.slot, data.heroId, data); },
     onDeleteSave: async (slot) => { await deleteSlot(slot); saves = await loadAllSaves(); menu.setSaves(saves); },

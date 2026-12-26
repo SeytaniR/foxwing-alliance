@@ -4,8 +4,6 @@ import { SaveSlotData } from '../storage/saveDb';
 import { createMenuBanner } from './menuBanner';
 
 export interface MainMenuCallbacks {
-  onHeroSelect(hero: HeroDef): void;
-  onStopVoice(): void;
   onProceedToHangar(heroId: HeroId): void;
   onLoadGame(data: SaveSlotData): void;
   onDeleteSave(slot: number): Promise<void>;
@@ -78,7 +76,6 @@ export class MainMenu {
     dock.append(
       mk(t('menu.new_game'), 'primary fw-cta-main', () => {
         this.view = 'pilot'; this.notice = ''; this.render();
-        this.cb.onHeroSelect(getHeroDef(this.selectedHero));
       }),
       mk(t('menu.saved_games'), '', () => { this.view = 'saves'; this.notice = ''; this.render(); }),
       mk(t('menu.online'), '', () => { this.notice = t('menu.online_soon'); this.render(); }),
@@ -109,7 +106,7 @@ export class MainMenu {
     head.innerHTML = `<div><div class="fw-modal-title">${t('menu.step_pilot')}</div><div class="fw-helper-text">${t('menu.pilot_hint')}</div></div>`;
     const backTop = document.createElement('button');
     backTop.type = 'button'; backTop.className = 'fw-btn small'; backTop.textContent = t('menu.back');
-    backTop.addEventListener('click', () => { this.cb.onStopVoice(); this.view = 'home'; this.render(); });
+    backTop.addEventListener('click', () => { this.view = 'home'; this.render(); });
     head.appendChild(backTop);
 
     const tabs = document.createElement('div');
@@ -123,7 +120,6 @@ export class MainMenu {
       b.addEventListener('click', () => {
         this.selectedHero = h.id;
         this.render();
-        this.cb.onHeroSelect(h);
       });
       tabs.appendChild(b);
     }
@@ -140,17 +136,15 @@ export class MainMenu {
         <div class="fw-bonus-row">${this.bonusChips(hero)}</div>
         <p class="fw-pilot-lore">${t(hero.loreKey)}</p>
         <div class="fw-quote-box">
-          <span class="fw-quote-eq" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="fw-quote-text">“${t(hero.quoteKey)}”</span>
         </div>
       </div>`;
-    spot.querySelector('.fw-pilot-art')?.addEventListener('click', () => this.cb.onHeroSelect(hero));
 
     const foot = document.createElement('div');
     foot.className = 'fw-modal-foot';
     const next = document.createElement('button');
     next.type = 'button'; next.className = 'fw-btn primary'; next.textContent = t('menu.next_hangar');
-    next.addEventListener('click', () => { this.cb.onStopVoice(); this.cb.onProceedToHangar(this.selectedHero); });
+    next.addEventListener('click', () => { this.cb.onProceedToHangar(this.selectedHero); });
     foot.appendChild(next);
 
     card.append(head, tabs, spot, foot);

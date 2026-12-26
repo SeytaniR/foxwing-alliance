@@ -2,6 +2,10 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.4.2-alpha] - 2026-12-26
+### Removido
+- **Vozes dos pilotos removidas:** apagados `public/assets/audio/voices/` (8 MP3s), `tools/generate_voices.py`, `src/render/voiceEngine.ts`, `playRadioCue` em `audioEngine.ts`, campos de síntese em `heroes.ts` e o ícone de equalizador na tela de seleção. Mantidas intactas as **frases de impacto em texto**, lore, bônus, banner animado, Hangar minimalista, nuvens em paralaxe, separação chão × ar e mira/timing antiaéreo.
+
 ## [0.4.1-alpha] - 2026-12-26
 ### Melhorado
 - **Vozes quentes com masterização de estúdio (`tools/generate_voices.py`):** removido o filtro telefônico metálico que deixava as falas frias; todos os 8 áudios agora são renderizados em **44,1 kHz / 96 kbps** com corpo grave acolhedor, brilho suave, compressão leve, reverberação discreta de hangar e **trilha atmosférica exclusiva por piloto** (`-19 dB`).

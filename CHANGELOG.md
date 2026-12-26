@@ -18,4 +18,4 @@ Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui segu
 - **Tela inicial**, **Loading** (progresso combinado sprites + macro-mapa e tratamento de erro), **HUD minimalista adaptativo** (retrato/paisagem/desktop + *safe areas*), **arcos de vida/escudo/especial abaixo das naves**, controles em arco com **editor visual** e clique estilo *League of Legends* no PC + HUD de habilidades visível.
 - **Pool de inimigos** integrada: Torres Antiaéreas (2 pips, auto-bombardeio, tiros 3D), Drones Kamikaze, Caranguejo de Ferro e Centopeia Ácida.
 - **Modo GM isolado** (`src/gm/gmPanel.ts`) para QA rápido, 100% removido do bundle final de produção/APK (`npm run build`).
-- **CI/CD GitHub Pages** (`.github/workflows/pages.yml`) com `typecheck`, auditoria automática anti-vazamento do GM no build de produção e deploy do build QA (`npm run build:gm`).
+- **Deploy QA no GitHub Pages** (`gh-pages`) com build `npm run build:gm`, mantendo `npm run build` 100% livre de código GM para APKs.

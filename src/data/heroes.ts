@@ -29,6 +29,8 @@ export interface HeroDef {
   bonusDmg: number;
 }
 
+declare const __APP_VERSION__: string;
+
 function mkHero(
   id: HeroId,
   species: HeroSpecies,
@@ -41,7 +43,7 @@ function mkHero(
   return {
     id,
     species,
-    portrait: `assets/heroes/${id}.png`,
+    portrait: `assets/heroes/${id}.png?v=${__APP_VERSION__}`,
     nameKey: `hero.${id}.name`,
     roleKey: `hero.${id}.role`,
     loreKey: `hero.${id}.lore`,

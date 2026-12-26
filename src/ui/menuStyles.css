@@ -1,4 +1,4 @@
-/* Animated Full-Bleed Sky Banner, Minimalist Home, Grounded Pilot Portraits & Zero-Scroll Hangar */
+/* Animated Full-Bleed Sky Banner, Minimalist Home, Grounded Pilot Portraits, Skills & Zero-Scroll Hangar */
 .fw-menu-screen { background: #0d2238; overflow: hidden; }
 .fw-banner-bg { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
 .fw-banner-img {
@@ -68,9 +68,9 @@
   font-size: 10px; font-weight: 700; color: rgba(255, 240, 206, 0.65); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 
-/* Pilot Selection Spotlight (16 Pilots, Grounded Framed Portraits) */
+/* Pilot Selection Spotlight (16 Pilots, Clean Grounded Brass Portraits + Hab 1 & Hab 2) */
 .fw-pilot-modal {
-  position: relative; z-index: 2; width: min(740px, 100%); max-height: 100%;
+  position: relative; z-index: 2; width: min(780px, 100%); max-height: 100%;
   padding: 15px; display: flex; flex-direction: column; gap: 10px; overflow: hidden;
   backdrop-filter: blur(10px);
 }
@@ -93,34 +93,37 @@
   transition: transform 0.1s, border-color 0.14s, background 0.14s;
 }
 .fw-mini-frame {
-  width: 42px; height: 50px; flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; flex-shrink: 0; border-radius: 8px; overflow: hidden;
+  border: 1.5px solid rgba(226, 184, 92, 0.45); display: flex; align-items: flex-end; justify-content: center;
+  background: linear-gradient(180deg, #223447, #0d1722);
 }
-.fw-mini-frame img {
-  width: 100%; height: 100%; object-fit: contain; display: block;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
-}
+.fw-mini-frame img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; display: block; }
 .fw-pilot-pill.selected { border-color: var(--accent, #ffd86d); background: rgba(46, 40, 26, 0.76); transform: translateY(-1px); }
-.fw-pilot-pill.selected .fw-mini-frame img { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent, #ffd86d) 65%, transparent)); }
+.fw-pilot-pill.selected .fw-mini-frame { border-color: var(--accent, #ffd86d); }
 
 .fw-pilot-spotlight {
-  display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center;
-  padding: 14px; border-radius: 12px;
+  display: grid; grid-template-columns: 158px 1fr; gap: 15px; align-items: center;
+  padding: 13px; border-radius: 12px;
   background: linear-gradient(135deg, rgba(16, 28, 42, 0.88), rgba(10, 18, 28, 0.94));
   border: 1.5px solid color-mix(in srgb, var(--accent, #e2b85c) 55%, transparent);
 }
 .fw-pilot-art {
-  width: 172px; height: 204px; margin: 0 auto;
-  display: flex; align-items: center; justify-content: center;
+  width: 152px; height: 176px; margin: 0 auto; border-radius: 12px;
+  position: relative; overflow: hidden;
+  display: flex; align-items: flex-end; justify-content: center;
+  border: 2px solid color-mix(in srgb, var(--accent, #e2b85c) 70%, #d6ae60);
+  background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--accent, #e2b85c) 24%, #22354a), #0c1622 86%);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.55), 0 6px 18px rgba(0, 0, 0, 0.45);
 }
-.fw-pilot-art img {
-  width: 100%; height: 100%; object-fit: contain; display: block;
-  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.62));
+.fw-pilot-art::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 -14px 18px rgba(6, 12, 18, 0.55), inset 0 0 0 1px rgba(255, 240, 200, 0.16);
 }
+.fw-pilot-art img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; display: block; }
 
-.fw-pilot-info { display: flex; flex-direction: column; gap: 8px; text-align: left; min-width: 0; }
+.fw-pilot-info { display: flex; flex-direction: column; gap: 7px; text-align: left; min-width: 0; }
 .fw-pilot-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.fw-pilot-name { margin: 0; font-size: clamp(19px, 3vw, 24px); font-weight: 900; color: #fff5d8; }
+.fw-pilot-name { margin: 0; font-size: clamp(19px, 3vw, 23px); font-weight: 900; color: #fff5d8; }
 .fw-role-badge {
   font-size: 10px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.06em;
   padding: 3px 9px; border-radius: 999px; color: #0c141d; background: var(--accent, #ffd97a);
@@ -130,12 +133,37 @@
   font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #e8f5ff;
 }
-.fw-pilot-lore { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.fw-pilot-lore { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.35; }
 .fw-quote-box {
-  display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px;
+  display: flex; align-items: center; gap: 8px; padding: 6px 11px; border-radius: 9px;
   background: rgba(8, 14, 22, 0.72); border-left: 3px solid var(--accent, #ffd97a);
 }
-.fw-quote-text { flex: 1; font-size: 11.5px; font-style: italic; color: #fff0c8; line-height: 1.3; }
+.fw-quote-text { flex: 1; font-size: 11px; font-style: italic; color: #fff0c8; line-height: 1.3; }
+
+/* Pilot Unique Skills Strip (Hab 1 & Hab 2) */
+.fw-skill-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.fw-skill-card {
+  display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 10px;
+  background: rgba(8, 15, 24, 0.76); border: 1px solid rgba(226, 184, 92, 0.28); text-align: left;
+}
+.fw-skill-icon {
+  width: 38px; height: 38px; flex-shrink: 0; object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5));
+}
+.fw-skill-body { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fw-skill-head { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.fw-skill-name { font-size: 10.5px; font-weight: 800; color: #fff4d4; line-height: 1.15; }
+.fw-skill-key {
+  font-size: 8px; font-weight: 900; padding: 1px 4px; border-radius: 4px;
+  background: color-mix(in srgb, var(--accent, #ffd97a) 28%, rgba(255, 255, 255, 0.08));
+  color: #ffe8a8; letter-spacing: 0.03em;
+}
+.fw-skill-cd { font-size: 8.5px; font-weight: 700; color: var(--muted); }
+.fw-skill-desc {
+  font-size: 9.5px; color: var(--muted); line-height: 1.25;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
 .fw-modal-foot { display: flex; justify-content: flex-end; gap: 8px; }
 .fw-pilot-nav { justify-content: space-between; align-items: center; }
 .fw-pager { display: flex; align-items: center; gap: 8px; }
@@ -165,7 +193,8 @@
   background: rgba(8, 16, 24, 0.78); border: 1px solid rgba(226, 184, 92, 0.45);
 }
 .fw-preview-pilot img {
-  width: 26px; height: 31px; object-fit: contain; border: none; border-radius: 0; background: transparent;
+  width: 22px; height: 22px; border-radius: 50%; object-fit: cover; object-position: center 22%;
+  border: 1px solid var(--brass); background: #142232;
 }
 .fw-stat-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
 .fw-weight-badge {
@@ -211,15 +240,18 @@
 @media (max-width: 680px) {
   .fw-home-dock { grid-template-columns: 1fr; width: min(290px, 100%); }
   .fw-cta-main { grid-column: auto; }
+  .fw-pilot-modal { overflow-y: auto; padding: 11px; gap: 8px; }
   .fw-species-tabs { gap: 4px; }
   .fw-species-tab { padding: 5px 4px; font-size: 9.5px; }
   .fw-pilot-pills { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
   .fw-pilot-pill { flex-direction: column; justify-content: center; gap: 3px; padding: 5px 2px; font-size: 9.5px; }
-  .fw-mini-frame { width: 46px; height: 54px; }
+  .fw-mini-frame { width: 42px; height: 42px; }
   .fw-pilot-spotlight { grid-template-columns: 1fr; text-align: center; gap: 8px; padding: 10px; }
-  .fw-pilot-art { width: 126px; height: 150px; }
+  .fw-pilot-art { width: 104px; height: 118px; }
   .fw-pilot-info, .fw-pilot-name-row, .fw-bonus-row { align-items: center; justify-content: center; text-align: center; }
   .fw-quote-box { flex-wrap: wrap; justify-content: center; }
+  .fw-skill-strip { grid-template-columns: 1fr; text-align: left; }
+  .fw-skill-icon { width: 34px; height: 34px; }
   .fw-hangar-shell { padding: 10px; gap: 8px; overflow-y: auto; }
   .fw-hangar-grid { grid-template-columns: 1fr; gap: 8px; }
   .fw-hangar-left { display: grid; grid-template-columns: 118px 1fr; gap: 8px; align-items: center; }
@@ -233,8 +265,8 @@
   .fw-mod-name { font-size: 10.5px; }
 }
 @media (max-height: 460px) {
-  .fw-pilot-spotlight { grid-template-columns: 112px 1fr; padding: 8px; gap: 10px; }
-  .fw-pilot-art { width: 102px; height: 120px; }
+  .fw-pilot-spotlight { grid-template-columns: 104px 1fr; padding: 8px; gap: 10px; }
+  .fw-pilot-art { width: 96px; height: 106px; }
   .fw-hangar-grid { grid-template-columns: 170px 1fr; }
   .fw-preview-box { width: 146px; height: 146px; }
 }

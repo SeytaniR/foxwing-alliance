@@ -1,5 +1,6 @@
 import { t } from '../i18n';
 import { HEROES, HERO_SPECIES, HeroDef, HeroId, HeroSpecies, getHeroDef, getHeroesBySpecies } from '../data/heroes';
+import { getHeroSkills } from '../data/skills';
 import { SaveSlotData } from '../storage/saveDb';
 import { createMenuBanner } from './menuBanner';
 
@@ -159,6 +160,15 @@ export class MainMenu {
       tabs.appendChild(b);
     }
 
+    const [sk1, sk2] = getHeroSkills(hero.id);
+    const skillCard = (label: string, sk: typeof sk1) => `<div class="fw-skill-card">
+      <img class="fw-skill-icon" src="${sk.icon}" alt="${t(sk.nameKey)}" />
+      <div class="fw-skill-body">
+        <div class="fw-skill-head"><span class="fw-skill-key">${label}</span><span class="fw-skill-name">${t(sk.nameKey)}</span><span class="fw-skill-cd">${t(sk.tagKey)} · ${sk.cooldownSec}s</span></div>
+        <div class="fw-skill-desc">${t(sk.descKey)}</div>
+      </div>
+    </div>`;
+
     const spot = document.createElement('div');
     spot.className = 'fw-pilot-spotlight';
     spot.style.setProperty('--accent', hero.accent);
@@ -173,6 +183,7 @@ export class MainMenu {
         <div class="fw-quote-box">
           <span class="fw-quote-text">“${t(hero.quoteKey)}”</span>
         </div>
+        <div class="fw-skill-strip">${skillCard('H1', sk1)}${skillCard('H2', sk2)}</div>
       </div>`;
 
     const foot = document.createElement('div');

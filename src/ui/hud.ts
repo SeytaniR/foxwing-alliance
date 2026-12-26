@@ -3,7 +3,8 @@ import type { GameSimulation } from '../core/simulation';
 import type { TerrainLayer } from '../render/terrainLayer';
 import type { InputManager } from '../input/inputManager';
 import type { ControlPosition, KeyBinds } from '../storage/saveDb';
-import { getHeroDef } from '../data/heroes';
+import { getHeroDef, type HeroId } from '../data/heroes';
+import { getHeroSkills } from '../data/skills';
 import { Minimap } from './minimap';
 
 export const DEFAULT_ARC_LAYOUT: Record<string, ControlPosition> = {
@@ -26,6 +27,7 @@ export class HudView {
   private layout: Record<string, ControlPosition>;
   private keybinds: KeyBinds;
   private lastChipKey = '';
+  private activeHeroId: HeroId | null = null;
 
   constructor(
     private readonly input: InputManager,
@@ -127,10 +129,19 @@ export class HudView {
   }
 
   refreshLabels(): void {
+    const skills = this.activeHeroId ? getHeroSkills(this.activeHeroId) : null;
     for (const [id, b] of this.btns) {
-      const lbl = t(b.dataset.labelKey || '');
       const k = this.fmtKey(this.keybinds[id as keyof KeyBinds]);
-      b.innerHTML = `<span>${lbl}</span><span class="fw-act-key">${k}</span>`;
+      if (id === 'skill1' && skills) {
+        b.innerHTML = `<img class="fw-skill-btn-icon" src="${skills[0].icon}" alt="${t(skills[0].nameKey)}" /><span class="fw-act-key">${k}</span>`;
+        b.title = t(skills[0].nameKey);
+      } else if (id === 'skill2' && skills) {
+        b.innerHTML = `<img class="fw-skill-btn-icon" src="${skills[1].icon}" alt="${t(skills[1].nameKey)}" /><span class="fw-act-key">${k}</span>`;
+        b.title = t(skills[1].nameKey);
+      } else {
+        const lbl = t(b.dataset.labelKey || '');
+        b.innerHTML = `<span>${lbl}</span><span class="fw-act-key">${k}</span>`;
+      }
     }
     this.borderWarn.textContent = t('hud.border_warn');
   }
@@ -169,6 +180,10 @@ export class HudView {
     this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
     this.borderWarn.classList.toggle('visible', p.borderWarn);
     const hero = getHeroDef(sim.heroId);
+    if (this.activeHeroId !== hero.id) {
+      this.activeHeroId = hero.id;
+      this.refreshLabels();
+    }
     const chipKey = `${hero.id}:${p.pilotLevel}`;
     if (this.lastChipKey !== chipKey) {
       this.lastChipKey = chipKey;

@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.6.0-alpha] - 2026-12-26
+### Revertido e Adicionado
+- **Molduras ornamentadas removidas (`tools/extract_heroes.py`, `menuStyles.css`, `styles.css`):** revertidos os 16 retratos para os bustos limpos da `v0.5.0-alpha` (`256×256` RGBA, ancorados na base em molduras discretas de latão, sem animação de flutuação). Mantido o cache-buster automático `?v=${__APP_VERSION__}`, o clique direto no chip da HUD e o selo `Orin`/`Valerius` no Hangar.
+- **32 habilidades exclusivas de piloto — Hab 1 e Hab 2 (`tools/extract_skills.py`, `src/data/skills.ts`, `src/i18n/skills-*.json`):** recortados os 32 ícones circulares da folha `1798329002823.jpg` via detecção de componentes conectados (sem vazamento de bordas e sem nenhum ícone repetido). Cada um dos 16 pilotos recebeu sua própria dupla de habilidades (`H1`/`H2`) com ícone, nome, categoria, cooldown previsto e descrição em `pt-BR` e `en-US` (conceito visual pronto; lógica em combate virá na próxima etapa).
+- **Visualização das habilidades em 3 pontos (`mainMenu.ts`, `hud.ts`, `main.ts`):** exibidas no Spotlight de seleção de piloto, nos botões circulares `H1`/`H2` da HUD durante o voo e no modal **Piloto & Talentos**.
+
 ## [0.5.1-alpha] - 2026-12-26
 ### Melhorado e Corrigido
 - **Molduras ornamentadas por espécie (`tools/extract_heroes.py`, `public/assets/heroes/`):** os 16 retratos agora são compostos diretamente dentro das 4 molduras enviadas (`1798328109894.jpg`) — **Lobo** (aço rebitado), **Raposa** (cobre/bronze), **Águia** (ouro e esmeralda) e **Coruja** (engrenagens em latão) — com gradiente de estúdio escuro, corte octagonal rente sem halo e ombros encaixados atrás do chanfro inferior em `300×356` RGBA.

@@ -1,6 +1,6 @@
 /**
  * Hero Pool for Foxwing Alliance (Rule 14).
- * Names, roles, lore, and future unique skills are fully localized via i18n keys.
+ * Names, roles, lore, spoken quotes, and future unique skills are fully localized via i18n keys.
  */
 export type HeroId = 'fox' | 'wolf' | 'eagle' | 'owl';
 
@@ -10,9 +10,13 @@ export interface HeroDef {
   nameKey: string;
   roleKey: string;
   loreKey: string;
+  quoteKey: string;
   skill1Key: string;
   skill2Key: string;
   accent: string;
+  voicePitch: number;
+  voiceRate: number;
+  voiceGender: 'female' | 'male';
   bonusHp: number;
   bonusSpeed: number;
   bonusFireRate: number;
@@ -26,9 +30,13 @@ export const HEROES: readonly HeroDef[] = [
     nameKey: 'hero.fox.name',
     roleKey: 'hero.fox.role',
     loreKey: 'hero.fox.lore',
+    quoteKey: 'hero.fox.quote',
     skill1Key: 'hero.fox.skill1',
     skill2Key: 'hero.fox.skill2',
     accent: '#ff8a3d',
+    voicePitch: 1.16,
+    voiceRate: 1.06,
+    voiceGender: 'female',
     bonusHp: 0,
     bonusSpeed: 18,
     bonusFireRate: 0.06,
@@ -40,9 +48,13 @@ export const HEROES: readonly HeroDef[] = [
     nameKey: 'hero.wolf.name',
     roleKey: 'hero.wolf.role',
     loreKey: 'hero.wolf.lore',
+    quoteKey: 'hero.wolf.quote',
     skill1Key: 'hero.wolf.skill1',
     skill2Key: 'hero.wolf.skill2',
     accent: '#9db4cc',
+    voicePitch: 0.78,
+    voiceRate: 0.94,
+    voiceGender: 'male',
     bonusHp: 28,
     bonusSpeed: -4,
     bonusFireRate: 0.0,
@@ -54,9 +66,13 @@ export const HEROES: readonly HeroDef[] = [
     nameKey: 'hero.eagle.name',
     roleKey: 'hero.eagle.role',
     loreKey: 'hero.eagle.lore',
+    quoteKey: 'hero.eagle.quote',
     skill1Key: 'hero.eagle.skill1',
     skill2Key: 'hero.eagle.skill2',
     accent: '#f5ca5a',
+    voicePitch: 1.04,
+    voiceRate: 1.0,
+    voiceGender: 'female',
     bonusHp: 6,
     bonusSpeed: 6,
     bonusFireRate: 0.1,
@@ -68,9 +84,13 @@ export const HEROES: readonly HeroDef[] = [
     nameKey: 'hero.owl.name',
     roleKey: 'hero.owl.role',
     loreKey: 'hero.owl.lore',
+    quoteKey: 'hero.owl.quote',
     skill1Key: 'hero.owl.skill1',
     skill2Key: 'hero.owl.skill2',
     accent: '#6edcff',
+    voicePitch: 0.92,
+    voiceRate: 0.95,
+    voiceGender: 'female',
     bonusHp: 12,
     bonusSpeed: 2,
     bonusFireRate: 0.08,

@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.3.0-alpha] - 2026-12-26
+### Melhorado e Adicionado
+- **Tela inicial com banner animado (`menuBanner.ts` / `menu_banner.webp`):** removidos os pilotos da tela principal; agora exibe ilustração dieselpunk de pôr do sol (`82 KB` WebP) com efeito Ken Burns, nuvens flutuantes, aviões em patrulha com rastros, brasas douradas e apenas o emblema e botões do menu.
+- **Fluxo de Novo Jogo sem slots visíveis (`mainMenu.ts` / `main.ts`):**
+  - **Passo 1/2 — Escolha do Piloto:** destaque visual com retrato animado, nome, função, bônus em pílulas, lore resumida, texto auxiliar discreto e **fala falada em pt-BR/en-US** (`voiceEngine.ts` + sinal de rádio em `audioEngine.ts`) ao selecionar cada piloto.
+  - **Save automático:** slots de salvamento foram ocultados da UI; novos jogos usam automaticamente o próximo slot livre (ou o mais antigo se os 5 estiverem cheios). `Jogos Salvos` exibe apenas campanhas existentes com nome, nível, tempo e abates.
+  - **Passo 2/2 — Montagem da Nave:** ao avançar, o jogador monta a aeronave antes de decolar usando o novo Hangar minimalista (atlas pré-carregado durante o menu).
+- **Hangar Modular minimalista sem scroll (`hangarModal.ts` / `menuStyles.css`):** 7 abas compactas com ponto da cor da raridade equipada, dica rápida da categoria, grade `2×2` com miniaturas reais dos módulos, borda colorida exclusiva por raridade (**Regra 13**) e layout responsivo para desktop, retrato e paisagem.
+
 ## [0.2.0-alpha] - 2026-12-26
 ### Corrigido e Restaurado
 - **Atlas com sprite sheets fatiadas (`tools/pack_atlas.py`):** `crab_hull.png` (4 frames), `centipede_parts.png` (cabeça/corpo/cauda) e `kamikaze_drone.png` (2 frames) agora são fatiados antes de empacotar em `atlas.png` (38 frames, `2022×424`, 693 KB), junto com `crab_hook.png` e `aa_ruin.png`.

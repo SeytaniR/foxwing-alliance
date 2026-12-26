@@ -1,7 +1,8 @@
 import './ui/styles.css';
+import './ui/menuStyles.css';
 import { setLocale, t } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
-import { createDefaultBuild } from './data/modules';
+import { AircraftBuild, createDefaultBuild } from './data/modules';
 import { getHeroDef, HeroId } from './data/heroes';
 import { PILOT_TREE } from './data/pilotTree';
 import { FiniteWorldMap } from './core/worldGen';
@@ -11,16 +12,28 @@ import { deleteSlot, GameSettings, loadAllSaves, loadSettings, SAVE_SCHEMA_VERSI
 import { SpriteBank } from './render/spriteBaker';
 import { PixiRenderer } from './render/pixiRenderer';
 import { AudioEngine } from './render/audioEngine';
+import { VoiceEngine } from './render/voiceEngine';
 import { InputManager } from './input/inputManager';
 import { MainMenu } from './ui/mainMenu';
 import { LoadingScreen } from './ui/loadingScreen';
-import { HudView } from './ui/hud';
+import { DEFAULT_ARC_LAYOUT, HudView } from './ui/hud';
 import { HangarModal } from './ui/hangarModal';
 import { SettingsModal } from './ui/settingsModal';
 import { ControlEditor } from './ui/controlEditor';
-import { DEFAULT_ARC_LAYOUT } from './ui/hud';
 
 declare const __GM_ENABLED__: boolean;
+
+function pickAutoSaveSlot(saves: (SaveSlotData | null)[]): number {
+  const emptyIdx = saves.findIndex((s) => s === null);
+  if (emptyIdx >= 0) return emptyIdx;
+  let oldestIdx = 0;
+  let oldestTs = Infinity;
+  for (let i = 0; i < saves.length; i++) {
+    const ts = saves[i]?.updatedAt ?? Infinity;
+    if (ts < oldestTs) { oldestTs = ts; oldestIdx = i; }
+  }
+  return oldestIdx;
+}
 
 async function bootstrap(): Promise<void> {
   const stage = document.getElementById('game-stage')!;
@@ -33,16 +46,20 @@ async function bootstrap(): Promise<void> {
   setLocale(settings.locale);
 
   const sprites = new SpriteBank();
+  const spritePreload = sprites.loadAll(); // warm atlas immediately for Step-2 Initial Hangar
   const renderer = new PixiRenderer();
   const audio = new AudioEngine();
   audio.setEnabled(settings.audioOn);
+  const voice = new VoiceEngine();
   const input = new InputManager(stage, settings.keybinds);
   const transport = new LocalTransport();
 
   let sim: GameSimulation | null = null;
   let hud: HudView | null = null;
+  let saves: (SaveSlotData | null)[] = await loadAllSaves();
   let activeSlot = 0;
   let modalEl: HTMLElement | null = null;
+  let setupHangarEl: HTMLElement | null = null;
   let paused = false;
   let saveTimer = 0;
   let acc = 0;
@@ -53,19 +70,22 @@ async function bootstrap(): Promise<void> {
 
   const persistCurrent = () => {
     if (!sim) return;
-    void saveSlot({
+    const data: SaveSlotData = {
       slot: activeSlot, schemaVersion: SAVE_SCHEMA_VERSION,
       heroId: sim.heroId, pilotLevel: sim.player.pilotLevel, pilotXp: sim.player.pilotXp,
       playTimeSec: sim.player.playTimeSec, kills: sim.player.kills,
       posX: sim.player.x, posY: sim.player.y, worldSeed: sim.world.seed,
       build: sim.build, updatedAt: Date.now()
-    });
+    };
+    saves[activeSlot] = data;
+    void saveSlot(data);
   };
 
   const openSettings = () => {
     openModal(new SettingsModal(settings, (next) => {
       setLocale(next.locale);
       audio.setEnabled(next.audioOn);
+      if (!next.audioOn) voice.stop();
       input.setKeybinds(next.keybinds);
       hud?.setKeybinds(next.keybinds);
       hud?.refreshLabels();
@@ -86,7 +106,7 @@ async function bootstrap(): Promise<void> {
       sim?.applyBuild(nextBuild);
       persistCurrent();
       closeModal();
-    }, closeModal).el);
+    }, closeModal, { mode: 'ingame' }).el);
   };
 
   const openPilot = () => {
@@ -109,19 +129,20 @@ async function bootstrap(): Promise<void> {
     openModal(bg);
   };
 
-  const launchGame = async (slot: number, heroId: HeroId, existing?: SaveSlotData) => {
+  const launchGame = async (slot: number, heroId: HeroId, existing?: SaveSlotData, initialBuild?: AircraftBuild) => {
+    voice.stop();
+    setupHangarEl?.remove(); setupHangarEl = null;
     activeSlot = slot;
     ui.innerHTML = '';
     const loader = new LoadingScreen();
     ui.appendChild(loader.el);
 
     const world = new FiniteWorldMap(existing?.worldSeed ?? WORLD_CONFIG.fixedSeed);
-    let spritePct = 0;
-    let worldPct = 0;
+    let spritePct = 0; let worldPct = 0;
     const syncPct = () => loader.setProgress(Math.round(spritePct * 0.4 + worldPct * 0.5 + 10));
     try {
       await Promise.all([
-        sprites.loadAll((pct) => { spritePct = pct; syncPct(); }),
+        spritePreload.then(() => { spritePct = 100; syncPct(); }),
         world.buildMacroMap((pct) => { worldPct = pct; syncPct(); })
       ]);
       if (!renderer.initialized) await renderer.init(stage, sprites);
@@ -132,7 +153,7 @@ async function bootstrap(): Promise<void> {
     }
 
     sim = new GameSimulation(
-      world, heroId, existing?.build ?? createDefaultBuild(),
+      world, heroId, existing?.build ?? initialBuild ?? createDefaultBuild(),
       existing?.posX ?? 0, existing?.posY ?? 0,
       existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0
     );
@@ -143,20 +164,44 @@ async function bootstrap(): Promise<void> {
     paused = false;
     persistCurrent();
 
-    // Isolated GM Panel — stripped 100% in production/APK builds via __GM_ENABLED__!
     if (__GM_ENABLED__) {
       const mod = await import('./gm/gmPanel');
       mod.mountGmPanel(ui, () => sim, () => persistCurrent());
     }
   };
 
+  const openSetupHangar = async (heroId: HeroId) => {
+    await spritePreload;
+    setupHangarEl?.remove();
+    const hModal = new HangarModal(
+      createDefaultBuild(),
+      getHeroDef(heroId),
+      sprites,
+      (chosenBuild) => {
+        const autoSlot = pickAutoSaveSlot(saves);
+        void launchGame(autoSlot, heroId, undefined, chosenBuild);
+      },
+      () => { setupHangarEl?.remove(); setupHangarEl = null; },
+      {
+        mode: 'setup',
+        onBack: () => { setupHangarEl?.remove(); setupHangarEl = null; menu.openPilotView(heroId); }
+      }
+    );
+    setupHangarEl = hModal.el;
+    ui.appendChild(hModal.el);
+  };
+
   const menu = new MainMenu({
-    onNewGame: (slot, heroId) => { void launchGame(slot, heroId); },
+    onHeroSelect: (hero) => {
+      voice.speakHeroLine(hero, t(hero.quoteKey), settings.locale, settings.audioOn, () => audio.playRadioCue(hero.id));
+    },
+    onStopVoice: () => voice.stop(),
+    onProceedToHangar: (heroId) => { void openSetupHangar(heroId); },
     onLoadGame: (data) => { void launchGame(data.slot, data.heroId, data); },
-    onDeleteSave: async (slot) => { await deleteSlot(slot); menu.setSaves(await loadAllSaves()); },
+    onDeleteSave: async (slot) => { await deleteSlot(slot); saves = await loadAllSaves(); menu.setSaves(saves); },
     onOpenSettings: openSettings
   });
-  menu.setSaves(await loadAllSaves());
+  menu.setSaves(saves);
   ui.appendChild(menu.el);
 
   const loop = (now: number) => {

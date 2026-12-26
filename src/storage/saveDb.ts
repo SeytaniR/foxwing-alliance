@@ -52,7 +52,7 @@ export const DEFAULT_KEYBINDS: KeyBinds = {
 export function createDefaultSettings(): GameSettings {
   return {
     locale: 'pt-BR',
-    audioOn: false,
+    audioOn: true,
     keybinds: { ...DEFAULT_KEYBINDS },
     controlLayout: {}
   };

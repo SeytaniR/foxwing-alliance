@@ -57,6 +57,22 @@ export class AudioEngine {
     src.connect(flt); flt.connect(g); g.connect(this.master); src.start(now); src.stop(now + dur + 0.03);
   }
 
+  playRadioCue(heroId: string): void {
+    if (!this.enabled) return;
+    if (!this.ctx) this.setEnabled(true);
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    this.noise('bandpass', 2200, 1400, 0.08, 0.09);
+    const notes: Record<string, [number, number]> = {
+      fox: [587, 880],
+      wolf: [247, 330],
+      eagle: [523, 784],
+      owl: [440, 659]
+    };
+    const [n1, n2] = notes[heroId] ?? [440, 660];
+    this.tone('triangle', n1, n1 * 1.04, 0.11, 0.09);
+    setTimeout(() => this.tone('triangle', n2, n2 * 1.02, 0.15, 0.08), 85);
+  }
+
   handleEvents(events: SimEvent[]): void {
     while (events.length > 0) {
       const ev = events.shift()!;

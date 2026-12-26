@@ -29,7 +29,7 @@ export class VoiceEngine {
     if (existing) return existing;
     const el = new Audio(url);
     el.preload = 'auto';
-    el.volume = 0.96;
+    el.volume = 1.0;
     this.cache.set(url, el);
     return el;
   }
@@ -52,19 +52,16 @@ export class VoiceEngine {
     const seq = this.playSeq;
     onRadioCue?.();
 
-    const url = `assets/audio/voices/${locale}/${hero.id}.mp3`;
+    const url = `assets/audio/voices/${locale}/${hero.id}.mp3?v=0.4.1`;
     const audio = this.getAudio(url);
     this.activeAudio = audio;
     audio.currentTime = 0;
 
-    setTimeout(() => {
-      if (this.playSeq !== seq) return;
-      const p = audio.play();
-      if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          if (this.playSeq === seq) this.fallbackSpeak(hero, text, locale);
-        });
-      }
-    }, 55);
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        if (this.playSeq === seq) this.fallbackSpeak(hero, text, locale);
+      });
+    }
   }
 }

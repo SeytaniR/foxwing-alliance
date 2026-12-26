@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.4.1-alpha] - 2026-12-26
+### Melhorado
+- **Vozes quentes com masterização de estúdio (`tools/generate_voices.py`):** removido o filtro telefônico metálico que deixava as falas frias; todos os 8 áudios agora são renderizados em **44,1 kHz / 96 kbps** com corpo grave acolhedor, brilho suave, compressão leve, reverberação discreta de hangar e **trilha atmosférica exclusiva por piloto** (`-19 dB`).
+- **Elenco nativo em Português (zero sotaque estrangeiro):** **Lyra** (`pt-BR-ThalitaMultilingualNeural`), **Fenrik** (`pt-BR-AntonioNeural`), **Aquila** (`pt-BR-FranciscaNeural`) e **Vespera** (`pt-PT-RaquelNeural`), auditadas individualmente e sem onomatopeias lidas literalmente pelo TTS.
+- **Reprodução imediata (`voiceEngine.ts` / `audioEngine.ts`):** bip suave de confirmação sem chiado, reprodução instantânea em volume cheio com cache-buster `?v=0.4.1`.
+
 ## [0.4.0-alpha] - 2026-12-26
 ### Melhorado e Adicionado
 - **Vozes neurais únicas por piloto (`tools/generate_voices.py` / `voiceEngine.ts`):** gerados 8 arquivos MP3 exclusivos (`pt-BR` e `en-US`, ~27–42 KB cada, com EQ de rádio de cockpit via `ffmpeg`) usando vozes neurais distintas para cada piloto (`Francisca`, `Antonio`, `AvaMultilingual`, `EmmaMultilingual` em pt-BR). As falas agora são frases pessoais de impacto e tocam automaticamente ao tocar no piloto — removido o botão `Ouvir fala`.

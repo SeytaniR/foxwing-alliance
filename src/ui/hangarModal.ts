@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { RARITY_META } from '../data/balance';
 import { AircraftBuild, MODULES, SlotId, SLOT_ORDER, computeAircraftStats, getModuleState } from '../data/modules';
+import { DEFAULT_ULTIMATE_ID, getUltimateDef } from '../data/ultimates';
 import type { HeroDef } from '../data/heroes';
 import type { SpriteBank } from '../render/spriteBaker';
 
@@ -22,9 +23,9 @@ function getModuleSpriteKey(slot: SlotId, id: string): string | null {
 }
 
 /**
- * Minimalist zero-scroll Modular Hangar (Rule 13):
- * - 7 category tabs showing rarity-colored dots for equipped modules.
- * - 2x2 grid showing only the 4 modules of the active tab (zero vertical scrolling).
+ * Minimalist Modular Hangar (Rule 13):
+ * - 8 category tabs showing rarity-colored dots for equipped modules.
+ * - 2x2 grid for standard slots; bounded scroll grid for the 20 Ultimate Cores.
  * - ONLY the card border color reflects rarity (Green / Blue / Purple / Orange / Red).
  */
 export class HangarModal {
@@ -44,6 +45,7 @@ export class HangarModal {
     private readonly opts: HangarOptions = { mode: 'ingame' }
   ) {
     this.draft = JSON.parse(JSON.stringify(current)) as AircraftBuild;
+    this.draft.slots.ultimate ??= DEFAULT_ULTIMATE_ID;
     this.el.className = `fw-modal-bg ${opts.mode === 'setup' ? 'fw-setup-bg' : ''}`;
     this.previewCanvas.width = 220;
     this.previewCanvas.height = 220;
@@ -76,6 +78,10 @@ export class HangarModal {
   private makeThumb(slot: SlotId, id: string): HTMLElement {
     const wrap = document.createElement('div');
     wrap.className = 'fw-mod-thumb';
+    if (slot === 'ultimate') {
+      wrap.innerHTML = `<img class="fw-ult-thumb-img" src="${getUltimateDef(id).icon}" alt="" />`;
+      return wrap;
+    }
     const key = getModuleSpriteKey(slot, id);
     if (key && this.sprites.isReady(key)) {
       const src = this.sprites.images[key];
@@ -124,7 +130,12 @@ export class HangarModal {
     pilotTag.className = 'fw-preview-pilot';
     const shortName = t(this.hero.nameKey).replace(/^Cmd\.\s+|^Prof\.\s+/, '').split(' ')[0];
     pilotTag.innerHTML = `<img src="${this.hero.portrait}" alt="" /><span>${shortName}</span>`;
-    stageBox.appendChild(pilotTag);
+    const eqUlt = getUltimateDef(this.draft.slots.ultimate);
+    const ultTag = document.createElement('div');
+    ultTag.className = 'fw-preview-ult';
+    ultTag.title = `${t(eqUlt.nameKey)} — ${t(eqUlt.descKey)}`;
+    ultTag.innerHTML = `<img src="${eqUlt.icon}" alt="${t(eqUlt.nameKey)}" />`;
+    stageBox.append(pilotTag, ultTag);
 
     const st = computeAircraftStats(this.draft, this.hero);
     const stats = document.createElement('div');
@@ -144,7 +155,7 @@ export class HangarModal {
     wTag.textContent = t('hangar.weight', { w: st.totalWeight.toFixed(1) });
     left.append(stageBox, stats, wTag);
 
-    // Right Zero-Scroll Tabbed Selector
+    // Right Tabbed Selector
     const right = document.createElement('div');
     right.className = 'fw-hangar-right';
 
@@ -166,7 +177,7 @@ export class HangarModal {
     hint.textContent = t(`slot_hint.${this.activeSlot}`);
 
     const grid = document.createElement('div');
-    grid.className = 'fw-mod-grid';
+    grid.className = `fw-mod-grid ${this.activeSlot === 'ultimate' ? 'fw-ult-grid' : ''}`;
     for (const m of MODULES[this.activeSlot]) {
       const ms = getModuleState(this.draft, this.activeSlot, m.id);
       const rMeta = RARITY_META[ms.rarity];
@@ -174,6 +185,7 @@ export class HangarModal {
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = `fw-mod-tile ${selected ? 'selected' : ''}`;
+      if (this.activeSlot === 'ultimate') tile.title = t(getUltimateDef(m.id).descKey);
       // ONLY the border color reflects rarity (Rule 13!)
       tile.style.borderColor = rMeta.border;
       const bodyInfo = document.createElement('div');

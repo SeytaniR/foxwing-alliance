@@ -1,10 +1,11 @@
 import { clamp } from '../core/math';
 import { RarityId, moduleLevelMultiplier } from './balance';
 import type { HeroDef } from './heroes';
+import { DEFAULT_ULTIMATE_ID, ULTIMATE_MODULE_DEFS } from './ultimates';
 
-export type SlotId = 'hull' | 'cabin' | 'lift' | 'prop' | 'front' | 'side' | 'rear';
+export type SlotId = 'hull' | 'cabin' | 'lift' | 'prop' | 'front' | 'side' | 'rear' | 'ultimate';
 
-export const SLOT_ORDER: readonly SlotId[] = ['hull', 'cabin', 'lift', 'prop', 'front', 'side', 'rear'];
+export const SLOT_ORDER: readonly SlotId[] = ['hull', 'cabin', 'lift', 'prop', 'front', 'side', 'rear', 'ultimate'];
 
 export interface ModuleState {
   level: number;
@@ -82,7 +83,8 @@ export const MODULES: Record<SlotId, readonly ModuleDef[]> = {
     { id: 'turret', slot: 'rear', nameKey: 'mod.rear.turret', tagKey: 'tag.rear.turret', weight: 0.5,  speed: -12, turn: -0.20, maxShield: 0,  firepower: 22 },
     { id: 'mines',  slot: 'rear', nameKey: 'mod.rear.mines',  tagKey: 'tag.rear.mines',  weight: 0.4,  speed: -8,  turn: -0.10, maxShield: 0,  firepower: 20 },
     { id: 'shield', slot: 'rear', nameKey: 'mod.rear.shield', tagKey: 'tag.rear.shield', weight: 0.45, speed: -6,  turn: 0.0,   maxShield: 35, firepower: 8 }
-  ]
+  ],
+  ultimate: ULTIMATE_MODULE_DEFS
 };
 
 export interface HullSocket {
@@ -108,16 +110,17 @@ export function createDefaultBuild(): AircraftBuild {
     }
   }
   return {
-    slots: { hull: 'crimson', cabin: 'ace', lift: 'biplane', prop: 'propeller', front: 'mg', side: 'missiles', rear: 'shield' },
+    slots: { hull: 'crimson', cabin: 'ace', lift: 'biplane', prop: 'propeller', front: 'mg', side: 'missiles', rear: 'shield', ultimate: DEFAULT_ULTIMATE_ID },
     states
   };
 }
 
-export function getModuleState(build: AircraftBuild, slot: SlotId, id: string): ModuleState {
-  return build.states[`${slot}:${id}`] ?? { level: 1, rarity: 'common' };
+export function getModuleState(build: AircraftBuild, slot: SlotId, id?: string): ModuleState {
+  const safeId = id ?? MODULES[slot][0].id;
+  return build.states[`${slot}:${safeId}`] ?? { level: 1, rarity: 'common' };
 }
 
-export function findModule(slot: SlotId, id: string): ModuleDef {
+export function findModule(slot: SlotId, id?: string): ModuleDef {
   return MODULES[slot].find((m) => m.id === id) ?? MODULES[slot][0];
 }
 
@@ -137,7 +140,7 @@ export function computeAircraftStats(build: AircraftBuild, hero?: HeroDef): Comp
     return { def, mult: moduleLevelMultiplier(st.level, st.rarity) };
   };
   const h = get('hull'), c = get('cabin'), l = get('lift'), p = get('prop');
-  const f = get('front'), s = get('side'), r = get('rear');
+  const f = get('front'), s = get('side'), r = get('rear'), u = get('ultimate');
 
   const maxHp = Math.round(((h.def.maxHp ?? 90) * h.mult) + ((c.def.maxHp ?? 0) * c.mult) + (hero?.bonusHp ?? 0));
   const maxShield = Math.round((r.def.maxShield ?? 0) * r.mult);
@@ -146,8 +149,8 @@ export function computeAircraftStats(build: AircraftBuild, hero?: HeroDef): Comp
   const turnRate = clamp(3.55 + (h.def.turn ?? 0) + (l.def.turn ?? 0) + (r.def.turn ?? 0), 2.3, 6.5);
   const fireRateMult = (c.def.fireRate ?? 1.0) + (hero?.bonusFireRate ?? 0);
   const dmgMult = (h.def.dmgMult ?? 1.0) * (hero?.bonusDmg ?? 1.0) * (0.5 + 0.5 * f.mult);
-  const totalWeight = h.def.weight + c.def.weight + l.def.weight + p.def.weight + f.def.weight + s.def.weight + r.def.weight;
-  const fpRaw = (((f.def.firepower ?? 0) * f.mult * fireRateMult) + ((s.def.firepower ?? 0) * s.mult) + ((r.def.firepower ?? 0) * r.mult)) * (h.def.dmgMult ?? 1);
+  const totalWeight = h.def.weight + c.def.weight + l.def.weight + p.def.weight + f.def.weight + s.def.weight + r.def.weight + u.def.weight;
+  const fpRaw = (((f.def.firepower ?? 0) * f.mult * fireRateMult) + ((s.def.firepower ?? 0) * s.mult) + ((r.def.firepower ?? 0) * r.mult) + ((u.def.firepower ?? 0) * 0.45 * u.mult)) * (h.def.dmgMult ?? 1);
 
   return {
     maxHp, maxShield, cruiseSpeed, boostSpeed, minSpeed: l.def.minSpd ?? 90,
@@ -158,6 +161,6 @@ export function computeAircraftStats(build: AircraftBuild, hero?: HeroDef): Comp
     speedPct: clamp(Math.round(((cruiseSpeed - 125) / 195) * 100), 12, 100),
     maneuverPct: clamp(Math.round(((turnRate - 2.1) / 4.2) * 100), 12, 100),
     armorPct: clamp(Math.round(((maxHp + maxShield * 0.9 - 70) / 170) * 100), 15, 100),
-    firepowerPct: clamp(Math.round((fpRaw / 115) * 100), 18, 100)
+    firepowerPct: clamp(Math.round((fpRaw / 120) * 100), 18, 100)
   };
 }

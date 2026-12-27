@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.8.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **20 Ultimates Especiais (`tools/extract_ultimates.py`, `src/data/ultimates.ts`, `src/i18n/ultimates-*.json`):** extraídos os 20 emblemas únicos transparentes (`128×128` RGBA) da folha `1798362255604.jpg` em `public/assets/ultimates/` (sem vazamento de bordas), com cache-buster `?v=${__APP_VERSION__}`, nome, tag e descrição em `pt-BR` e `en-US`.
+- **8º módulo da aeronave: Núcleo Ultimate (`modules.ts`, `hangarModal.ts`, `menuStyles.css`):** adicionada a aba **Ultimate** no Hangar (8 abas no desktop; grade `4×2` no mobile) com lista rolável para os 20 núcleos, tooltip descritivo e selo da Ultimate equipada no canto superior direito do preview da nave. Compatível com saves antigos sem o slot `ultimate`.
+- **Lógica e VFX completos das 20 Ultimates (`ultimateActions.ts`, `ultimateSystems.ts`, `ultimateVisuals.ts`, `skillTypes.ts`, `skillSystems.ts`, `simulation.ts`, `entityLayer.ts`):** implementadas todas as 20 Ultimates acionadas por `ESP`/`Q` em 100% (`Armada de Bombardeiros`, `Nova Atômica`, `Ascensão da Fênix`, `Tempestade Flak`, `Zeppelin Couraçado`, `Cometa Meteoro`, `Pulso Repulsor`, `Tempestade de Zeus`, `Salva de Couraçado`, `Fortaleza Égide`, `Tapete Infernal`, `Salva Hidra Celeste`, `Raio Solar Orbital`, `Ampulheta Cronos`, `Tsunami de Torpedos`, `Campo Minado de Ferro`, `Quebra-Domos`, `Esquadrão Fantasma`, `Inferno do Dragão` e `Estandarte da Aliança`), incluindo transparência espectral no `Esquadrão Fantasma`.
+- **Botão `ESP` e espaçamento do arco mobile (`hud.ts`, `styles.css`):** o botão `ESP`/`Q` agora exibe o emblema da Ultimate equipada com indicador percentual de carga (`0–99%`) que desaparece quando pronta (`100%`). Adicionado `PORTRAIT_ARC_LAYOUT` responsivo (`< 640px`) com listener de `resize` para eliminar o toque entre `R` e `DASH` em telas mobile verticais.
+
 ## [0.7.1-alpha] - 2026-12-26
 ### Melhorado e Adicionado
 - **Novo layout superior da HUD (`hud.ts`, `styles.css`):**

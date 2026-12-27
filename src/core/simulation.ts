@@ -7,11 +7,12 @@ import { getHeroDef, HeroId } from '../data/heroes';
 import type { InputCommand } from './netAdapter';
 import type { FloatTextItem, GroundRuin, PlayerState, PooledEnemy, PooledParticle, PooledProjectile, SimEvent } from './simTypes';
 import { createEmptyEnemy, findLandSpawn, resetEnemy, SimCallbacks, spawnEnemyFromPool, updateEnemies } from './enemySystems';
-import { beginCentipedeDeath, beginCrabDeath, detonateKamikaze } from './enemyHelpers';
 import { firePlayerWeapons, updateProjectiles } from './combatSystems';
 import { createSkillRuntimeState, getSkillModifiers, resetSkillRuntimeState } from './skillTypes';
 import { activatePilotSkill, SkillContext } from './skillActions';
 import { absorbSkillDamage, updateSkillSystems } from './skillSystems';
+import { activateUltimate } from './ultimateActions';
+import { updateUltimateSystems } from './ultimateSystems';
 
 export class GameSimulation {
   readonly enemyPool: ObjectPool<PooledEnemy>;
@@ -200,26 +201,7 @@ export class GameSimulation {
         this.cb.spawnParticle('ring', p.x, p.y, 0, 0, 12, '#fff0b2', 0.25, 44);
         this.events.push({ type: 'dash' });
       }
-      if (cmd.special && p.special >= COMBAT_BALANCE.specialMax) {
-        p.special = 0; p.specialActive = COMBAT_BALANCE.specialDuration;
-        this.cb.spawnParticle('ring', p.x, p.y, 0, 0, 20, '#ffd85e', 0.55, 290);
-        for (const e of this.enemyPool.items) {
-          if (!e.active || e.defeated || Math.hypot(e.x - p.x, e.y - p.y) >= 310) continue;
-          if (e.kind === 'aa_turret') {
-            e.pips -= 1; e.flash = 1;
-            if (e.pips <= 0) { this.cb.spawnRuin(e.x, e.y, e.seaPlatform); this.onKill(e.x, e.y, 45); this.enemyPool.release(e); }
-          } else {
-            e.hp = Math.max(0, e.hp - 90); e.flash = 1;
-            if (e.hp <= 0) {
-              this.onKill(e.x, e.y, 25);
-              if (e.kind === 'crab') beginCrabDeath(e, this.cb);
-              else if (e.kind === 'centipede') beginCentipedeDeath(e, this.cb);
-              else detonateKamikaze(e, p, this.enemyPool, this.cb, this.onKill, false);
-            }
-          }
-        }
-        this.events.push({ type: 'special' }); this.events.push({ type: 'shake', mag: 8, dur: 0.35 });
-      }
+      if (cmd.special && p.special >= COMBAT_BALANCE.specialMax) activateUltimate(this.build.slots.ultimate, this.skillCtx());
       if (cmd.skill1 && p.skill1Cd <= 0) activatePilotSkill(1, this.skillCtx());
       if (cmd.skill2 && p.skill2Cd <= 0) activatePilotSkill(2, this.skillCtx());
       const mods = getSkillModifiers(this.skills);
@@ -266,6 +248,7 @@ export class GameSimulation {
     const sCtx = this.skillCtx();
     const mods = getSkillModifiers(this.skills);
     updateSkillSystems(dt, sCtx);
+    updateUltimateSystems(dt, sCtx);
     const fireStats = (mods.fireRateMult !== 1 || mods.dmgMult !== 1)
       ? { ...this.stats, fireRateMult: this.stats.fireRateMult * mods.fireRateMult, dmgMult: this.stats.dmgMult * mods.dmgMult }
       : this.stats;

@@ -185,13 +185,21 @@ body.is-desktop .fw-joy { display: none; }
 }
 .fw-act-btn.boost { width: 68px; height: 68px; background: radial-gradient(circle at 32% 28%, #df6034, #8f2618); }
 .fw-act-btn.dash { width: 54px; height: 54px; background: radial-gradient(circle at 32% 28%, #3486c2, #184266); }
-.fw-act-btn.special { width: 58px; height: 58px; background: radial-gradient(circle at 32% 28%, #d4962e, #7a4e12); }
+.fw-act-btn.special { width: 58px; height: 58px; padding: 0; overflow: hidden; background: radial-gradient(circle at 32% 28%, #d4962e, #7a4e12); }
 .fw-act-btn.skill { width: 48px; height: 48px; padding: 0; overflow: hidden; background: radial-gradient(circle at 32% 28%, #485678, #1e283c); }
 .fw-skill-btn-icon { width: 88%; height: 88%; object-fit: contain; pointer-events: none; display: block; }
-.fw-act-btn.skill .fw-act-key {
+.fw-act-btn.skill .fw-act-key, .fw-act-btn.special .fw-act-key {
   position: absolute; bottom: 1px; padding: 0 4px; border-radius: 999px;
   background: rgba(8, 14, 22, 0.88); font-size: 8px; line-height: 1.25; opacity: 0.96;
 }
+.fw-sp-pct {
+  position: absolute; inset: 0; border-radius: 50%; display: flex;
+  align-items: center; justify-content: center;
+  background: rgba(6, 12, 18, 0.56); color: #fff4c8;
+  font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.fw-act-btn.special.ready .fw-sp-pct { display: none; }
 .fw-cd-badge {
   position: absolute; inset: 0; border-radius: 50%; display: none;
   align-items: center; justify-content: center;

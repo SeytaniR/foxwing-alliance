@@ -7,6 +7,7 @@ import { CENTIPEDE_SEG_COUNT } from '../core/enemyHelpers';
 import { drawAircraftArcs, drawEnemyArcHp } from './arcBars';
 import { drawAaGroundExtras, drawCentipedeTelegraph, drawCrabTelegraphsAndChain, drawFlybyPass, drawKamikazeTelegraph, drawRisingFlak, drawSeaPlatform } from './enemyVisuals';
 import { drawSkillVisuals } from './skillVisuals';
+import { drawUltimateVisuals } from './ultimateVisuals';
 import { clamp } from '../core/math';
 
 export class EntityLayer {
@@ -224,8 +225,9 @@ export class EntityLayer {
     if (p.hp > 0) {
       const rollFlip = sim.skills.rollTimer > 0 ? Math.cos(sim.skills.rollTimer * Math.PI * 4) : 1;
       const bankX = (1 - Math.abs(p.bank) * 0.16) * (Math.abs(rollFlip) < 0.2 ? 0.2 : rollFlip);
-      const cloakA = sim.skills.cloakTimer > 0 ? 0.34 : 1;
-      const pAlpha = cloakA * (p.invuln > 0 && sim.skills.cloakTimer <= 0 && Math.floor(p.invuln * 18) % 2 === 1 ? 0.55 : 1);
+      const phantomActive = sim.skills.ultTimer > 0 && sim.skills.ultKind === 'phantom_squadron';
+      const cloakA = sim.skills.cloakTimer > 0 ? 0.34 : (phantomActive ? 0.52 : 1);
+      const pAlpha = cloakA * (p.invuln > 0 && sim.skills.cloakTimer <= 0 && !phantomActive && Math.floor(p.invuln * 18) % 2 === 1 ? 0.55 : 1);
       this.airContainer.addChild(this.playerSprite, this.overlaySprite);
       this.playerSprite.position.set(p.x, p.y); this.playerSprite.rotation = p.angle + Math.PI * 0.5;
       this.playerSprite.scale.set(bankX * (104 / 192), 104 / 192);
@@ -240,6 +242,7 @@ export class EntityLayer {
     }
 
     drawSkillVisuals(gg, pg, ag, sim);
+    drawUltimateVisuals(gg, pg, ag, sim);
 
     // 4. Pooled projectiles + depth-sorted rising flak + shrinking bombs
     let bombIdx = 0;

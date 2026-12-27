@@ -5,6 +5,7 @@ import type { InputManager } from '../input/inputManager';
 import type { ControlPosition, KeyBinds } from '../storage/saveDb';
 import { getHeroDef, type HeroId } from '../data/heroes';
 import { getHeroSkills } from '../data/skills';
+import { DEFAULT_ULTIMATE_ID, getUltimateDef } from '../data/ultimates';
 import { Minimap } from './minimap';
 
 declare const __APP_VERSION__: string;
@@ -15,6 +16,14 @@ export const DEFAULT_ARC_LAYOUT: Record<string, ControlPosition> = {
   special: { x: 91, y: 70, scale: 1 },
   skill1:  { x: 81, y: 75, scale: 1 },
   skill2:  { x: 72, y: 87, scale: 1 }
+};
+
+export const PORTRAIT_ARC_LAYOUT: Record<string, ControlPosition> = {
+  boost:   { x: 88, y: 90, scale: 1 },
+  special: { x: 88, y: 77, scale: 1 },
+  dash:    { x: 70, y: 91, scale: 1 },
+  skill1:  { x: 72, y: 80, scale: 1 },
+  skill2:  { x: 54, y: 91, scale: 1 }
 };
 
 export class HudView {
@@ -28,10 +37,11 @@ export class HudView {
   private readonly btns = new Map<string, HTMLButtonElement>();
   private readonly joyEl = document.createElement('div');
   private readonly joyKnob = document.createElement('div');
-  private layout: Record<string, ControlPosition>;
+  private customLayout: Record<string, ControlPosition>;
   private keybinds: KeyBinds;
   private lastChipKey = '';
   private activeHeroId: HeroId | null = null;
+  private activeUltimateId: string | null = null;
 
   constructor(
     private readonly input: InputManager,
@@ -39,14 +49,15 @@ export class HudView {
     keybinds: KeyBinds,
     private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void }
   ) {
-    this.layout = { ...DEFAULT_ARC_LAYOUT, ...layout };
+    this.customLayout = { ...layout };
     this.keybinds = { ...keybinds };
     this.el.style.cssText = 'position:fixed;inset:0;pointer-events:none;';
     this.build();
+    window.addEventListener('resize', () => this.applyPositions());
   }
 
   setLayout(layout: Record<string, ControlPosition>): void {
-    this.layout = { ...DEFAULT_ARC_LAYOUT, ...layout };
+    this.customLayout = { ...layout };
     this.applyPositions();
   }
 
@@ -129,8 +140,10 @@ export class HudView {
   }
 
   private applyPositions(): void {
+    const base = window.innerWidth < 640 ? PORTRAIT_ARC_LAYOUT : DEFAULT_ARC_LAYOUT;
+    const active = { ...base, ...this.customLayout };
     for (const [id, b] of this.btns) {
-      const p = this.layout[id] ?? DEFAULT_ARC_LAYOUT[id];
+      const p = active[id] ?? base[id];
       b.style.left = `${p.x}%`;
       b.style.top = `${p.y}%`;
       b.style.transform = `translate(-50%,-50%) scale(${p.scale})`;
@@ -139,6 +152,7 @@ export class HudView {
 
   refreshLabels(): void {
     const skills = this.activeHeroId ? getHeroSkills(this.activeHeroId) : null;
+    const ult = getUltimateDef(this.activeUltimateId ?? DEFAULT_ULTIMATE_ID);
     for (const [id, b] of this.btns) {
       const k = this.fmtKey(this.keybinds[id as keyof KeyBinds]);
       if (id === 'skill1' && skills) {
@@ -147,6 +161,9 @@ export class HudView {
       } else if (id === 'skill2' && skills) {
         b.innerHTML = `<img class="fw-skill-btn-icon" src="${skills[1].icon}" alt="${t(skills[1].nameKey)}" /><span class="fw-cd-badge"></span><span class="fw-act-key">${k}</span>`;
         b.title = t(skills[1].nameKey);
+      } else if (id === 'special') {
+        b.innerHTML = `<img class="fw-skill-btn-icon" src="${ult.icon}" alt="${t(ult.nameKey)}" /><span class="fw-sp-pct"></span><span class="fw-act-key">${k}</span>`;
+        b.title = t(ult.nameKey);
       } else {
         const lbl = t(b.dataset.labelKey || '');
         b.innerHTML = `<span>${lbl}</span><span class="fw-act-key">${k}</span>`;
@@ -192,8 +209,10 @@ export class HudView {
     this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
     this.borderWarn.classList.toggle('visible', p.borderWarn);
     const hero = getHeroDef(sim.heroId);
-    if (this.activeHeroId !== hero.id) {
+    const ultId = sim.build.slots.ultimate ?? DEFAULT_ULTIMATE_ID;
+    if (this.activeHeroId !== hero.id || this.activeUltimateId !== ultId) {
       this.activeHeroId = hero.id;
+      this.activeUltimateId = ultId;
       this.refreshLabels();
     }
     const chipKey = `${hero.id}:${p.pilotLevel}:${p.pilotXp}:${p.rivets}:${getLocale()}`;
@@ -210,7 +229,16 @@ export class HudView {
     }
 
     this.btns.get('dash')?.classList.toggle('cd', p.dashCooldown > 0);
-    this.btns.get('special')?.classList.toggle('ready', p.special >= 100);
+    const spBtn = this.btns.get('special');
+    if (spBtn) {
+      const ready = p.special >= 100;
+      spBtn.classList.toggle('ready', ready);
+      const pctEl = spBtn.querySelector('.fw-sp-pct');
+      if (pctEl) {
+        const txt = ready ? '' : `${Math.floor(p.special)}%`;
+        if (pctEl.textContent !== txt) pctEl.textContent = txt;
+      }
+    }
     for (const [id, cd] of [['skill1', p.skill1Cd], ['skill2', p.skill2Cd]] as const) {
       const btn = this.btns.get(id);
       if (!btn) continue;

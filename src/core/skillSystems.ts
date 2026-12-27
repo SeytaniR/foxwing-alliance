@@ -12,6 +12,7 @@ export function absorbSkillDamage(
   skills: SkillRuntimeState, player: PlayerState, rawDmg: number, cb: SimCallbacks
 ): number {
   if (skills.cloakTimer > 0) return 0;
+  if (skills.ultTimer > 0 && (skills.ultKind === 'aegis_fortress' || skills.ultKind === 'phoenix_ascension' || skills.ultKind === 'phantom_squadron' || skills.ultKind === 'meteor_comet')) return 0;
   let dmg = rawDmg;
 
   for (const z of skills.zones) {

@@ -30,7 +30,7 @@ function buildKamikazeCurve(e: PooledEnemy, player: PlayerState): void {
 export function updateEnemies(
   dt: number, player: PlayerState, enemyPool: ObjectPool<PooledEnemy>,
   projPool: ObjectPool<PooledProjectile>, cb: SimCallbacks,
-  onKill: (x: number, y: number, xp: number) => void, hitboxR: number
+  onKill: (x: number, y: number, xp: number, rivets?: number) => void, hitboxR: number
 ): void {
   const alive = player.hp > 0;
   const items = enemyPool.items;
@@ -53,7 +53,7 @@ export function updateEnemies(
     const dy = player.y - e.y;
     const dist = Math.hypot(dx, dy);
 
-    if (dist > 1900) { enemyPool.release(e); continue; }
+    if (!e.poiId && dist > 1900) { enemyPool.release(e); continue; }
 
     if (e.kind === 'aa_turret') {
       e.recoil = Math.max(0, e.recoil - dt * 4.5);
@@ -96,7 +96,7 @@ export function updateEnemies(
               p.fromPlayer = false; p.kind = 'flak';
               p.x = mx; p.y = my; p.x0 = mx; p.y0 = my;
               p.tx = e.lockX; p.ty = e.lockY; p.vx = 0; p.vy = 0; p.angle = e.turretAngle;
-              p.speed = 0; p.damage = COMBAT_BALANCE.aaFlakDamage; p.radius = 14;
+              p.speed = 0; p.damage = Math.round(COMBAT_BALANCE.aaFlakDamage * e.dmgMult); p.radius = 14;
               p.life = 0; p.maxLife = 3.0; p.z = 0; p.vz = 0.96;
               p.targetId = 0; p.hitChecked = false; p.flybyDone = false;
             }

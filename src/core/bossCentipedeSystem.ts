@@ -134,8 +134,8 @@ export function updateCentipedeBoss(
       const hitR = s.radius + hitboxR;
       if (pdx * pdx + pdy * pdy <= hitR * hitR) {
         const isHead = i === 0;
-        const dmg = isHead ? 20 : 14;
-        if (cb.damagePlayer(dmg, COMBAT_BALANCE.centipedePoisonDps)) {
+        const dmg = Math.round((isHead ? 20 : 14) * e.dmgMult);
+        if (cb.damagePlayer(dmg, Math.max(1, Math.round(COMBAT_BALANCE.centipedePoisonDps * e.dmgMult)))) {
           const nd = Math.hypot(pdx, pdy) || 1;
           cb.applyKnockback((pdx / nd) * 340, (pdy / nd) * 340);
           cb.spawnFloat(player.x, player.y - 24, isHead ? `MORDIDA! -${dmg}` : `VENENO! -${dmg}`, '#a6ff78');

@@ -1,6 +1,8 @@
 import type { GameSimulation } from '../core/simulation';
 import type { TerrainLayer } from '../render/terrainLayer';
 import { WORLD_CONFIG } from '../data/balance';
+import { getRingDef } from '../data/worldZones';
+import { findNearestUnclearedPoi } from '../core/poiSystem';
 
 export class Minimap {
   readonly canvas: HTMLCanvasElement;
@@ -51,6 +53,43 @@ export class Minimap {
     ctx.strokeStyle = 'rgba(244,224,174,0.28)';
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.arc(cx, cy, cx * 0.56, 0, Math.PI * 2); ctx.stroke();
+
+    // POI markers inside minimap + clamped nearest uncleared POI beacon
+    const rim = cx - 6;
+    const nearest = findNearestUnclearedPoi(sim.pois, p.x, p.y);
+    for (const poi of sim.pois.pois) {
+      const dx = (poi.x - p.x) * scale;
+      const dy = (poi.y - p.y) * scale;
+      if (Math.hypot(dx, dy) > rim) continue;
+      ctx.save();
+      ctx.translate(cx + dx, cy + dy);
+      ctx.rotate(Math.PI * 0.25);
+      ctx.fillStyle = poi.cleared ? '#3ecf6b' : poi.active ? '#ff4d4d' : getRingDef(poi.ring).color;
+      ctx.strokeStyle = '#08121c';
+      ctx.lineWidth = 1;
+      const sz = poi.cleared ? 3.5 : 5;
+      ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz);
+      ctx.strokeRect(-sz * 0.5, -sz * 0.5, sz, sz);
+      ctx.restore();
+    }
+    if (nearest) {
+      let ndx = (nearest.poi.x - p.x) * scale;
+      let ndy = (nearest.poi.y - p.y) * scale;
+      const nd = Math.hypot(ndx, ndy);
+      if (nd > rim) {
+        ndx = (ndx / nd) * (cx - 5);
+        ndy = (ndy / nd) * (cx - 5);
+        ctx.save();
+        ctx.translate(cx + ndx, cy + ndy);
+        ctx.rotate(Math.PI * 0.25);
+        ctx.fillStyle = '#ffe066';
+        ctx.strokeStyle = '#1c1204';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-3.6, -3.6, 7.2, 7.2);
+        ctx.strokeRect(-3.6, -3.6, 7.2, 7.2);
+        ctx.restore();
+      }
+    }
 
     // Enemy blips from pool
     for (const e of sim.enemyPool.items) {

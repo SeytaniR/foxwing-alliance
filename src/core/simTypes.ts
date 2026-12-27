@@ -75,6 +75,12 @@ export interface PooledEnemy extends Poolable {
   cx: number;
   cy: number;
   segments: PooledSegment[];
+  // Danger ring & POI scaling fields
+  level: number;
+  dmgMult: number;
+  xpValue: number;
+  rivetValue: number;
+  poiId: string;
 }
 
 export type ProjectileKind =

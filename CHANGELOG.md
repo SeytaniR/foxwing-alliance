@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.10.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **Progressão Híbrida em Mundo Aberto — 5 Anéis de Perigo + Base Segura (`worldZones.ts`, `world-*.json`, `simulation.ts`):** o centro (`0,0`, raio `900 px`) virou a **Base Segura da Aliança** (livre de inimigos errantes), cercada por 5 anéis concêntricos de perigo (**Esmeralda**, **Bronze**, **Cobalto**, **Cinzas** e **Colmeia**) com escalonamento real de HP, dano, velocidade, pips AA, XP e **Rebites** dos inimigos pela distância do centro (`enemyHelpers.ts`, `enemySystems.ts`, `combatSystems.ts`, `bossCrabSystem.ts`, `bossCentipedeSystem.ts`, `skillHelpers.ts`).
+- **24 Pontos de Interesse (POIs) com mini-ondas + Chefe (`poiSystem.ts`, `poiVisuals.ts`, `entityLayer.ts`):** gerados deterministicamente a partir da seed do mapa e do Mundo atual (com 2 setores iniciais próximos da base). Entrar em um setor inicia um evento de **3 ondas** com Chefe garantido na onda 3 (`Caranguejo` / `Centopeia` / dupla no `Covil da Colmeia` dos anéis 4–5) e recompensa generosa em XP e **Rebites**.
+- **Ascensão Infinita (`Mundo I, II, III... ∞`) e persistência (`worldModal.ts`, `saveDb.ts`, `main.ts`):** liberar 3 setores habilita ascender para o próximo Mundo (`+35 Nv.` nos inimigos, multiplicadores de HP/dano e recompensas maiores). Progresso de `worldTier` e `clearedPoiIds` salvo no IndexedDB.
+- **Radar, HUD minimalista e Painel GM (`minimap.ts`, `hud.ts`, `worldStyles.css`, `gmPanel.ts`):** losangos de POI e marcador direcional dourado do setor mais próximo no minimapa, pílula clicável da zona/nível/mundo abaixo das coordenadas, banner discreto de onda ativa (posicionado abaixo do topo no mobile), aviso temporário ao trocar de anel e atalhos QA **Ir p/ POI** e **+1 Mundo**.
+
 ## [0.9.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **Árvore de Upgrade do Piloto com 20 nós (`tools/extract_talents.py`, `public/assets/talents/`, `pilotTree.ts`, `talents-*.json`):** extraídos os 20 ícones transparentes (`128×128` RGBA) da folha `1798372801979.jpg` via vales de projeção (preservando ondas de rádio, projéteis, raios, estrelas, lua, engrenagens e batimentos), com nome, descrição e efeito real em combate (`pt-BR` e `en-US`).

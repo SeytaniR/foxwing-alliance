@@ -1,0 +1,211 @@
+import { ObjectPool } from './pool';
+import type { EnemyKind } from '../data/enemies';
+import { DANGER_RINGS, getZoneAt } from '../data/worldZones';
+import type { PlayerState, PooledEnemy } from './simTypes';
+
+export type PoiKind = 'aa_battery' | 'wasp_nest' | 'armored_convoy' | 'hive_lair';
+
+export interface WorldPoi {
+  id: string;
+  kind: PoiKind;
+  ring: number;
+  x: number;
+  y: number;
+  radius: number;
+  cleared: boolean;
+  active: boolean;
+  wave: number;
+  maxWaves: number;
+  waveDelay: number;
+}
+
+export interface PoiSystemState {
+  pois: WorldPoi[];
+  activePoiId: string | null;
+  clearedCount: number;
+  worldTier: number;
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function pickPoiKind(ring: number, rng: () => number): PoiKind {
+  const r = rng();
+  if (ring <= 1) return r < 0.55 ? 'aa_battery' : 'wasp_nest';
+  if (ring === 2) return r < 0.35 ? 'aa_battery' : r < 0.7 ? 'wasp_nest' : 'armored_convoy';
+  if (ring === 3) return r < 0.25 ? 'aa_battery' : r < 0.55 ? 'wasp_nest' : r < 0.85 ? 'armored_convoy' : 'hive_lair';
+  return r < 0.35 ? 'armored_convoy' : r < 0.55 ? 'wasp_nest' : 'hive_lair';
+}
+
+export function createPoiState(worldSeed: number, worldTier = 1, clearedPoiIds: string[] = []): PoiSystemState {
+  const clearedSet = new Set(clearedPoiIds);
+  const rng = mulberry32((worldSeed ^ Math.imul(worldTier, 2654435761)) >>> 0);
+  const pois: WorldPoi[] = [];
+
+  // 2 guaranteed starter POIs close to Safe Base so players discover events right away
+  const starters: Array<{ id: string; kind: PoiKind; ang: number; dist: number }> = [
+    { id: `t${worldTier}_r1_s0`, kind: 'aa_battery', ang: -Math.PI * 0.22, dist: 1550 },
+    { id: `t${worldTier}_r1_s1`, kind: 'wasp_nest', ang: Math.PI * 0.24, dist: 2450 }
+  ];
+  for (const s of starters) {
+    pois.push({
+      id: s.id, kind: s.kind, ring: 1,
+      x: Math.round(Math.cos(s.ang) * s.dist), y: Math.round(Math.sin(s.ang) * s.dist),
+      radius: 460, cleared: clearedSet.has(s.id), active: false, wave: 0, maxWaves: 3, waveDelay: 0
+    });
+  }
+
+  // Remaining 22 POIs distributed across all 5 concentric Danger Rings (total = 24 POIs)
+  const counts = [4, 5, 5, 4, 4];
+  DANGER_RINGS.forEach((ringDef, idx) => {
+    const n = counts[idx];
+    for (let i = 0; i < n; i++) {
+      const id = `t${worldTier}_r${ringDef.id}_${i}`;
+      const baseAng = (i / n) * Math.PI * 2 + rng() * (Math.PI * 2 / n) * 0.7;
+      const dist = ringDef.minDist + (ringDef.id === 1 ? 1900 : 800) + rng() * (ringDef.maxDist - ringDef.minDist - (ringDef.id === 1 ? 2300 : 1600));
+      pois.push({
+        id, kind: pickPoiKind(ringDef.id, rng), ring: ringDef.id,
+        x: Math.round(Math.cos(baseAng) * dist), y: Math.round(Math.sin(baseAng) * dist),
+        radius: 460, cleared: clearedSet.has(id), active: false, wave: 0, maxWaves: 3, waveDelay: 0
+      });
+    }
+  });
+
+  const clearedCount = pois.filter((p) => p.cleared).length;
+  return { pois, activePoiId: null, clearedCount, worldTier };
+}
+
+function getWaveComposition(poi: WorldPoi, wave: number): EnemyKind[] {
+  if (wave === 1) {
+    if (poi.kind === 'aa_battery') return ['aa_turret', 'aa_turret', 'kamikaze'];
+    if (poi.kind === 'wasp_nest') return ['kamikaze', 'kamikaze', 'kamikaze'];
+    if (poi.kind === 'armored_convoy') return ['aa_turret', 'kamikaze', 'kamikaze'];
+    return ['aa_turret', 'kamikaze', 'kamikaze', 'kamikaze'];
+  }
+  if (wave === 2) {
+    if (poi.kind === 'aa_battery') return ['aa_turret', 'kamikaze', 'kamikaze'];
+    if (poi.kind === 'wasp_nest') return ['kamikaze', 'kamikaze', 'kamikaze', 'kamikaze'];
+    if (poi.kind === 'armored_convoy') return ['aa_turret', 'aa_turret', 'kamikaze', 'kamikaze'];
+    return ['aa_turret', 'aa_turret', 'kamikaze', 'kamikaze', 'kamikaze'];
+  }
+  // Wave 3: Guaranteed Boss (+ escort on higher rings)
+  if (poi.kind === 'wasp_nest') return ['centipede', 'kamikaze', 'kamikaze'];
+  if (poi.kind === 'hive_lair' && poi.ring >= 4) return ['crab', 'centipede', 'kamikaze'];
+  if (poi.kind === 'hive_lair') return ['crab', 'aa_turret', 'kamikaze'];
+  return ['crab', 'kamikaze'];
+}
+
+function countPoiAlive(enemyPool: ObjectPool<PooledEnemy>, poiId: string): number {
+  let n = 0;
+  for (let i = 0; i < enemyPool.items.length; i++) {
+    const e = enemyPool.items[i];
+    if (e.active && !e.defeated && e.poiId === poiId) n++;
+  }
+  return n;
+}
+
+function spawnWaveForPoi(
+  poi: WorldPoi, wave: number,
+  spawnPoiEnemy: (kind: EnemyKind, x: number, y: number, poiId: string) => void
+): void {
+  const kinds = getWaveComposition(poi, wave);
+  for (let i = 0; i < kinds.length; i++) {
+    const ang = (i / Math.max(1, kinds.length)) * Math.PI * 2 + wave * 0.5;
+    const rad = kinds[i] === 'aa_turret' ? 140 + (i % 2) * 85 : 230 + (i % 3) * 45;
+    spawnPoiEnemy(kinds[i], poi.x + Math.cos(ang) * rad, poi.y + Math.sin(ang) * rad, poi.id);
+  }
+}
+
+export function updatePoiSystem(
+  dt: number, state: PoiSystemState, player: PlayerState,
+  enemyPool: ObjectPool<PooledEnemy>,
+  spawnPoiEnemy: (kind: EnemyKind, x: number, y: number, poiId: string) => void,
+  onPoiCleared: (poi: WorldPoi, xp: number, rivets: number) => void
+): void {
+  if (player.hp <= 0) return;
+
+  if (!state.activePoiId) {
+    for (const poi of state.pois) {
+      if (poi.cleared) continue;
+      if (Math.hypot(player.x - poi.x, player.y - poi.y) < poi.radius) {
+        poi.active = true;
+        poi.wave = 1;
+        poi.waveDelay = 0;
+        state.activePoiId = poi.id;
+        spawnWaveForPoi(poi, 1, spawnPoiEnemy);
+        return;
+      }
+    }
+    return;
+  }
+
+  const active = state.pois.find((q) => q.id === state.activePoiId);
+  if (!active) { state.activePoiId = null; return; }
+
+  // Reset POI cleanly if the player retreats far away
+  if (Math.hypot(player.x - active.x, player.y - active.y) > 1250) {
+    for (let i = 0; i < enemyPool.items.length; i++) {
+      const e = enemyPool.items[i];
+      if (e.active && e.poiId === active.id) enemyPool.release(e);
+    }
+    active.active = false;
+    active.wave = 0;
+    active.waveDelay = 0;
+    state.activePoiId = null;
+    return;
+  }
+
+  const alive = countPoiAlive(enemyPool, active.id);
+  if (alive > 0) return;
+
+  if (active.wave < active.maxWaves) {
+    active.waveDelay += dt;
+    if (active.waveDelay >= 1.1) {
+      active.waveDelay = 0;
+      active.wave += 1;
+      spawnWaveForPoi(active, active.wave, spawnPoiEnemy);
+    }
+    return;
+  }
+
+  // POI Cleared! Grant scaled XP & Rebites
+  active.cleared = true;
+  active.active = false;
+  state.activePoiId = null;
+  state.clearedCount += 1;
+  const z = getZoneAt(active.x, active.y, state.worldTier);
+  const tierPow = Math.max(0, state.worldTier - 1);
+  const xp = Math.round((110 + z.enemyLevel * 12) * Math.pow(1.3, tierPow));
+  const rivets = Math.round((14 + active.ring * 12 + z.enemyLevel * 0.8) * Math.pow(1.35, tierPow));
+  onPoiCleared(active, xp, rivets);
+}
+
+export function findNearestUnclearedPoi(
+  state: PoiSystemState, x: number, y: number
+): { poi: WorldPoi; dist: number; angle: number } | null {
+  let best: WorldPoi | null = null;
+  let bestD = Infinity;
+  for (const poi of state.pois) {
+    if (poi.cleared) continue;
+    const d = Math.hypot(poi.x - x, poi.y - y);
+    if (d < bestD) { bestD = d; best = poi; }
+  }
+  if (!best) return null;
+  return { poi: best, dist: bestD, angle: Math.atan2(best.y - y, best.x - x) };
+}
+
+export function getActivePoiSnapshot(
+  state: PoiSystemState, enemyPool: ObjectPool<PooledEnemy>
+): { poi: WorldPoi; remaining: number } | null {
+  if (!state.activePoiId) return null;
+  const poi = state.pois.find((q) => q.id === state.activePoiId);
+  if (!poi) return null;
+  return { poi, remaining: countPoiAlive(enemyPool, poi.id) };
+}

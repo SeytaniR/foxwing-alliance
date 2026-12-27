@@ -75,9 +75,9 @@ export function updateCrabBoss(
       const mx = e.x + Math.cos(e.turretAngle) * 58;
       const my = e.y + Math.sin(e.turretAngle) * 58;
       e.recoil = 11;
-      spawnEnemyBullet(projPool, mx, my, e.turretAngle, 420, COMBAT_BALANCE.crabShellDamage, 9.5, 'shell');
+      spawnEnemyBullet(projPool, mx, my, e.turretAngle, 420, Math.round(COMBAT_BALANCE.crabShellDamage * e.dmgMult), 9.5, 'shell');
       for (const off of [-0.34, -0.17, 0.17, 0.34]) {
-        spawnEnemyBullet(projPool, mx, my, e.turretAngle + off, 285, 12, 7.2, 'orb');
+        spawnEnemyBullet(projPool, mx, my, e.turretAngle + off, 285, Math.round(12 * e.dmgMult), 7.2, 'orb');
       }
       spawnSparks(cb, mx, my, 8, '#ffd478', 80, 220);
       cb.spawnParticle('smoke', mx, my, Math.cos(e.turretAngle) * 35, Math.sin(e.turretAngle) * 35, 9, '#383838', 0.45);
@@ -148,8 +148,9 @@ export function updateCrabBoss(
       }
       if (!e.dashHitPlayer && player.hp > 0 && dist < e.radius + hitboxR + 10) {
         e.dashHitPlayer = true;
-        if (cb.damagePlayer(26)) {
-          cb.spawnFloat(player.x, player.y - 24, 'INVESTIDA! -26', '#ff8c42');
+        const dmg = Math.round(26 * e.dmgMult);
+        if (cb.damagePlayer(dmg)) {
+          cb.spawnFloat(player.x, player.y - 24, `INVESTIDA! -${dmg}`, '#ff8c42');
           cb.applyKnockback(e.dashDirX * 420, e.dashDirY * 420);
           cb.emitEvent({ type: 'shake', mag: 11, dur: 0.35 });
         }
@@ -204,8 +205,9 @@ export function updateCrabBoss(
       if (Math.random() < 0.5) spawnSparks(cb, player.x, player.y, 1, '#ffd478', 40, 120);
       if (pDist <= e.radius + hitboxR + 14) {
         player.hooked = false; e.hookCaught = false;
-        cb.damagePlayer(30);
-        cb.spawnFloat(player.x, player.y - 26, 'ESMAGADO! -30', '#ff6438');
+        const dmg = Math.round(30 * e.dmgMult);
+        cb.damagePlayer(dmg);
+        cb.spawnFloat(player.x, player.y - 26, `ESMAGADO! -${dmg}`, '#ff6438');
         cb.applyKnockback(-nx * 460, -ny * 460);
         cb.spawnExplosion((e.x + player.x) * 0.5, (e.y + player.y) * 0.5, 0.9);
         cb.emitEvent({ type: 'shake', mag: 14, dur: 0.42 });
@@ -231,7 +233,7 @@ export function updateCrabBoss(
     if (bDist < minSep) {
       const nx = bdx / bDist; const ny = bdy / bDist;
       player.x = e.x + nx * minSep; player.y = e.y + ny * minSep;
-      if (cb.damagePlayer(16)) cb.applyKnockback(nx * 290, ny * 290);
+      if (cb.damagePlayer(Math.round(16 * e.dmgMult))) cb.applyKnockback(nx * 290, ny * 290);
     }
   }
 }

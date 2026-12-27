@@ -3,6 +3,7 @@ import { ObjectPool } from './pool';
 import { FiniteWorldMap } from './worldGen';
 import { ENEMY_ARCHETYPES, EnemyKind } from '../data/enemies';
 import { COMBAT_BALANCE } from '../data/balance';
+import type { EnemyScaleOpts } from '../data/worldZones';
 import type { GroundRuin, PlayerState, PooledEnemy, PooledParticle, PooledProjectile, PooledSegment, SimEvent } from './simTypes';
 
 export const CENTIPEDE_SEG_COUNT = 12;
@@ -43,7 +44,8 @@ export function createEmptyEnemy(): PooledEnemy {
     dashDirX: 0, dashDirY: 0, dashHitPlayer: false,
     hookX: 0, hookY: 0, hookVx: 0, hookVy: 0, hookAngle: 0, hookCaught: false,
     phase: 0, swoopBaseAngle: 0, zigDir: 1, coilTurnDir: 1,
-    sx: 0, sy: 0, cx: 0, cy: 0, segments
+    sx: 0, sy: 0, cx: 0, cy: 0, segments,
+    level: 1, dmgMult: 1, xpValue: 25, rivetValue: 1, poiId: ''
   };
 }
 
@@ -51,17 +53,27 @@ export function resetEnemy(e: PooledEnemy): void {
   e.hp = 1; e.flash = 0; e.aimTimer = 0; e.defeated = false; e.deathTimer = 0; e.deathStep = 0; e.deathIdx = 0;
   e.hookCaught = false; e.turretLockTimer = 0; e.turretLockBeeped = false; e.state = 0; e.hoverPhase = 0;
   e.smokeTimer = 0; e.dripTimer = 0; e.recoil = 0; e.bombCooldown = 0; e.vx = 0; e.vy = 0;
+  e.level = 1; e.dmgMult = 1; e.xpValue = 25; e.rivetValue = 1; e.poiId = '';
   for (let i = 0; i < e.segments.length; i++) e.segments[i].flash = 0;
 }
 
 export function spawnEnemyFromPool(
-  pool: ObjectPool<PooledEnemy>, id: number, kind: EnemyKind, x: number, y: number, angle: number, seaPlatform = false, ambushX = x, ambushY = y
+  pool: ObjectPool<PooledEnemy>, id: number, kind: EnemyKind, x: number, y: number, angle: number,
+  seaPlatform = false, ambushX = x, ambushY = y, scale?: EnemyScaleOpts
 ): PooledEnemy | null {
   const e = pool.acquire();
   if (!e) return null;
   const arch = ENEMY_ARCHETYPES[kind];
-  e.id = id; e.kind = kind; e.x = x; e.y = y; e.angle = angle; e.turretAngle = angle; e.speed = arch.speed;
-  e.hp = arch.maxHp; e.maxHp = arch.maxHp; e.pips = arch.maxPips ?? 0; e.maxPips = arch.maxPips ?? 0; e.radius = arch.radius;
+  const hpM = scale?.hpMult ?? 1;
+  const spdM = scale?.speedMult ?? 1;
+  const pips = kind === 'aa_turret' ? (scale?.aaPips ?? arch.maxPips ?? 2) : 0;
+  const scaledHp = kind === 'aa_turret' ? pips : Math.max(1, Math.round(arch.maxHp * hpM));
+  e.id = id; e.kind = kind; e.x = x; e.y = y; e.angle = angle; e.turretAngle = angle; e.speed = arch.speed * spdM;
+  e.hp = scaledHp; e.maxHp = scaledHp; e.pips = pips; e.maxPips = pips; e.radius = arch.radius;
+  e.level = scale?.level ?? 1; e.dmgMult = scale?.dmgMult ?? 1;
+  e.xpValue = Math.max(1, Math.round(arch.xp * (scale?.xpMult ?? 1)));
+  e.rivetValue = Math.max(1, Math.round((arch.isBoss ? 6 : 1) * (scale?.rivetBase ?? 1)));
+  e.poiId = scale?.poiId ?? '';
   e.seaPlatform = seaPlatform; e.lockX = x; e.lockY = y; e.sx = x; e.sy = y; e.cx = ambushX; e.cy = ambushY;
 
   if (kind === 'aa_turret') {
@@ -70,7 +82,7 @@ export function spawnEnemyFromPool(
     e.abilityTimer = 3.4; e.nextAbility = 0; e.turretCooldown = 2.0; e.timer = 1.6;
     e.hookX = x; e.hookY = y;
   } else if (kind === 'centipede') {
-    e.timer = 2.8; e.swoopBaseAngle = angle; e.coilTurnDir = Math.random() < 0.5 ? 1 : -1; e.zigDir = 1; e.speed = 215;
+    e.timer = 2.8; e.swoopBaseAngle = angle; e.coilTurnDir = Math.random() < 0.5 ? 1 : -1; e.zigDir = 1; e.speed = 215 * spdM;
     const backX = -Math.cos(angle); const backY = -Math.sin(angle);
     for (let i = 0; i < CENTIPEDE_SEG_COUNT; i++) {
       const s = e.segments[i];
@@ -149,11 +161,12 @@ export function beginCentipedeDeath(e: PooledEnemy, cb: SimCallbacks): void {
 
 export function detonateKamikaze(
   drone: PooledEnemy, player: PlayerState, enemyPool: ObjectPool<PooledEnemy>,
-  cb: SimCallbacks, onKill: (x: number, y: number, xp: number) => void, direct = false
+  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number) => void, direct = false
 ): void {
   if (!drone.active || drone.defeated) return;
   drone.defeated = true;
   const ex = drone.x; const ey = drone.y;
+  const dmgScale = drone.dmgMult || 1;
   enemyPool.release(drone);
 
   const falloff = (d: number): number => {
@@ -173,7 +186,7 @@ export function detonateKamikaze(
     const pDist = Math.hypot(pdx, pdy);
     const f = falloff(Math.max(0, pDist - 6));
     if (f > 0) {
-      const dmg = Math.max(6, Math.round(COMBAT_BALANCE.droneBlastDamage * f));
+      const dmg = Math.max(6, Math.round(COMBAT_BALANCE.droneBlastDamage * dmgScale * f));
       const dealt = cb.damagePlayer(dmg);
       if (dealt) {
         cb.spawnFloat(player.x, player.y - 24, direct || f >= 0.85 ? `-${dmg}` : `ÁREA -${dmg}`, '#ff9452');
@@ -202,7 +215,7 @@ export function detonateKamikaze(
         }
         cb.spawnFloat(pt.x, pt.y - 24, `-${dmg}`, '#ffd966');
         if (o.hp <= 0) {
-          onKill(pt.x, pt.y, ENEMY_ARCHETYPES[o.kind].xp);
+          onKill(pt.x, pt.y, o.xpValue, o.rivetValue);
           if (o.kind === 'crab') beginCrabDeath(o, cb);
           else beginCentipedeDeath(o, cb);
         }
@@ -218,7 +231,7 @@ export function detonateKamikaze(
   }
   for (let i = 0; i < chain.length; i++) {
     if (chain[i].active && !chain[i].defeated) {
-      onKill(chain[i].x, chain[i].y, ENEMY_ARCHETYPES.kamikaze.xp);
+      onKill(chain[i].x, chain[i].y, chain[i].xpValue, chain[i].rivetValue);
       detonateKamikaze(chain[i], player, enemyPool, cb, onKill, false);
     }
   }

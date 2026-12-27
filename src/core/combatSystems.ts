@@ -1,7 +1,6 @@
 import { angleDiff, clamp } from './math';
 import { ObjectPool } from './pool';
 import { AircraftBuild, ComputedStats, HULL_SOCKETS } from '../data/modules';
-import { ENEMY_ARCHETYPES } from '../data/enemies';
 import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import { beginCentipedeDeath, beginCrabDeath, detonateKamikaze, getEnemyClosestPoint, SimCallbacks, spawnSparks } from './enemyHelpers';
 
@@ -139,7 +138,7 @@ export function firePlayerWeapons(
 function applyEnemyHit(
   e: PooledEnemy, isHead: boolean, hitX: number, hitY: number, p: PooledProjectile,
   player: PlayerState, enemyPool: ObjectPool<PooledEnemy>, cb: SimCallbacks,
-  onKill: (x: number, y: number, xp: number) => void, radarTargetId = 0
+  onKill: (x: number, y: number, xp: number, rivets?: number) => void, radarTargetId = 0
 ): void {
   const amp = radarTargetId > 0 && e.id === radarTargetId ? 1.45 : 1;
   const dmg = Math.round((isHead ? p.damage * 1.25 : p.damage) * amp);
@@ -160,7 +159,7 @@ function applyEnemyHit(
         o.hp = Math.max(0, o.hp - Math.round(dmg * 0.6)); o.flash = 0.8;
         cb.spawnParticle('arc', hitX, hitY, 0, 0, 2, '#78f4ff', 0.2, 0, opt.x, opt.y);
         if (o.hp <= 0) {
-          onKill(opt.x, opt.y, ENEMY_ARCHETYPES[o.kind].xp);
+          onKill(opt.x, opt.y, o.xpValue, o.rivetValue);
           if (o.kind === 'crab') beginCrabDeath(o, cb);
           else if (o.kind === 'centipede') beginCentipedeDeath(o, cb);
           else detonateKamikaze(o, player, enemyPool, cb, onKill, false);
@@ -170,7 +169,7 @@ function applyEnemyHit(
     }
   }
   if (e.hp <= 0) {
-    onKill(hitX, hitY, ENEMY_ARCHETYPES[e.kind].xp);
+    onKill(hitX, hitY, e.xpValue, e.rivetValue);
     if (e.kind === 'crab') beginCrabDeath(e, cb);
     else if (e.kind === 'centipede') beginCentipedeDeath(e, cb);
     else detonateKamikaze(e, player, enemyPool, cb, onKill, false);
@@ -180,7 +179,7 @@ function applyEnemyHit(
 export function updateProjectiles(
   dt: number, player: PlayerState, hitboxR: number,
   enemyPool: ObjectPool<PooledEnemy>, projPool: ObjectPool<PooledProjectile>,
-  cb: SimCallbacks, onKill: (x: number, y: number, xp: number) => void, radarTargetId = 0
+  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number) => void, radarTargetId = 0
 ): void {
   const items = projPool.items;
   for (let i = 0; i < items.length; i++) {
@@ -203,7 +202,7 @@ export function updateProjectiles(
               cb.spawnRuin(e.x, e.y, e.seaPlatform);
               cb.spawnExplosion(e.x, e.y, 1.5, true);
               cb.spawnFloat(e.x, e.y - 30, 'TORRE DESTRUÍDA!', '#ffbe55');
-              onKill(e.x, e.y, ENEMY_ARCHETYPES.aa_turret.xp);
+              onKill(e.x, e.y, e.xpValue, e.rivetValue);
               enemyPool.release(e);
             } else {
               cb.spawnFloat(e.x, e.y - 26, `-1 (${e.pips}/${e.maxPips})`, '#ffd86b');

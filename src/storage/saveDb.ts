@@ -39,6 +39,8 @@ export interface SaveSlotData {
   posX: number;
   posY: number;
   worldSeed: number;
+  worldTier?: number;
+  clearedPoiIds?: string[];
   build: AircraftBuild;
   updatedAt: number;
 }

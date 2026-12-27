@@ -1,7 +1,6 @@
 import { ObjectPool } from './pool';
 import type { HeroId } from '../data/heroes';
 import type { ComputedStats } from '../data/modules';
-import { ENEMY_ARCHETYPES } from '../data/enemies';
 import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import type { SkillRuntimeState } from './skillTypes';
 import {
@@ -17,7 +16,7 @@ export interface SkillContext {
   enemyPool: ObjectPool<PooledEnemy>;
   projPool: ObjectPool<PooledProjectile>;
   cb: SimCallbacks;
-  onKill(x: number, y: number, xp: number): void;
+  onKill(x: number, y: number, xp: number, rivets?: number): void;
 }
 
 export function spawnSkillProj(
@@ -61,7 +60,7 @@ export function dealSkillDamage(
       ctx.cb.spawnRuin(e.x, e.y, e.seaPlatform);
       ctx.cb.spawnExplosion(e.x, e.y, 1.35, true);
       ctx.cb.spawnFloat(e.x, e.y - 26, 'TORRE DESTRUÍDA!', '#ffbe55');
-      ctx.onKill(e.x, e.y, ENEMY_ARCHETYPES.aa_turret.xp);
+      ctx.onKill(e.x, e.y, e.xpValue, e.rivetValue);
       ctx.enemyPool.release(e);
     } else {
       ctx.cb.spawnFloat(e.x, e.y - 22, `-1 (${e.pips}/${e.maxPips})`, '#ffd86b');
@@ -75,7 +74,7 @@ export function dealSkillDamage(
   spawnSparks(ctx.cb, hitX, hitY, 4, color, 50, 150);
   ctx.cb.spawnFloat(hitX, hitY - 14, amp > 1 ? `-${dmg}!` : `-${dmg}`, color);
   if (e.hp <= 0) {
-    ctx.onKill(hitX, hitY, ENEMY_ARCHETYPES[e.kind].xp);
+    ctx.onKill(hitX, hitY, e.xpValue, e.rivetValue);
     if (e.kind === 'crab') beginCrabDeath(e, ctx.cb);
     else if (e.kind === 'centipede') beginCentipedeDeath(e, ctx.cb);
     else detonateKamikaze(e, ctx.player, ctx.enemyPool, ctx.cb, ctx.onKill, false);

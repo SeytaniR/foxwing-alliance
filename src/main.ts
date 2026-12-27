@@ -1,6 +1,7 @@
 import './ui/styles.css';
 import './ui/menuStyles.css';
 import './ui/pilotTreeStyles.css';
+import './ui/worldStyles.css';
 import { setLocale, t } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
@@ -18,6 +19,7 @@ import { LoadingScreen } from './ui/loadingScreen';
 import { DEFAULT_ARC_LAYOUT, HudView } from './ui/hud';
 import { HangarModal } from './ui/hangarModal';
 import { PilotTreeModal } from './ui/pilotTreeModal';
+import { WorldThreatModal } from './ui/worldModal';
 import { SettingsModal } from './ui/settingsModal';
 import { ControlEditor } from './ui/controlEditor';
 
@@ -74,6 +76,7 @@ async function bootstrap(): Promise<void> {
       heroId: sim.heroId, pilotLevel: sim.player.pilotLevel, pilotXp: sim.player.pilotXp,
       rivets: sim.player.rivets, talents: sim.talents, playTimeSec: sim.player.playTimeSec, kills: sim.player.kills,
       posX: sim.player.x, posY: sim.player.y, worldSeed: sim.world.seed,
+      worldTier: sim.worldTier, clearedPoiIds: sim.pois.pois.filter((q) => q.cleared).map((q) => q.id),
       build: sim.build, updatedAt: Date.now()
     };
     saves[activeSlot] = data;
@@ -112,6 +115,11 @@ async function bootstrap(): Promise<void> {
     openModal(new PilotTreeModal(sim, () => persistCurrent(), closeModal).el);
   };
 
+  const openWorld = () => {
+    if (!sim) return;
+    openModal(new WorldThreatModal(sim, () => persistCurrent(), closeModal).el);
+  };
+
   const launchGame = async (slot: number, heroId: HeroId, existing?: SaveSlotData, initialBuild?: AircraftBuild) => {
     setupHangarEl?.remove(); setupHangarEl = null;
     activeSlot = slot;
@@ -137,11 +145,12 @@ async function bootstrap(): Promise<void> {
     sim = new GameSimulation(
       world, heroId, existing?.build ?? initialBuild ?? createDefaultBuild(),
       existing?.posX ?? 0, existing?.posY ?? 0,
-      existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0, existing?.rivets ?? 0, existing?.talents ?? {}
+      existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0,
+      existing?.rivets ?? 0, existing?.talents ?? {}, existing?.worldTier ?? 1, existing?.clearedPoiIds ?? []
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';
-    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot });
+    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld });
     ui.appendChild(hud.el);
     paused = false;
     persistCurrent();

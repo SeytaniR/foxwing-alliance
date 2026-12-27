@@ -8,6 +8,7 @@ import { drawAircraftArcs, drawEnemyArcHp } from './arcBars';
 import { drawAaGroundExtras, drawCentipedeTelegraph, drawCrabTelegraphsAndChain, drawFlybyPass, drawKamikazeTelegraph, drawRisingFlak, drawSeaPlatform } from './enemyVisuals';
 import { drawSkillVisuals } from './skillVisuals';
 import { drawUltimateVisuals } from './ultimateVisuals';
+import { drawPoiVisuals } from './poiVisuals';
 import { clamp } from '../core/math';
 
 export class EntityLayer {
@@ -100,6 +101,7 @@ export class EntityLayer {
     const p = sim.player;
     const gg = this.groundGraphics; const pg = this.projGraphics; const ag = this.arcGraphics; const fg = this.flybyGraphics;
     gg.clear(); pg.clear(); ag.clear(); fg.clear();
+    drawPoiVisuals(gg, sim);
 
     // 1. Scorched AA bunker ruins on ground layer
     for (let i = 0; i < sim.ruins.length; i++) {

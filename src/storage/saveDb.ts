@@ -32,6 +32,7 @@ export interface SaveSlotData {
   heroId: HeroId;
   pilotLevel: number;
   pilotXp: number;
+  rivets?: number;
   playTimeSec: number;
   kills: number;
   posX: number;

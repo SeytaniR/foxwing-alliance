@@ -99,8 +99,40 @@ html, body {
 /* Minimalist Adaptive HUD (Rules 3, 4, 11) */
 .fw-hud-tl {
   position: fixed; top: calc(10px + var(--safe-t)); left: calc(10px + var(--safe-l));
+  display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: auto;
+}
+.fw-pilot-hud {
+  display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 5px;
+  border-radius: 12px; cursor: pointer; text-align: left; color: var(--text);
+  max-width: min(236px, calc(100vw - 122px)); transition: border-color 0.12s ease;
+}
+.fw-pilot-hud:hover { border-color: #ffe294; }
+.fw-pilot-hud-avatar {
+  width: 44px; height: 48px; flex-shrink: 0; border-radius: 8px; overflow: hidden;
+  border: 1.5px solid var(--brass); background: linear-gradient(180deg, #223548, #0e1824);
+}
+.fw-pilot-hud-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: center bottom; display: block; }
+.fw-pilot-hud-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.fw-pilot-hud-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.fw-pilot-hud-name { font-size: 11.5px; font-weight: 800; color: #fff5d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fw-pilot-hud-lvl {
+  font-size: 9.5px; font-weight: 900; padding: 1px 6px; border-radius: 999px; flex-shrink: 0;
+  background: rgba(226, 184, 92, 0.22); border: 1px solid var(--brass-dim); color: #ffe08a;
+}
+.fw-xp-row { display: flex; align-items: center; gap: 5px; }
+.fw-xp-track { flex: 1; height: 6px; min-width: 58px; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.fw-xp-fill { height: 100%; background: linear-gradient(90deg, #42c970, #a8ff78); transition: width 0.2s ease; }
+.fw-xp-txt { font-size: 8.5px; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+.fw-rivet-row { display: flex; align-items: center; gap: 4px; font-size: 10.5px; color: #ffe49c; }
+.fw-rivet-row img { width: 16px; height: 16px; object-fit: contain; display: block; }
+.fw-rivet-lbl { font-size: 9.5px; color: var(--muted); font-weight: 700; }
+.fw-hud-hangar { padding: 4px 10px; font-size: 10.5px; }
+
+.fw-hud-tr {
+  position: fixed; top: calc(10px + var(--safe-t)); right: calc(10px + var(--safe-r));
   display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
 }
+.fw-minimap-wrap { position: relative; pointer-events: auto; }
 .fw-minimap-ring {
   width: clamp(68px, 14vw, 96px); height: clamp(68px, 14vw, 96px);
   border-radius: 50%; padding: 3px;
@@ -108,27 +140,15 @@ html, body {
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
 }
 .fw-minimap-ring canvas { width: 100%; height: 100%; border-radius: 50%; display: block; }
+.fw-map-gear {
+  position: absolute; top: -4px; right: -4px; width: 30px; height: 30px;
+  border-radius: 50%; padding: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 14px; z-index: 3;
+}
 .fw-coords {
   font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums;
   padding: 2px 8px; border-radius: 999px; background: rgba(12, 18, 24, 0.82);
   border: 1px solid var(--brass-dim);
-}
-
-.fw-hud-tr {
-  position: fixed; top: calc(10px + var(--safe-t)); right: calc(10px + var(--safe-r));
-  display: flex; align-items: center; gap: 6px; pointer-events: auto;
-}
-.fw-icon-btn {
-  width: 38px; height: 38px; border-radius: 50%; padding: 0;
-  display: flex; align-items: center; justify-content: center; font-size: 17px;
-}
-.fw-pilot-chip {
-  display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px;
-  border-radius: 999px; font-size: 11px; font-weight: 800; cursor: pointer;
-}
-.fw-pilot-chip img {
-  width: 28px; height: 28px; border-radius: 50%; object-fit: cover; object-position: center 22%;
-  border: 1.5px solid var(--brass); background: #142232;
 }
 
 .fw-border-warn {
@@ -224,6 +244,11 @@ body.is-desktop .fw-joy { display: none; }
 
 /* Responsive portrait & short landscape */
 @media (max-width: 640px) {
+  .fw-pilot-hud { padding: 4px 8px 4px 4px; gap: 6px; max-width: calc(100vw - 106px); }
+  .fw-pilot-hud-avatar { width: 36px; height: 40px; }
+  .fw-pilot-hud-name { font-size: 10.5px; }
+  .fw-rivet-lbl { display: none; }
+  .fw-map-gear { width: 26px; height: 26px; font-size: 12px; }
   .fw-hangar-body { grid-template-columns: 1fr; }
   .fw-hangar-preview { width: 132px; height: 132px; }
   .fw-hero-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }

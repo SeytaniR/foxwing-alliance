@@ -39,6 +39,8 @@
   "hud.border_warn": "SECTOR EDGE — TURNING BACK",
   "hud.bomb_drop": "BOMB",
   "hud.shield_hit": "SHIELD",
+  "hud.rivets": "Rivets",
+  "hud.lvl_short": "Lv. {n}",
   "settings.title": "Settings",
   "settings.language": "Language",
   "settings.audio": "Audio",

@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.7.1-alpha] - 2026-12-26
+### Melhorado e Adicionado
+- **Novo layout superior da HUD (`hud.ts`, `styles.css`):**
+  - **Canto superior direito:** minimapa circular e botão de engrenagem (`⚙`) posicionado diretamente no canto superior direito do minimapa, com coordenadas abaixo.
+  - **Canto superior esquerdo:** cartão clicável do piloto exibindo retrato emoldurado, nome completo, selo de nível (`Nv. X`), barra verde de progresso de XP (`atual/próximo`) e contador da moeda **Rebites**, com o botão compacto **Hangar** logo abaixo.
+- **Moeda Rebites (`tools/extract_rivet.py`, `public/assets/ui/rivet_icon.png`, `simTypes.ts`, `saveDb.ts`, `simulation.ts`, `main.ts`):** criado ícone dieselpunk de rebite metálico (`96×96` RGBA transparente) e adicionada a estrutura `rivets` no estado do jogador e no schema de save (sem lógica de ganho ainda).
+
 ## [0.7.0-alpha] - 2026-12-26
 ### Adicionado
 - **Lógica real das 32 habilidades de piloto em combate (`skillTypes.ts`, `skillActions.ts`, `skillSystems.ts`):** todas as 16 duplas `H1`/`H2` agora executam seus efeitos completos — mobilidade (`Giro Relâmpago`, `Pós-Combustor Brasa`, `Loop Immelmann`, `Rasante de Alta-G`, `Mergulho Sônico`), defesa/controle (`Cortina de Fumaça`, `Baluarte de Ferro` refletindo tiros, `Domo Boreal`, `Nova de Choque`, `Camuflagem de Nuvem`, `Pulso PEM`), ataque/área (`Salva Pesada`, `Aríete Blindado`, `Barragem de Foguetes`, `Perfurador de Aço`, `Tapete de Bombas`, `Bomba Incendiária`, `Varredura de Asa`, `Munição Fragmentada`, `Torpedo de Cruzeiro`, `Disparo Cirúrgico`, `Estilhaço Flak`), tática/buff/suporte (`Sinalizadores Isca`, `Sinal de Emboscada`, `Trava de Radar` +45% dano, `Sobrecarga de Motor`, `Foco de Águia` bullet-time, `Chamado de Ala` com 2 caças aliados, `Ordem de Comando`, `Suprimento Médico` com paraquedas, `Recalibração Rápida` e `Torreta Automática` 360° dorsal).

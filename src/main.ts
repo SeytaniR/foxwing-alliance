@@ -72,7 +72,7 @@ async function bootstrap(): Promise<void> {
     const data: SaveSlotData = {
       slot: activeSlot, schemaVersion: SAVE_SCHEMA_VERSION,
       heroId: sim.heroId, pilotLevel: sim.player.pilotLevel, pilotXp: sim.player.pilotXp,
-      playTimeSec: sim.player.playTimeSec, kills: sim.player.kills,
+      rivets: sim.player.rivets, playTimeSec: sim.player.playTimeSec, kills: sim.player.kills,
       posX: sim.player.x, posY: sim.player.y, worldSeed: sim.world.seed,
       build: sim.build, updatedAt: Date.now()
     };
@@ -159,7 +159,7 @@ async function bootstrap(): Promise<void> {
     sim = new GameSimulation(
       world, heroId, existing?.build ?? initialBuild ?? createDefaultBuild(),
       existing?.posX ?? 0, existing?.posY ?? 0,
-      existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0
+      existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0, existing?.rivets ?? 0
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';

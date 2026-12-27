@@ -1,4 +1,4 @@
-import { t } from '../i18n';
+import { getLocale, t } from '../i18n';
 import type { GameSimulation } from '../core/simulation';
 import type { TerrainLayer } from '../render/terrainLayer';
 import type { InputManager } from '../input/inputManager';
@@ -6,6 +6,8 @@ import type { ControlPosition, KeyBinds } from '../storage/saveDb';
 import { getHeroDef, type HeroId } from '../data/heroes';
 import { getHeroSkills } from '../data/skills';
 import { Minimap } from './minimap';
+
+declare const __APP_VERSION__: string;
 
 export const DEFAULT_ARC_LAYOUT: Record<string, ControlPosition> = {
   boost:   { x: 91, y: 86, scale: 1 },
@@ -21,6 +23,8 @@ export class HudView {
   private readonly coords = document.createElement('div');
   private readonly borderWarn = document.createElement('div');
   private readonly pilotChip = document.createElement('button');
+  private readonly hangarBtn = document.createElement('button');
+  private readonly gearBtn = document.createElement('button');
   private readonly btns = new Map<string, HTMLButtonElement>();
   private readonly joyEl = document.createElement('div');
   private readonly joyKnob = document.createElement('div');
@@ -56,32 +60,37 @@ export class HudView {
   }
 
   private build(): void {
-    // Top-left: Minimap + coords
+    // Top-left: Pilot portrait, name, level, XP bar, Rebites + compact Hangar button
     const tl = document.createElement('div');
     tl.className = 'fw-hud-tl';
+    this.pilotChip.type = 'button';
+    this.pilotChip.className = 'fw-panel fw-pilot-hud';
+    this.pilotChip.addEventListener('click', () => this.cbs.onOpenPilot());
+
+    this.hangarBtn.type = 'button';
+    this.hangarBtn.className = 'fw-btn small fw-hud-hangar';
+    this.hangarBtn.textContent = t('hud.hangar');
+    this.hangarBtn.addEventListener('click', () => this.cbs.onOpenHangar());
+    tl.append(this.pilotChip, this.hangarBtn);
+
+    // Top-right: Minimap + Settings gear pinned to top-right corner + coords below
+    const tr = document.createElement('div');
+    tr.className = 'fw-hud-tr';
+    const mapWrap = document.createElement('div');
+    mapWrap.className = 'fw-minimap-wrap';
     const ring = document.createElement('div');
     ring.className = 'fw-minimap-ring';
     ring.appendChild(this.minimap.canvas);
+    this.gearBtn.type = 'button';
+    this.gearBtn.className = 'fw-btn fw-map-gear';
+    this.gearBtn.textContent = '⚙';
+    this.gearBtn.setAttribute('aria-label', t('settings.title'));
+    this.gearBtn.addEventListener('click', () => this.cbs.onOpenSettings());
+    mapWrap.append(ring, this.gearBtn);
+
     this.coords.className = 'fw-coords';
     this.coords.textContent = '0E 0N';
-    tl.append(ring, this.coords);
-
-    // Top-right: Pilot portrait + Hangar + Settings gear (zero debug buttons!)
-    const tr = document.createElement('div');
-    tr.className = 'fw-hud-tr';
-    this.pilotChip.type = 'button';
-    this.pilotChip.className = 'fw-btn fw-pilot-chip';
-    this.pilotChip.addEventListener('click', () => this.cbs.onOpenPilot());
-
-    const hangar = document.createElement('button');
-    hangar.type = 'button'; hangar.className = 'fw-btn small'; hangar.textContent = t('hud.hangar');
-    hangar.addEventListener('click', () => this.cbs.onOpenHangar());
-
-    const gear = document.createElement('button');
-    gear.type = 'button'; gear.className = 'fw-btn fw-icon-btn'; gear.textContent = '⚙';
-    gear.setAttribute('aria-label', t('settings.title'));
-    gear.addEventListener('click', () => this.cbs.onOpenSettings());
-    tr.append(this.pilotChip, hangar, gear);
+    tr.append(mapWrap, this.coords);
 
     this.borderWarn.className = 'fw-border-warn';
     this.borderWarn.textContent = t('hud.border_warn');
@@ -144,6 +153,9 @@ export class HudView {
       }
     }
     this.borderWarn.textContent = t('hud.border_warn');
+    this.hangarBtn.textContent = t('hud.hangar');
+    this.gearBtn.setAttribute('aria-label', t('settings.title'));
+    this.lastChipKey = '';
   }
 
   private bindJoystick(): void {
@@ -184,10 +196,17 @@ export class HudView {
       this.activeHeroId = hero.id;
       this.refreshLabels();
     }
-    const chipKey = `${hero.id}:${p.pilotLevel}`;
+    const chipKey = `${hero.id}:${p.pilotLevel}:${p.pilotXp}:${p.rivets}:${getLocale()}`;
     if (this.lastChipKey !== chipKey) {
       this.lastChipKey = chipKey;
-      this.pilotChip.innerHTML = `<img src="${hero.portrait}" alt="" /><span>${t('pilot.level', { n: p.pilotLevel })}</span>`;
+      const xpReq = 100 + (p.pilotLevel - 1) * 65;
+      const xpPct = Math.max(0, Math.min(100, (p.pilotXp / xpReq) * 100));
+      this.pilotChip.innerHTML = `<div class="fw-pilot-hud-avatar"><img src="${hero.portrait}" alt="${t(hero.nameKey)}" /></div>
+        <div class="fw-pilot-hud-info">
+          <div class="fw-pilot-hud-top"><span class="fw-pilot-hud-name">${t(hero.nameKey)}</span><span class="fw-pilot-hud-lvl">${t('hud.lvl_short', { n: p.pilotLevel })}</span></div>
+          <div class="fw-xp-row"><div class="fw-xp-track"><div class="fw-xp-fill" style="width:${xpPct.toFixed(1)}%"></div></div><span class="fw-xp-txt">${p.pilotXp}/${xpReq}</span></div>
+          <div class="fw-rivet-row"><img src="assets/ui/rivet_icon.png?v=${__APP_VERSION__}" alt="${t('hud.rivets')}" /><strong>${p.rivets}</strong><span class="fw-rivet-lbl">${t('hud.rivets')}</span></div>
+        </div>`;
     }
 
     this.btns.get('dash')?.classList.toggle('cd', p.dashCooldown > 0);

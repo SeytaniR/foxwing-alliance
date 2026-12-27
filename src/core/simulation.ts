@@ -26,7 +26,7 @@ export class GameSimulation {
   time = 0; lensFlashAlpha = 0;
   private nextEnemyId = 1; private spawnTimer = 0.6; private readonly cb: SimCallbacks;
 
-  constructor(world: FiniteWorldMap, heroId: HeroId, build: AircraftBuild, posX = 0, posY = 0, pilotLevel = 1, pilotXp = 0, kills = 0, playTimeSec = 0) {
+  constructor(world: FiniteWorldMap, heroId: HeroId, build: AircraftBuild, posX = 0, posY = 0, pilotLevel = 1, pilotXp = 0, kills = 0, playTimeSec = 0, rivets = 0) {
     this.world = world;
     this.heroId = heroId;
     this.build = build;
@@ -50,7 +50,7 @@ export class GameSimulation {
       invuln: 0.8, flash: 0, poisonTimer: 0, poisonTick: 0, poisonDps: 4, hooked: false, kbVx: 0, kbVy: 0,
       fireCd: 0, sideCd: 0.3, flamerCd: 0, rearCd: 0, mineCd: 0.9, trailCd: 0,
       turretAngle: Math.PI * 0.75, turretLocalAngle: Math.PI,
-      godMode: false, borderWarn: false, pilotLevel, pilotXp, kills, playTimeSec
+      godMode: false, borderWarn: false, pilotLevel, pilotXp, rivets, kills, playTimeSec
     };
 
     this.cb = {

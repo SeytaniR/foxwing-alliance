@@ -39,6 +39,8 @@
   "hud.border_warn": "LIMITE DO SETOR — RETORNANDO",
   "hud.bomb_drop": "BOMBA",
   "hud.shield_hit": "ESCUDO",
+  "hud.rivets": "Rebites",
+  "hud.lvl_short": "Nv. {n}",
   "settings.title": "Configurações",
   "settings.language": "Idioma",
   "settings.audio": "Áudio",

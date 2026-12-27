@@ -197,6 +197,7 @@ export interface PlayerState {
   borderWarn: boolean;
   pilotLevel: number;
   pilotXp: number;
+  rivets: number;
   kills: number;
   playTimeSec: number;
 }

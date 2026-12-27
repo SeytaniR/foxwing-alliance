@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.13.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **Estruturas híbridas pintadas + vetores (`tools/extract_structures.py`, `public/assets/structures/`, `structureLayer.ts`, `poiVisuals.ts`, `pixiRenderer.ts`):**
+  - **Base Segura da Aliança (`alliance_base.png` `512×512`):** porta-aviões celeste dieselpunk pintado à mão com pistas duplas, cúpula de hangar iluminada e turbinas a vapor laterais, renderizado **acima das nuvens médias** com sombra projetada, anel de atracagem dinâmico, varredura de radar giratória e 6 luzes de aproximação piscantes.
+  - **Postos Avançados Aliados (`allied_outpost.png` `256×256`):** plataformas octogonais pintadas nos setores (POIs) liberados com reator de reparo ciano-esmeralda, tanques de combustível e antena de radar, com onda expansiva de reparo e pulso de radar.
+- **Sistema Contextual de Doca, Oficina, Loja e Mochila (Opção A) (`dockingSystem.ts`, `workshop.ts`, `baseHubModal.ts`, `inventoryModal.ts`, `dockStyles.css`, `dock-*.json`):**
+  - **Base Segura (`⚓ Base & Loja`):** hub completo com abas **Oficina** (subir **Nível** e **Raridade** dos 8 módulos equipados gastando **Rebites**, de Verde até Mítico), **Loja** (`Sobrecarga de Núcleo`, `Manual Tático +120 XP`, `Caixa de Peças +1 Nv.`) e **Hangar Modular**.
+  - **Postos Avançados (`🔧 Hangar de Campo`):** reparo aéreo passivo, **Hangar de Campo**, **Mochila / Status** e salto instantâneo para a Base Segura.
+  - **Em pleno voo (`🎒 Mochila` + `⌂ Base (3s)`):** a mochila vira **somente leitura** (status, módulos equipados e Rebites). O botão **Retorno de Emergência (Recall)** canaliza por `3.0s` com anel de portal vetorial em volta do avião (cancelado automaticamente ao receber dano!) e teleporta de volta à Base Segura.
+- **Atalho QA (`gmPanel.ts`):** adicionado **`+100 Rebites`** no Painel GM (removido no build de produção).
+
 ## [0.12.1-alpha] - 2026-12-27
 ### Melhorado
 - **Destaque luminoso noturno (`pixiRenderer.ts`, `weatherLayer.ts`):** `weather.worldContainer` (farol aditivo da aeronave, detritos radioativos, raios elétricos e feixes da Tempestade Solar) e `weather.flashG` foram elevados acima da camada de escurecimento noturno/atmosférico (`weather.screenContainer`), sincronizando `position`/`scale` com a câmera.

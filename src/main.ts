@@ -2,6 +2,7 @@ import './ui/styles.css';
 import './ui/menuStyles.css';
 import './ui/pilotTreeStyles.css';
 import './ui/worldStyles.css';
+import './ui/dockStyles.css';
 import { setLocale, t } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
@@ -18,6 +19,8 @@ import { MainMenu } from './ui/mainMenu';
 import { LoadingScreen } from './ui/loadingScreen';
 import { DEFAULT_ARC_LAYOUT, HudView } from './ui/hud';
 import { HangarModal } from './ui/hangarModal';
+import { BaseHubModal } from './ui/baseHubModal';
+import { InventoryModal } from './ui/inventoryModal';
 import { PilotTreeModal } from './ui/pilotTreeModal';
 import { WorldThreatModal } from './ui/worldModal';
 import { SettingsModal } from './ui/settingsModal';
@@ -102,13 +105,30 @@ async function bootstrap(): Promise<void> {
     }, closeModal).el);
   };
 
-  const openHangar = () => {
+  const openDockedHangar = () => {
     if (!sim) return;
     openModal(new HangarModal(sim.build, getHeroDef(sim.heroId), sprites, (nextBuild) => {
       sim?.applyBuild(nextBuild);
       persistCurrent();
       closeModal();
     }, closeModal, { mode: 'ingame', talents: sim.talents }).el);
+  };
+
+  const openInventory = () => {
+    if (!sim) return;
+    openModal(new InventoryModal(sim, () => { sim?.toggleRecall(); closeModal(); }, closeModal).el);
+  };
+
+  const openHangar = () => {
+    if (!sim) return;
+    const dock = sim.getDockContext();
+    if (dock.kind === 'base') {
+      openModal(new BaseHubModal(sim, 'base', openDockedHangar, openInventory, persistCurrent, closeModal).el);
+    } else if (dock.kind === 'outpost') {
+      openModal(new BaseHubModal(sim, 'outpost', openDockedHangar, openInventory, persistCurrent, closeModal).el);
+    } else {
+      openInventory();
+    }
   };
 
   const openPilot = () => {
@@ -152,7 +172,7 @@ async function bootstrap(): Promise<void> {
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';
-    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld });
+    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onTriggerRecall: () => { sim?.toggleRecall(); } });
     ui.appendChild(hud.el);
     paused = false;
     persistCurrent();

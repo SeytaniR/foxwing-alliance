@@ -6,12 +6,14 @@ import { CloudLayer } from './cloudLayer';
 import { EntityLayer } from './entityLayer';
 import { FxLayer } from './fxLayer';
 import { WeatherLayer } from './weatherLayer';
+import { StructureLayer } from './structureLayer';
 
 export class PixiRenderer {
   readonly app = new Application();
   readonly worldRoot = new Container();
   terrain!: TerrainLayer;
   clouds!: CloudLayer;
+  structures!: StructureLayer;
   entities!: EntityLayer;
   fx!: FxLayer;
   weather!: WeatherLayer;
@@ -36,11 +38,13 @@ export class PixiRenderer {
     host.appendChild(this.app.canvas);
     this.entities = new EntityLayer(sprites);
     this.clouds = new CloudLayer();
+    this.structures = new StructureLayer();
     this.fx = new FxLayer();
     this.weather = new WeatherLayer(sprites);
-    // Layer stack: terrain (0) -> ground/shadows/AA (1) -> mid-altitude clouds (2) -> air units (3) -> fx (4)
+    // Layer stack: terrain (0) -> ground/shadows/AA (1) -> mid-altitude clouds (2) -> painted sky structures (3) -> air units (4) -> fx (5)
     this.worldRoot.addChild(this.entities.groundContainer);
     this.worldRoot.addChild(this.clouds.container);
+    this.worldRoot.addChild(this.structures.container);
     this.worldRoot.addChild(this.entities.airContainer);
     this.worldRoot.addChild(this.fx.container);
     // Stage stack: world -> day/night veil & precip -> luminous weather hazards (un-dimmed!) -> flash -> cinema-3D flyby
@@ -95,6 +99,7 @@ export class PixiRenderer {
     this.terrain.update(this.camX, this.camY, vw, vh, this.zoom);
     const atm = this.weather.render(sim, dt, vw, vh);
     this.clouds.update(this.camX, this.camY, dt, atm.cloudTint, atm.cloudAlphaMul);
+    this.structures.render(sim);
     this.entities.render(sim, this.camX, this.camY, vw, vh, this.zoom);
     this.fx.render(sim);
   }

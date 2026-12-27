@@ -53,6 +53,7 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.clear'), (s) => s.clearEnemies());
   mk(t('gm.pilot_lvl_1'), (s) => { s.player.pilotLevel += 1; onBuildChange(); });
   mk(t('gm.pilot_lvl_20'), (s) => { s.player.pilotLevel += 20; onBuildChange(); });
+  mk(t('gm.add_rivets'), (s) => { s.player.rivets += 100; onBuildChange(); });
   mk(t('gm.goto_poi'), (s) => {
     const q = s.pois.pois.find((x) => !x.cleared);
     if (q) { s.player.x = q.x - 160; s.player.y = q.y; s.player.angle = 0; }

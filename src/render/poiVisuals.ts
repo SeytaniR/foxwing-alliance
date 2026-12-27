@@ -37,13 +37,9 @@ export function drawPoiVisuals(gg: Graphics, sim: GameSimulation): void {
     const pulse = poi.active ? 0.55 + Math.sin(t * 6) * 0.25 : poi.cleared ? 0.36 + Math.sin(t * 2.5) * 0.08 : 0.42;
 
     if (poi.cleared) {
-      const rr = poi.radius * 0.65;
-      gg.circle(poi.x, poi.y, rr).fill({ color: 0x3ef0a8, alpha: 0.055 });
-      gg.circle(poi.x, poi.y, rr).stroke({ width: 2.2, color: 0x58ffd2, alpha: pulse });
-      gg.circle(poi.x, poi.y, 68).stroke({ width: 2.4, color: 0x68ffe0, alpha: 0.58 });
-      gg.moveTo(poi.x - 42, poi.y).lineTo(poi.x + 42, poi.y).stroke({ width: 2, color: 0xa6ffea, alpha: 0.55 });
-      gg.moveTo(poi.x, poi.y - 42).lineTo(poi.x, poi.y + 42).stroke({ width: 2, color: 0xa6ffea, alpha: 0.55 });
-      gg.circle(poi.x, poi.y, 11).fill({ color: 0x7affdf, alpha: 0.62 });
+      const rr = Math.max(240, poi.radius * 0.65);
+      gg.circle(poi.x, poi.y, rr).fill({ color: 0x3ef0a8, alpha: 0.035 });
+      gg.circle(poi.x, poi.y, rr).stroke({ width: 1.8, color: 0x58ffd2, alpha: pulse * 0.75 });
       continue;
     }
 

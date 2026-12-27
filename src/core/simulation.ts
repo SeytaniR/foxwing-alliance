@@ -17,12 +17,13 @@ import { computeEnemyScaling, getRingDef, getZoneAt, toRomanTier } from '../data
 import { createPoiState, PoiSystemState, updatePoiSystem } from './poiSystem';
 import { createAscensionState, updateAscensionAndBeacons } from './ascensionSystem';
 import { clearWeatherHazards, createWeatherState, updateWeatherSystem, WeatherState } from './weatherSystem';
+import { createRecallState, DockContext, getDockContext, interruptRecall, toggleRecall, updateRecall } from './dockingSystem';
 import type { WeatherKind } from '../data/weather';
 import { t } from '../i18n';
 
 export class GameSimulation {
   readonly enemyPool: ObjectPool<PooledEnemy>; readonly projPool: ObjectPool<PooledProjectile>; readonly particlePool: ObjectPool<PooledParticle>;
-  readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState;
+  readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState; readonly recall = createRecallState();
   readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
   heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; stats: ComputedStats; player: PlayerState;
   worldTier: number; pois: PoiSystemState; time = 0; lensFlashAlpha = 0;
@@ -106,11 +107,13 @@ export class GameSimulation {
     const p = this.player; p.hp = p.maxHp; p.shield = p.maxShield; p.invuln = 1.4; p.poisonTimer = 0; p.boostFuel = 1;
     p.hooked = false; p.kbVx = 0; p.kbVy = 0; p.skill1Cd = 0; p.skill2Cd = 0;
     this.ascension.active = false; this.ascension.bossId = 0; this.ascension.phase2Summoned = false;
-    resetSkillRuntimeState(this.skills); clearWeatherHazards(this.weather); this.projPool.releaseAll();
+    this.recall.active = false; this.recall.timer = 0; resetSkillRuntimeState(this.skills); clearWeatherHazards(this.weather); this.projPool.releaseAll();
   }
+  getDockContext(): DockContext { return getDockContext(this.player, this.pois); }
+  toggleRecall(): boolean { return toggleRecall(this.recall, this.player, this.cb); }
   teleportTo(x: number, y: number, label: string): void {
     this.clearEnemies(); const p = this.player; p.x = x; p.y = y; p.invuln = 1.6; p.kbVx = 0; p.kbVy = 0; p.hooked = false;
-    this.ascension.active = false; this.ascension.bossId = 0; clearWeatherHazards(this.weather);
+    this.ascension.active = false; this.ascension.bossId = 0; this.recall.active = false; this.recall.timer = 0; clearWeatherHazards(this.weather);
     this.cb.spawnParticle('ring', x, y, 0, 0, 14, '#58ffd2', 0.45, 160);
     this.cb.spawnFloat(x, y - 38, t('world.warped', { name: label }), '#7affdf'); this.events.push({ type: 'dash' });
   }
@@ -136,29 +139,22 @@ export class GameSimulation {
     this.spawnEnemyAt('aa_turret', Math.cos(a) * 1080, Math.sin(a) * 1080, '');
     this.spawnEnemyAt('kamikaze', Math.cos(a + 0.35) * 1140, Math.sin(a + 0.35) * 1140, '');
   }
-
   spawnEnemyAt(kind: PooledEnemy['kind'], x: number, y: number, poiId = ''): void {
     const sc = computeEnemyScaling(x, y, this.worldTier, poiId);
     const sea = kind === 'aa_turret' ? this.world.sample(x, y).elevation <= 0.505 : false;
-    const ang = Math.atan2(this.player.y - y, this.player.x - x);
-    const ad = kind === 'kamikaze' ? 190 : 0;
+    const ang = Math.atan2(this.player.y - y, this.player.x - x); const ad = kind === 'kamikaze' ? 190 : 0;
     spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, kind, x, y, ang, sea, x + Math.cos(ang) * ad, y + Math.sin(ang) * ad, sc);
   }
-
   spawnAaTurret(dist = 340): void {
     const spot = findLandSpawn(this.world, this.player.x, this.player.y, this.player.angle + (Math.random() - 0.5) * 1.4, this.enemyPool, this.ruins, dist);
     spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, 'aa_turret', spot.x, spot.y, 0, spot.sea, spot.x, spot.y, computeEnemyScaling(spot.x, spot.y, this.worldTier));
   }
-
   spawnKind(kind: PooledEnemy['kind']): void {
     if (kind === 'aa_turret') { this.spawnAaTurret(300); return; }
-    const a = this.player.angle + (Math.random() - 0.5) * 1.6;
-    const d = kind === 'crab' || kind === 'centipede' ? 420 : 480;
-    const sx = this.player.x + Math.cos(a) * d; const sy = this.player.y + Math.sin(a) * d;
-    const ad = 270 + Math.random() * 80;
+    const a = this.player.angle + (Math.random() - 0.5) * 1.6; const d = kind === 'crab' || kind === 'centipede' ? 420 : 480;
+    const sx = this.player.x + Math.cos(a) * d; const sy = this.player.y + Math.sin(a) * d; const ad = 270 + Math.random() * 80;
     spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, kind, sx, sy, a + Math.PI, false, this.player.x + Math.cos(a) * ad, this.player.y + Math.sin(a) * ad, computeEnemyScaling(sx, sy, this.worldTier));
   }
-
   clearEnemies(): void {
     this.enemyPool.releaseAll(); this.projPool.releaseAll();
     this.ruins.length = 0; this.skills.zones.length = 0; this.skills.radarTargetId = 0;
@@ -175,6 +171,7 @@ export class GameSimulation {
     if (p.godMode || p.invuln > 0 || p.hp <= 0) return false;
     let rem = absorbSkillDamage(this.skills, p, dmg, this.cb);
     if (rem <= 0) { p.invuln = 0.25; return false; }
+    interruptRecall(this.recall, p, this.cb);
     p.shieldDelay = 4.5; let hitShield = false;
     if (p.shield > 0) {
       hitShield = true; const abs = Math.min(p.shield, rem); p.shield -= abs; rem -= abs;
@@ -192,16 +189,17 @@ export class GameSimulation {
     if (p.hp <= 0) this.cb.spawnExplosion(p.x, p.y, 1.4);
     return true;
   }
-
-  private onKill = (x: number, y: number, xp: number, rivets = 0): void => {
-    const p = this.player; const gain = Math.max(1, Math.round(xp * this.stats.xpMult));
-    p.kills++; p.pilotXp += gain;
-    if (rivets > 0) p.rivets += rivets;
-    p.special = Math.min(COMBAT_BALANCE.specialMax, p.special + COMBAT_BALANCE.specialGainKill * this.stats.specialGainMult);
+  grantPilotXp(xp: number): void {
+    const p = this.player; p.pilotXp += xp;
     while (p.pilotXp >= 100 + (p.pilotLevel - 1) * 65) {
       p.pilotXp -= 100 + (p.pilotLevel - 1) * 65; p.pilotLevel++;
       this.cb.spawnFloat(p.x, p.y - 46, `NV. ${p.pilotLevel}! +1 PT`, '#ffe066');
     }
+  }
+  private onKill = (x: number, y: number, xp: number, rivets = 0): void => {
+    const p = this.player; const gain = Math.max(1, Math.round(xp * this.stats.xpMult));
+    p.kills++; if (rivets > 0) p.rivets += rivets; this.grantPilotXp(gain);
+    p.special = Math.min(COMBAT_BALANCE.specialMax, p.special + COMBAT_BALANCE.specialGainKill * this.stats.specialGainMult);
     this.cb.spawnFloat(x, y - 22, rivets > 0 ? `+${gain} XP +${rivets}` : `+${gain} XP`, '#a6ff8c');
   };
 
@@ -265,6 +263,7 @@ export class GameSimulation {
     );
     const z = getZoneAt(p.x, p.y, this.worldTier); const rDef = getRingDef(z.ring); this.spawnTimer -= dt;
     updateWeatherSystem(dt, this.weather, p, this.stats.hitboxRadius, z.ring, z.isSafe, this.worldTier, this.cb);
+    updateRecall(dt, this.recall, p, this.cb, () => this.teleportTo(0, 0, t('zone.safe')));
     if (!z.isSafe && !this.pois.activePoiId && !this.ascension.active && this.spawnTimer <= 0 && this.enemyPool.activeCount < rDef.maxActiveEnemies && p.hp > 0) {
       this.spawnTimer = rDef.spawnInterval; const roll = Math.random();
       if (roll < 0.34) this.spawnAaTurret(420); else if (roll < 1 - rDef.bossChance) this.spawnKind('kamikaze'); else this.spawnKind(Math.random() < 0.5 ? 'crab' : 'centipede');

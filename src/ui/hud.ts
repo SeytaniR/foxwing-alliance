@@ -39,6 +39,7 @@ export class HudView {
   private readonly borderWarn = document.createElement('div');
   private readonly pilotChip = document.createElement('button');
   private readonly hangarBtn = document.createElement('button');
+  private readonly recallBtn = document.createElement('button');
   private readonly gearBtn = document.createElement('button');
   private readonly btns = new Map<string, HTMLButtonElement>();
   private readonly joyEl = document.createElement('div');
@@ -46,7 +47,7 @@ export class HudView {
   private customLayout: Record<string, ControlPosition>;
   private keybinds: KeyBinds;
   private lastChipKey = '';
-  private readonly wbState: WorldBannerState = { lastZoneKey: '', lastWeatherKey: '', lastWeather: '', lastPoiKey: '', lastRing: -1, toastTimer: 0 };
+  private readonly wbState: WorldBannerState = { lastZoneKey: '', lastWeatherKey: '', lastWeather: '', lastDockKey: '', lastPoiKey: '', lastRing: -1, toastTimer: 0 };
   private activeHeroId: HeroId | null = null;
   private activeUltimateId: string | null = null;
 
@@ -54,7 +55,7 @@ export class HudView {
     private readonly input: InputManager,
     layout: Record<string, ControlPosition>,
     keybinds: KeyBinds,
-    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void }
+    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onTriggerRecall(): void }
   ) {
     this.customLayout = { ...layout };
     this.keybinds = { ...keybinds };
@@ -85,11 +86,19 @@ export class HudView {
     this.pilotChip.className = 'fw-panel fw-pilot-hud';
     this.pilotChip.addEventListener('click', () => this.cbs.onOpenPilot());
 
+    const tlActions = document.createElement('div');
+    tlActions.className = 'fw-hud-tl-actions';
     this.hangarBtn.type = 'button';
     this.hangarBtn.className = 'fw-btn small fw-hud-hangar';
-    this.hangarBtn.textContent = t('hud.hangar');
+    this.hangarBtn.textContent = t('dock.btn_base');
     this.hangarBtn.addEventListener('click', () => this.cbs.onOpenHangar());
-    tl.append(this.pilotChip, this.hangarBtn);
+    this.recallBtn.type = 'button';
+    this.recallBtn.className = 'fw-btn small fw-hud-recall';
+    this.recallBtn.textContent = t('dock.btn_recall');
+    this.recallBtn.style.display = 'none';
+    this.recallBtn.addEventListener('click', () => this.cbs.onTriggerRecall());
+    tlActions.append(this.hangarBtn, this.recallBtn);
+    tl.append(this.pilotChip, tlActions);
 
     // Top-right: Minimap + Settings gear pinned to top-right corner + coords + zone pill below
     const tr = document.createElement('div');
@@ -185,7 +194,7 @@ export class HudView {
     this.borderWarn.textContent = t('hud.border_warn');
     this.hangarBtn.textContent = t('hud.hangar');
     this.gearBtn.setAttribute('aria-label', t('settings.title'));
-    this.lastChipKey = ''; this.wbState.lastZoneKey = ''; this.wbState.lastWeatherKey = ''; this.wbState.lastPoiKey = '';
+    this.lastChipKey = ''; this.wbState.lastZoneKey = ''; this.wbState.lastWeatherKey = ''; this.wbState.lastDockKey = ''; this.wbState.lastPoiKey = '';
   }
 
   private bindJoystick(): void {
@@ -221,7 +230,7 @@ export class HudView {
     const p = sim.player;
     this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
     this.borderWarn.classList.toggle('visible', p.borderWarn);
-    updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
+    updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, hangarBtn: this.hangarBtn, recallBtn: this.recallBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
     const hero = getHeroDef(sim.heroId);
     const ultId = sim.build.slots.ultimate ?? DEFAULT_ULTIMATE_ID;
     if (this.activeHeroId !== hero.id || this.activeUltimateId !== ultId) {

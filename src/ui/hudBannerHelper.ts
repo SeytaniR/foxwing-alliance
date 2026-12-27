@@ -8,6 +8,8 @@ import { getActiveSupremeBoss } from '../core/ascensionSystem';
 export interface WorldBannerEls {
   zoneBtn: HTMLButtonElement;
   weatherPill: HTMLElement;
+  hangarBtn: HTMLButtonElement;
+  recallBtn: HTMLButtonElement;
   zoneToast: HTMLElement;
   poiBanner: HTMLElement;
 }
@@ -16,6 +18,7 @@ export interface WorldBannerState {
   lastZoneKey: string;
   lastWeatherKey: string;
   lastWeather: string;
+  lastDockKey: string;
   lastPoiKey: string;
   lastRing: number;
   toastTimer: number;
@@ -23,8 +26,8 @@ export interface WorldBannerState {
 
 /**
  * Updates the top-right danger-zone pill, compact weather/time pill,
- * transient ring-crossing & storm-alert toasts, and the top-center banner
- * (Supreme Sovereign HP bar OR active POI wave).
+ * contextual dock/inventory & 3s Recall buttons, transient toasts,
+ * and the top-center banner (Supreme Sovereign HP bar OR active POI wave).
  */
 export function updateWorldAndBannerHud(
   sim: GameSimulation,
@@ -33,6 +36,30 @@ export function updateWorldAndBannerHud(
   st: WorldBannerState
 ): void {
   const p = sim.player;
+  const dock = sim.getDockContext();
+  const remRecall = sim.recall.active ? (sim.recall.duration - sim.recall.timer).toFixed(1) : '';
+  const dockKey = `${dock.kind}:${sim.recall.active}:${remRecall}:${getLocale()}`;
+  if (st.lastDockKey !== dockKey) {
+    st.lastDockKey = dockKey;
+    if (dock.kind === 'base') {
+      els.hangarBtn.className = 'fw-btn small fw-hud-hangar dock-base';
+      els.hangarBtn.textContent = t('dock.btn_base');
+      els.recallBtn.style.display = 'none';
+    } else if (dock.kind === 'outpost') {
+      els.hangarBtn.className = 'fw-btn small fw-hud-hangar dock-outpost';
+      els.hangarBtn.textContent = t('dock.btn_outpost');
+      els.recallBtn.style.display = '';
+    } else {
+      els.hangarBtn.className = 'fw-btn small fw-hud-hangar';
+      els.hangarBtn.textContent = t('dock.btn_bag');
+      els.recallBtn.style.display = '';
+    }
+    if (dock.kind !== 'base') {
+      els.recallBtn.className = sim.recall.active ? 'fw-btn small fw-hud-recall active' : 'fw-btn small fw-hud-recall';
+      els.recallBtn.textContent = sim.recall.active ? t('dock.btn_recalling', { s: remRecall }) : t('dock.btn_recall');
+    }
+  }
+
   const z = getZoneAt(p.x, p.y, sim.worldTier);
   const ascReady = sim.pois.clearedCount >= POIS_FOR_ASCENSION || sim.ascension.active;
   const zoneKey = `${z.ring}:${z.enemyLevel}:${z.worldTier}:${ascReady}:${getLocale()}`;

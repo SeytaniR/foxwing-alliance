@@ -1,0 +1,95 @@
+/* Contextual Docking Actions, Base Hub (Workshop/Shop), Outpost Field Hub & Read-only Flight Inventory */
+.fw-hud-tl-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; }
+.fw-hud-hangar.dock-base {
+  border-color: #ffd966; color: #fff5ce;
+  background: linear-gradient(180deg, rgba(164, 114, 28, 0.92), rgba(74, 48, 12, 0.95));
+  box-shadow: 0 0 12px rgba(255, 208, 72, 0.42);
+}
+.fw-hud-hangar.dock-outpost {
+  border-color: #58ffd2; color: #dcfff5;
+  background: linear-gradient(180deg, rgba(22, 118, 96, 0.92), rgba(10, 56, 48, 0.95));
+  box-shadow: 0 0 10px rgba(88, 255, 210, 0.35);
+}
+.fw-hud-recall {
+  padding: 4px 9px; font-size: 10px; white-space: nowrap;
+  border-color: rgba(104, 226, 255, 0.65); color: #d6f8ff;
+  background: linear-gradient(180deg, rgba(22, 62, 92, 0.9), rgba(10, 28, 46, 0.94));
+}
+.fw-hud-recall.active {
+  border-color: #ffe066; color: #fff8dc;
+  box-shadow: 0 0 12px rgba(104, 240, 255, 0.6);
+  animation: fw-pulse-alert 0.95s ease-in-out infinite;
+}
+
+.fw-hub-modal { width: min(620px, 100%); max-height: 94vh; display: flex; flex-direction: column; gap: 9px; }
+.fw-hub-hero { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.fw-hub-emblem {
+  width: 56px; height: 56px; flex-shrink: 0; border-radius: 12px; padding: 3px;
+  border: 1.5px solid var(--brass); background: radial-gradient(circle, rgba(32, 74, 108, 0.9), rgba(10, 22, 34, 0.96));
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+}
+.fw-hub-emblem img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fw-hub-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.fw-hub-sub { font-size: 10px; color: var(--muted); line-height: 1.25; }
+.fw-hub-rivet-pill {
+  display: inline-flex; align-items: center; gap: 4px; width: fit-content;
+  margin-top: 2px; padding: 1.5px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 900;
+  color: #ffe49c; background: rgba(255, 208, 72, 0.14); border: 1px solid rgba(255, 208, 72, 0.4);
+}
+.fw-hub-rivet-pill img { width: 14px; height: 14px; object-fit: contain; }
+.fw-hub-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fw-hub-feedback {
+  font-size: 10.5px; font-weight: 800; text-align: center; padding: 5px 10px; border-radius: 8px;
+  background: rgba(62, 207, 107, 0.15); border: 1px solid rgba(62, 207, 107, 0.5); color: #b8ffcb;
+}
+.fw-hub-feedback.err {
+  background: rgba(255, 86, 86, 0.15); border-color: rgba(255, 110, 110, 0.5); color: #ffb4b4;
+}
+
+.fw-workshop-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 52vh; padding-right: 2px; touch-action: pan-y; }
+.fw-workshop-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 7px 10px; border-radius: 10px; background: rgba(12, 20, 30, 0.9); border: 2px solid #3ecf6b;
+}
+.fw-ws-info { display: flex; flex-direction: column; gap: 1px; min-width: 140px; flex: 1; text-align: left; }
+.fw-ws-slot { font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.fw-ws-name { font-size: 11.5px; font-weight: 900; color: #fff5d8; }
+.fw-ws-meta { font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fw-ws-btns { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.fw-ws-btns button:disabled, .fw-shop-card button:disabled { opacity: 0.45; cursor: not-allowed; }
+.fw-ws-max { font-size: 9.5px; font-weight: 900; color: #ff6e7a; padding: 0 6px; }
+
+.fw-shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow-y: auto; max-height: 50vh; }
+.fw-shop-card {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+  padding: 10px; border-radius: 11px; text-align: center;
+  background: rgba(12, 20, 30, 0.92); border: 1.5px solid rgba(214, 174, 96, 0.38);
+}
+.fw-shop-icon { font-size: 26px; line-height: 1; }
+.fw-shop-name { font-size: 11.5px; font-weight: 900; color: #fff5d8; }
+.fw-shop-desc { font-size: 9.5px; color: var(--muted); line-height: 1.3; flex: 1; }
+
+.fw-outpost-actions { display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
+.fw-outpost-actions .fw-btn { width: 100%; padding: 10px 14px; font-size: 12.5px; }
+
+.fw-inv-banner {
+  font-size: 10px; line-height: 1.35; text-align: center; padding: 7px 10px; border-radius: 9px;
+  background: rgba(104, 226, 255, 0.1); border: 1px solid rgba(104, 226, 255, 0.36); color: #d6f4ff;
+}
+.fw-inv-summary { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.fw-inv-badges { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; font-size: 10.5px; font-weight: 800; color: #ffe49c; }
+.fw-inv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow-y: auto; max-height: 44vh; }
+.fw-inv-card {
+  display: flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 9px;
+  background: rgba(12, 20, 30, 0.9); border: 2px solid #3ecf6b; text-align: left;
+}
+.fw-inv-card img { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+
+@media (max-width: 640px) {
+  .fw-hud-hangar, .fw-hud-recall { font-size: 9.5px; padding: 3.5px 7px; }
+  .fw-shop-grid { grid-template-columns: 1fr; }
+  .fw-inv-grid { grid-template-columns: 1fr; }
+  .fw-inv-summary { grid-template-columns: 1fr; }
+  .fw-inv-badges { flex-direction: row; justify-content: space-between; align-items: center; }
+  .fw-ws-btns { width: 100%; justify-content: flex-end; }
+}

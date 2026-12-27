@@ -153,7 +153,8 @@ export type SimEvent =
   | { type: 'drone_arm' }
   | { type: 'drone_launch' }
   | { type: 'kamikaze_boom' }
-  | { type: 'armor_hit' };
+  | { type: 'armor_hit' }
+  | { type: 'skill_fx'; fx: 'mobility' | 'defense' | 'attack' | 'emp' | 'buff' | 'heal' | 'tactical' };
 
 export interface PlayerState {
   id: number;

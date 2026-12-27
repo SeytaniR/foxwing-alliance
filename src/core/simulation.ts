@@ -9,25 +9,22 @@ import type { FloatTextItem, GroundRuin, PlayerState, PooledEnemy, PooledParticl
 import { createEmptyEnemy, findLandSpawn, resetEnemy, SimCallbacks, spawnEnemyFromPool, updateEnemies } from './enemySystems';
 import { beginCentipedeDeath, beginCrabDeath, detonateKamikaze } from './enemyHelpers';
 import { firePlayerWeapons, updateProjectiles } from './combatSystems';
+import { createSkillRuntimeState, getSkillModifiers, resetSkillRuntimeState } from './skillTypes';
+import { activatePilotSkill, SkillContext } from './skillActions';
+import { absorbSkillDamage, updateSkillSystems } from './skillSystems';
 
 export class GameSimulation {
   readonly enemyPool: ObjectPool<PooledEnemy>;
   readonly projPool: ObjectPool<PooledProjectile>;
   readonly particlePool: ObjectPool<PooledParticle>;
+  readonly skills = createSkillRuntimeState();
   readonly ruins: GroundRuin[] = [];
   readonly floats: FloatTextItem[] = [];
   readonly events: SimEvent[] = [];
-
   readonly world: FiniteWorldMap;
-  heroId: HeroId;
-  build: AircraftBuild;
-  stats: ComputedStats;
-  player: PlayerState;
-  time = 0;
-  lensFlashAlpha = 0;
-  private nextEnemyId = 1;
-  private spawnTimer = 0.6;
-  private readonly cb: SimCallbacks;
+  heroId: HeroId; build: AircraftBuild; stats: ComputedStats; player: PlayerState;
+  time = 0; lensFlashAlpha = 0;
+  private nextEnemyId = 1; private spawnTimer = 0.6; private readonly cb: SimCallbacks;
 
   constructor(world: FiniteWorldMap, heroId: HeroId, build: AircraftBuild, posX = 0, posY = 0, pilotLevel = 1, pilotXp = 0, kills = 0, playTimeSec = 0) {
     this.world = world;
@@ -104,21 +101,20 @@ export class GameSimulation {
     this.player.shield = this.stats.maxShield;
   }
 
+  private skillCtx(): SkillContext {
+    return { heroId: this.heroId, player: this.player, stats: this.stats, skills: this.skills, enemyPool: this.enemyPool, projPool: this.projPool, cb: this.cb, onKill: this.onKill };
+  }
+
   respawn(): void {
-    this.player.hp = this.player.maxHp;
-    this.player.shield = this.player.maxShield;
-    this.player.invuln = 1.4;
-    this.player.poisonTimer = 0;
-    this.player.boostFuel = 1;
-    this.player.hooked = false;
-    this.player.kbVx = 0; this.player.kbVy = 0;
-    this.projPool.releaseAll();
+    const p = this.player;
+    p.hp = p.maxHp; p.shield = p.maxShield; p.invuln = 1.4; p.poisonTimer = 0; p.boostFuel = 1;
+    p.hooked = false; p.kbVx = 0; p.kbVy = 0; p.skill1Cd = 0; p.skill2Cd = 0;
+    resetSkillRuntimeState(this.skills); this.projPool.releaseAll();
   }
 
   spawnInitialWave(): void {
     for (let i = 0; i < 2; i++) this.spawnAaTurret(i === 0 ? 250 : 390);
-    this.spawnKind('kamikaze');
-    this.spawnKind('kamikaze');
+    this.spawnKind('kamikaze'); this.spawnKind('kamikaze');
   }
 
   spawnAaTurret(dist = 340): void {
@@ -130,36 +126,30 @@ export class GameSimulation {
     if (kind === 'aa_turret') { this.spawnAaTurret(300); return; }
     const a = this.player.angle + (Math.random() - 0.5) * 1.6;
     const d = kind === 'crab' || kind === 'centipede' ? 420 : 480;
-    const sx = this.player.x + Math.cos(a) * d;
-    const sy = this.player.y + Math.sin(a) * d;
     const ad = 270 + Math.random() * 80;
-    const ax = this.player.x + Math.cos(a) * ad;
-    const ay = this.player.y + Math.sin(a) * ad;
-    spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, kind, sx, sy, a + Math.PI, false, ax, ay);
+    spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, kind, this.player.x + Math.cos(a) * d, this.player.y + Math.sin(a) * d, a + Math.PI, false, this.player.x + Math.cos(a) * ad, this.player.y + Math.sin(a) * ad);
   }
 
   clearEnemies(): void {
-    this.enemyPool.releaseAll();
-    this.projPool.releaseAll();
-    this.ruins.length = 0;
-    this.player.hooked = false;
-    this.lensFlashAlpha = 0;
+    this.enemyPool.releaseAll(); this.projPool.releaseAll();
+    this.ruins.length = 0; this.skills.zones.length = 0; this.skills.radarTargetId = 0;
+    this.player.hooked = false; this.lensFlashAlpha = 0;
   }
 
   private damagePlayer(dmg: number, poisonDps?: number): boolean {
     const p = this.player;
     if (p.godMode || p.invuln > 0 || p.hp <= 0) return false;
+    let rem = absorbSkillDamage(this.skills, p, dmg, this.cb);
+    if (rem <= 0) { p.invuln = 0.25; return false; }
     p.shieldDelay = 4.5;
-    let rem = dmg;
     let hitShield = false;
     if (p.shield > 0) {
       hitShield = true;
-      const abs = Math.min(p.shield, rem);
-      p.shield -= abs; rem -= abs;
+      const abs = Math.min(p.shield, rem); p.shield -= abs; rem -= abs;
       this.cb.spawnParticle('ring', p.x, p.y, 0, 0, 20, '#78f4ff', 0.25, 48);
     }
     if (rem > 0) p.hp = Math.max(0, p.hp - rem);
-    if (poisonDps) {
+    if (poisonDps && this.skills.domeTimer <= 0) {
       p.poisonTimer = COMBAT_BALANCE.centipedePoisonDuration;
       p.poisonDps = Math.max(1, Math.round(poisonDps * (1 - this.stats.poisonResist)));
       if (p.poisonTick <= 0) p.poisonTick = 0.9;
@@ -230,10 +220,11 @@ export class GameSimulation {
         }
         this.events.push({ type: 'special' }); this.events.push({ type: 'shake', mag: 8, dur: 0.35 });
       }
-      if (cmd.skill1 && p.skill1Cd <= 0) p.skill1Cd = COMBAT_BALANCE.skill1Cooldown;
-      if (cmd.skill2 && p.skill2Cd <= 0) p.skill2Cd = COMBAT_BALANCE.skill2Cooldown;
+      if (cmd.skill1 && p.skill1Cd <= 0) activatePilotSkill(1, this.skillCtx());
+      if (cmd.skill2 && p.skill2Cd <= 0) activatePilotSkill(2, this.skillCtx());
+      const mods = getSkillModifiers(this.skills);
 
-      const maxTurn = p.boosting ? this.stats.turnRate * 0.85 : this.stats.turnRate;
+      const maxTurn = (p.boosting ? this.stats.turnRate * 0.85 : this.stats.turnRate) * mods.turnMult;
       let turn = 0;
       if (cmd.hasDir) turn = clamp(angleDiff(p.angle, Math.atan2(cmd.dirY, cmd.dirX)) * 6.5, -maxTurn, maxTurn);
       p.angle += turn * dt;
@@ -246,7 +237,7 @@ export class GameSimulation {
 
       if (!p.hooked) {
         const baseSpd = p.boosting ? this.stats.boostSpeed : Math.max(this.stats.minSpeed, this.stats.cruiseSpeed * (cmd.hasDir ? clamp(0.72 + cmd.magnitude * 0.3, 0.7, 1.05) : 1));
-        const targetSpd = p.dashTimer > 0 ? this.stats.cruiseSpeed * COMBAT_BALANCE.dashSpeedMult : baseSpd;
+        const targetSpd = (p.dashTimer > 0 ? this.stats.cruiseSpeed * COMBAT_BALANCE.dashSpeedMult : baseSpd) * mods.speedMult;
         p.speed = lerp(p.speed, targetSpd, Math.min(1, dt * 8));
         p.x += Math.cos(p.angle) * p.speed * dt;
         p.y += Math.sin(p.angle) * p.speed * dt;
@@ -272,9 +263,15 @@ export class GameSimulation {
       else this.spawnKind(Math.random() < 0.5 ? 'crab' : 'centipede');
     }
 
-    firePlayerWeapons(dt, p, this.build, this.stats, this.enemyPool, this.projPool, this.cb);
-    updateEnemies(dt, p, this.enemyPool, this.projPool, this.cb, this.onKill, this.stats.hitboxRadius);
-    updateProjectiles(dt, p, this.stats.hitboxRadius, this.enemyPool, this.projPool, this.cb, this.onKill);
+    const sCtx = this.skillCtx();
+    const mods = getSkillModifiers(this.skills);
+    updateSkillSystems(dt, sCtx);
+    const fireStats = (mods.fireRateMult !== 1 || mods.dmgMult !== 1)
+      ? { ...this.stats, fireRateMult: this.stats.fireRateMult * mods.fireRateMult, dmgMult: this.stats.dmgMult * mods.dmgMult }
+      : this.stats;
+    firePlayerWeapons(dt, p, this.build, fireStats, this.enemyPool, this.projPool, this.cb);
+    updateEnemies(dt * mods.enemyTimeScale, p, this.enemyPool, this.projPool, this.cb, this.onKill, this.stats.hitboxRadius);
+    updateProjectiles(dt * mods.enemyTimeScale, p, this.stats.hitboxRadius, this.enemyPool, this.projPool, this.cb, this.onKill, this.skills.radarTargetId);
 
     for (let i = this.ruins.length - 1; i >= 0; i--) {
       const r = this.ruins[i]; r.life += dt; r.smokeTimer -= dt;

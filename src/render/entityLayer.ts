@@ -6,6 +6,7 @@ import { CENT_LUNGE } from '../core/bossCentipedeSystem';
 import { CENTIPEDE_SEG_COUNT } from '../core/enemyHelpers';
 import { drawAircraftArcs, drawEnemyArcHp } from './arcBars';
 import { drawAaGroundExtras, drawCentipedeTelegraph, drawCrabTelegraphsAndChain, drawFlybyPass, drawKamikazeTelegraph, drawRisingFlak, drawSeaPlatform } from './enemyVisuals';
+import { drawSkillVisuals } from './skillVisuals';
 import { clamp } from '../core/math';
 
 export class EntityLayer {
@@ -221,19 +222,24 @@ export class EntityLayer {
     // 3. Player aircraft (high above clouds) + ground shadow (below clouds!)
     this.playerSprite.visible = p.hp > 0; this.playerShadow.visible = p.hp > 0; this.overlaySprite.visible = p.hp > 0;
     if (p.hp > 0) {
-      const bankX = 1 - Math.abs(p.bank) * 0.16;
+      const rollFlip = sim.skills.rollTimer > 0 ? Math.cos(sim.skills.rollTimer * Math.PI * 4) : 1;
+      const bankX = (1 - Math.abs(p.bank) * 0.16) * (Math.abs(rollFlip) < 0.2 ? 0.2 : rollFlip);
+      const cloakA = sim.skills.cloakTimer > 0 ? 0.34 : 1;
+      const pAlpha = cloakA * (p.invuln > 0 && sim.skills.cloakTimer <= 0 && Math.floor(p.invuln * 18) % 2 === 1 ? 0.55 : 1);
       this.airContainer.addChild(this.playerSprite, this.overlaySprite);
       this.playerSprite.position.set(p.x, p.y); this.playerSprite.rotation = p.angle + Math.PI * 0.5;
       this.playerSprite.scale.set(bankX * (104 / 192), 104 / 192);
-      this.playerSprite.alpha = p.invuln > 0 && Math.floor(p.invuln * 18) % 2 === 1 ? 0.55 : 1;
+      this.playerSprite.alpha = pAlpha;
       this.playerShadow.position.set(p.x + 48, p.y + 56); this.playerShadow.rotation = p.angle + Math.PI * 0.5;
-      this.playerShadow.scale.set(bankX * (88 / 128), 88 / 128);
+      this.playerShadow.scale.set(Math.abs(bankX) * (88 / 128), 88 / 128);
       this.overlayCtx.clearRect(0, 0, 220, 220); this.overlayCtx.save(); this.overlayCtx.translate(110, 110);
       this.sprites.drawOverlays2D(this.overlayCtx, sim.build, this.lastSockets, 104 / 192, sim.time, p.boostHeat, p.turretLocalAngle, p.maxShield > 0 ? p.shield / p.maxShield : 0);
       this.overlayCtx.restore(); this.overlayTex.source.update();
-      this.overlaySprite.position.set(p.x, p.y); this.overlaySprite.rotation = p.angle + Math.PI * 0.5; this.overlaySprite.scale.set(bankX, 1);
+      this.overlaySprite.position.set(p.x, p.y); this.overlaySprite.rotation = p.angle + Math.PI * 0.5; this.overlaySprite.scale.set(bankX, 1); this.overlaySprite.alpha = cloakA;
       drawAircraftArcs(ag, p.x, p.y, p.hp / p.maxHp, p.maxShield > 0 ? p.shield / p.maxShield : 0, p.special / 100, sim.time);
     }
+
+    drawSkillVisuals(gg, pg, ag, sim);
 
     // 4. Pooled projectiles + depth-sorted rising flak + shrinking bombs
     let bombIdx = 0;

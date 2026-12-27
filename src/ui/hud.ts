@@ -133,10 +133,10 @@ export class HudView {
     for (const [id, b] of this.btns) {
       const k = this.fmtKey(this.keybinds[id as keyof KeyBinds]);
       if (id === 'skill1' && skills) {
-        b.innerHTML = `<img class="fw-skill-btn-icon" src="${skills[0].icon}" alt="${t(skills[0].nameKey)}" /><span class="fw-act-key">${k}</span>`;
+        b.innerHTML = `<img class="fw-skill-btn-icon" src="${skills[0].icon}" alt="${t(skills[0].nameKey)}" /><span class="fw-cd-badge"></span><span class="fw-act-key">${k}</span>`;
         b.title = t(skills[0].nameKey);
       } else if (id === 'skill2' && skills) {
-        b.innerHTML = `<img class="fw-skill-btn-icon" src="${skills[1].icon}" alt="${t(skills[1].nameKey)}" /><span class="fw-act-key">${k}</span>`;
+        b.innerHTML = `<img class="fw-skill-btn-icon" src="${skills[1].icon}" alt="${t(skills[1].nameKey)}" /><span class="fw-cd-badge"></span><span class="fw-act-key">${k}</span>`;
         b.title = t(skills[1].nameKey);
       } else {
         const lbl = t(b.dataset.labelKey || '');
@@ -192,8 +192,16 @@ export class HudView {
 
     this.btns.get('dash')?.classList.toggle('cd', p.dashCooldown > 0);
     this.btns.get('special')?.classList.toggle('ready', p.special >= 100);
-    this.btns.get('skill1')?.classList.toggle('cd', p.skill1Cd > 0);
-    this.btns.get('skill2')?.classList.toggle('cd', p.skill2Cd > 0);
+    for (const [id, cd] of [['skill1', p.skill1Cd], ['skill2', p.skill2Cd]] as const) {
+      const btn = this.btns.get(id);
+      if (!btn) continue;
+      btn.classList.toggle('cd', cd > 0);
+      const badge = btn.querySelector('.fw-cd-badge');
+      if (badge) {
+        const txt = cd > 0 ? `${Math.ceil(cd)}s` : '';
+        if (badge.textContent !== txt) badge.textContent = txt;
+      }
+    }
     this.minimap.update(dt, sim, terrain);
   }
 }

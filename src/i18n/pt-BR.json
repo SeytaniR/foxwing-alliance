@@ -185,5 +185,7 @@
   "gm.fill_special": "Encher Especial",
   "gm.level_up": "+1 Nível Módulos",
   "gm.cycle_rarity": "Trocar Raridade",
-  "gm.heal": "Curar Tudo"
+  "gm.heal": "Curar Tudo",
+  "gm.reset_skills": "Resetar Skills",
+  "gm.next_pilot": "Próximo Piloto"
 }

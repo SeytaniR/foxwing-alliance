@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { RARITY_ORDER } from '../data/balance';
 import type { GameSimulation } from '../core/simulation';
+import { HEROES } from '../data/heroes';
 import { SLOT_ORDER } from '../data/modules';
 
 /**
@@ -36,6 +37,14 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.god'), (s) => { s.player.godMode = !s.player.godMode; });
   mk(t('gm.heal'), (s) => { s.player.hp = s.player.maxHp; s.player.shield = s.player.maxShield; s.player.poisonTimer = 0; });
   mk(t('gm.fill_special'), (s) => { s.player.special = 100; });
+  mk(t('gm.reset_skills'), (s) => { s.player.skill1Cd = 0; s.player.skill2Cd = 0; s.player.dashCooldown = 0; });
+  mk(t('gm.next_pilot'), (s) => {
+    const idx = HEROES.findIndex((h) => h.id === s.heroId);
+    const next = HEROES[(idx + 1) % HEROES.length];
+    s.player.skill1Cd = 0; s.player.skill2Cd = 0;
+    s.applyBuild(s.build, next.id);
+    onBuildChange();
+  });
   mk(t('gm.spawn_aa'), (s) => s.spawnKind('aa_turret'));
   mk(t('gm.spawn_drone'), (s) => { s.spawnKind('kamikaze'); s.spawnKind('kamikaze'); });
   mk(t('gm.spawn_crab'), (s) => s.spawnKind('crab'));

@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.7.0-alpha] - 2026-12-26
+### Adicionado
+- **Lógica real das 32 habilidades de piloto em combate (`skillTypes.ts`, `skillActions.ts`, `skillSystems.ts`):** todas as 16 duplas `H1`/`H2` agora executam seus efeitos completos — mobilidade (`Giro Relâmpago`, `Pós-Combustor Brasa`, `Loop Immelmann`, `Rasante de Alta-G`, `Mergulho Sônico`), defesa/controle (`Cortina de Fumaça`, `Baluarte de Ferro` refletindo tiros, `Domo Boreal`, `Nova de Choque`, `Camuflagem de Nuvem`, `Pulso PEM`), ataque/área (`Salva Pesada`, `Aríete Blindado`, `Barragem de Foguetes`, `Perfurador de Aço`, `Tapete de Bombas`, `Bomba Incendiária`, `Varredura de Asa`, `Munição Fragmentada`, `Torpedo de Cruzeiro`, `Disparo Cirúrgico`, `Estilhaço Flak`), tática/buff/suporte (`Sinalizadores Isca`, `Sinal de Emboscada`, `Trava de Radar` +45% dano, `Sobrecarga de Motor`, `Foco de Águia` bullet-time, `Chamado de Ala` com 2 caças aliados, `Ordem de Comando`, `Suprimento Médico` com paraquedas, `Recalibração Rápida` e `Torreta Automática` 360° dorsal).
+- **VFX dedicados, áudio e cooldown ao vivo (`skillVisuals.ts`, `entityLayer.ts`, `audioEngine.ts`, `hud.ts`):** adicionadas zonas visuais, escudos/domos, cones sônicos, alas aliados em V, torreta dorsal independente, retículo de radar, translucidez de camuflagem, tonel animado, SFX procedurais por tipo de habilidade e contador numérico de recarga nos botões circulares `H1`/`H2` da HUD.
+- **Atalhos QA no Painel GM (`gmPanel.ts`):** adicionados **Resetar Skills** e **Próximo Piloto** (exclusivos de `build:gm`, removidos no build de produção).
+
 ## [0.6.0-alpha] - 2026-12-26
 ### Revertido e Adicionado
 - **Molduras ornamentadas removidas (`tools/extract_heroes.py`, `menuStyles.css`, `styles.css`):** revertidos os 16 retratos para os bustos limpos da `v0.5.0-alpha` (`256×256` RGBA, ancorados na base em molduras discretas de latão, sem animação de flutuação). Mantido o cache-buster automático `?v=${__APP_VERSION__}`, o clique direto no chip da HUD e o selo `Orin`/`Valerius` no Hangar.

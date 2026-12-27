@@ -139,15 +139,16 @@ export function firePlayerWeapons(
 function applyEnemyHit(
   e: PooledEnemy, isHead: boolean, hitX: number, hitY: number, p: PooledProjectile,
   player: PlayerState, enemyPool: ObjectPool<PooledEnemy>, cb: SimCallbacks,
-  onKill: (x: number, y: number, xp: number) => void
+  onKill: (x: number, y: number, xp: number) => void, radarTargetId = 0
 ): void {
-  const dmg = isHead ? Math.round(p.damage * 1.25) : p.damage;
+  const amp = radarTargetId > 0 && e.id === radarTargetId ? 1.45 : 1;
+  const dmg = Math.round((isHead ? p.damage * 1.25 : p.damage) * amp);
   e.hp = Math.max(0, e.hp - dmg);
   e.flash = 0.85;
   cb.emitEvent({ type: 'armor_hit' });
   spawnSparks(cb, hitX, hitY, isHead ? 5 : 3, e.kind === 'centipede' ? '#a6ff62' : '#ffd27a', 55, 165);
-  if (isHead || Math.random() < 0.45) {
-    cb.spawnFloat(hitX, hitY - 14, isHead ? `-${dmg}!` : `-${dmg}`, p.kind === 'lightning' ? '#82f6ff' : (isHead ? '#d2ff68' : '#ffe8b0'));
+  if (isHead || amp > 1 || Math.random() < 0.45) {
+    cb.spawnFloat(hitX, hitY - 14, isHead || amp > 1 ? `-${dmg}!` : `-${dmg}`, p.kind === 'lightning' ? '#82f6ff' : (amp > 1 ? '#68f2ff' : (isHead ? '#d2ff68' : '#ffe8b0')));
   }
   if (p.kind === 'heavy' || p.kind === 'missile' || p.kind === 'mine') cb.spawnExplosion(hitX, hitY, p.kind === 'mine' ? 0.95 : 0.5);
   if (p.kind === 'lightning') {
@@ -179,7 +180,7 @@ function applyEnemyHit(
 export function updateProjectiles(
   dt: number, player: PlayerState, hitboxR: number,
   enemyPool: ObjectPool<PooledEnemy>, projPool: ObjectPool<PooledProjectile>,
-  cb: SimCallbacks, onKill: (x: number, y: number, xp: number) => void
+  cb: SimCallbacks, onKill: (x: number, y: number, xp: number) => void, radarTargetId = 0
 ): void {
   const items = projPool.items;
   for (let i = 0; i < items.length; i++) {
@@ -272,7 +273,7 @@ export function updateProjectiles(
             const hr = seg.radius + p.radius + (p.kind === 'mine' ? 32 : 0);
             if ((seg.x - p.x) ** 2 + (seg.y - p.y) ** 2 <= hr * hr) {
               seg.flash = 0.85;
-              applyEnemyHit(e, sIdx === 0, p.x, p.y, p, player, enemyPool, cb, onKill);
+              applyEnemyHit(e, sIdx === 0, p.x, p.y, p, player, enemyPool, cb, onKill, radarTargetId);
               hit = true;
               break;
             }
@@ -281,7 +282,7 @@ export function updateProjectiles(
         } else {
           const hitR = e.radius + p.radius + (p.kind === 'mine' ? 32 : 0);
           if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 <= hitR * hitR) {
-            applyEnemyHit(e, false, p.x, p.y, p, player, enemyPool, cb, onKill);
+            applyEnemyHit(e, false, p.x, p.y, p, player, enemyPool, cb, onKill, radarTargetId);
             projPool.release(p);
             break;
           }

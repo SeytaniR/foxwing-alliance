@@ -109,6 +109,15 @@ export class AudioEngine {
           break;
         case 'dash': this.tone('sawtooth', 260, 680, 0.2, 0.14); break;
         case 'special': this.tone('triangle', 180, 880, 0.38, 0.24); break;
+        case 'skill_fx':
+          if (ev.fx === 'mobility') { this.tone('sawtooth', 240, 760, 0.26, 0.16); this.noise('bandpass', 700, 1900, 0.24, 0.12); }
+          else if (ev.fx === 'defense') { this.tone('sine', 340, 520, 0.28, 0.18); this.tone('triangle', 520, 680, 0.22, 0.1); }
+          else if (ev.fx === 'emp') { this.tone('sawtooth', 1100, 120, 0.42, 0.2); this.noise('bandpass', 2200, 320, 0.4, 0.18); }
+          else if (ev.fx === 'heal') { this.tone('sine', 520, 880, 0.26, 0.18); setTimeout(() => this.tone('sine', 660, 1080, 0.26, 0.15), 100); }
+          else if (ev.fx === 'buff') { this.tone('triangle', 320, 660, 0.3, 0.16); }
+          else if (ev.fx === 'tactical') { this.tone('square', 680, 960, 0.14, 0.1); setTimeout(() => this.tone('square', 960, 1180, 0.14, 0.08), 80); }
+          else { this.tone('triangle', 220, 62, 0.28, 0.22); this.noise('lowpass', 980, 180, 0.26, 0.18); }
+          break;
       }
     }
   }

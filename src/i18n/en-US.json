@@ -185,5 +185,7 @@
   "gm.fill_special": "Fill Special",
   "gm.level_up": "+1 Module Lv",
   "gm.cycle_rarity": "Cycle Rarity",
-  "gm.heal": "Heal All"
+  "gm.heal": "Heal All",
+  "gm.reset_skills": "Reset Skills",
+  "gm.next_pilot": "Next Pilot"
 }

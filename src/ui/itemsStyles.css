@@ -1,0 +1,66 @@
+/* Items, Ammo Forge, Welding Kit, Durability Bars & Flight Gear Strip */
+.fw-flight-gear { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; pointer-events: auto; margin-top: 2px; }
+.fw-gear-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px;
+  border-radius: 999px; font-size: 10px; font-weight: 900; color: #f4f8fc;
+  background: rgba(12, 22, 34, 0.88); border: 1.5px solid rgba(114, 214, 174, 0.65);
+  cursor: pointer; white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.fw-gear-btn img { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; }
+.fw-gear-btn.cd { opacity: 0.62; border-color: #ffe066; }
+.fw-gear-btn.empty { opacity: 0.55; border-color: rgba(255, 110, 96, 0.72); color: #ffb4a8; }
+.fw-gear-btn.ammo.empty { animation: fw-pulse-alert 0.9s ease-in-out infinite; }
+.fw-gear-btn.ammo { border-color: rgba(244, 198, 96, 0.72); }
+
+.fw-hub-tabs.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fw-ws-matbar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  padding: 5px 8px; border-radius: 9px; background: rgba(10, 18, 28, 0.86); border: 1px solid rgba(255, 212, 128, 0.24);
+}
+.fw-mat-chip {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 900; color: #fff4d8;
+  padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08);
+}
+.fw-mat-chip img { width: 16px; height: 16px; object-fit: contain; }
+.fw-ws-cost-btn { display: inline-flex; align-items: center; gap: 4px; }
+.fw-ws-cost-btn img { width: 14px; height: 14px; object-fit: contain; }
+.fw-ws-brk-pill {
+  font-size: 8px; font-weight: 900; padding: 1px 5px; border-radius: 999px;
+  background: rgba(255, 68, 56, 0.24); border: 1px solid #ff6458; color: #ffbbb4;
+}
+.fw-dur-track { width: 100%; max-width: 150px; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; margin-top: 2px; }
+.fw-dur-track i { display: block; height: 100%; border-radius: 999px; }
+
+.fw-forge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow-y: auto; max-height: 48vh; }
+.fw-forge-card {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 10px 8px; border-radius: 11px; text-align: center;
+  background: rgba(12, 20, 30, 0.92); border: 1.5px solid #c9824f;
+}
+.fw-forge-icons { display: flex; align-items: center; gap: 6px; }
+.fw-forge-icons img { width: 34px; height: 34px; object-fit: contain; }
+.fw-forge-arrow { font-size: 14px; font-weight: 900; color: #ffe088; }
+.fw-forge-bonus { font-size: 10px; font-weight: 900; }
+.fw-forge-btns { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; margin-top: 2px; }
+.fw-forge-btns button:disabled { opacity: 0.45; cursor: not-allowed; }
+.fw-shop-icon-img { width: 44px; height: 44px; object-fit: contain; margin: 0 auto; display: block; }
+
+.fw-items-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.fw-item-cell {
+  display: flex; align-items: center; gap: 5px; padding: 5px 6px; border-radius: 8px;
+  background: rgba(12, 20, 30, 0.9); border: 1px solid rgba(255, 224, 150, 0.24); min-width: 0;
+}
+.fw-item-cell.empty { opacity: 0.48; }
+.fw-item-cell.eq { border-color: #ffe066; box-shadow: 0 0 8px rgba(255, 224, 102, 0.35); }
+.fw-item-cell img { width: 24px; height: 24px; object-fit: contain; flex-shrink: 0; }
+.fw-item-meta { display: flex; flex-direction: column; min-width: 0; text-align: left; }
+.fw-item-meta span { font-size: 8px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fw-item-meta strong { font-size: 11px; font-weight: 900; color: #fff6dc; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .fw-forge-grid { grid-template-columns: 1fr; }
+  .fw-items-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fw-hub-tabs.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fw-gear-btn { font-size: 9.5px; padding: 2.5px 6px 2.5px 3px; }
+  .fw-gear-btn img { width: 16px; height: 16px; }
+}

@@ -4,6 +4,7 @@ import './ui/pilotTreeStyles.css';
 import './ui/worldStyles.css';
 import './ui/dockStyles.css';
 import './ui/encounterStyles.css';
+import './ui/itemsStyles.css';
 import { setLocale } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
@@ -85,6 +86,7 @@ async function bootstrap(): Promise<void> {
       worldTier: sim.worldTier, clearedPoiIds: sim.pois.pois.filter((q) => q.cleared).map((q) => q.id),
       dayProgress: sim.weather.dayProgress, weather: sim.weather.weather,
       relationships: sim.relationships,
+      inventory: sim.inventory,
       build: sim.build, updatedAt: Date.now()
     };
     saves[activeSlot] = data;
@@ -172,11 +174,11 @@ async function bootstrap(): Promise<void> {
       existing?.posX ?? 0, existing?.posY ?? 0,
       existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0,
       existing?.rivets ?? 0, existing?.talents ?? {}, existing?.worldTier ?? 1, existing?.clearedPoiIds ?? [],
-      existing?.dayProgress ?? 0.35, existing?.weather ?? 'clear', existing?.relationships ?? {}
+      existing?.dayProgress ?? 0.35, existing?.weather ?? 'clear', existing?.relationships ?? {}, existing?.inventory
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';
-    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); } });
+    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); }, onUseWeld: () => { if (sim?.useWeldKit()) persistCurrent(); }, onCycleAmmo: () => { sim?.cycleAmmo(); persistCurrent(); } });
     ui.appendChild(hud.el);
     paused = false;
     persistCurrent();
@@ -242,6 +244,12 @@ async function bootstrap(): Promise<void> {
     }
     requestAnimationFrame(loop);
   };
+  const keyWeld = (e: KeyboardEvent) => {
+    if (e.code === 'KeyF' && sim && hud && !paused && !modalEl && sim.player.hp > 0) {
+      if (sim.useWeldKit()) persistCurrent();
+    }
+  };
+  window.addEventListener('keydown', keyWeld);
   requestAnimationFrame(loop);
 }
 

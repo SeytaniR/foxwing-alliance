@@ -16,7 +16,7 @@ export interface SkillContext {
   enemyPool: ObjectPool<PooledEnemy>;
   projPool: ObjectPool<PooledProjectile>;
   cb: SimCallbacks;
-  onKill(x: number, y: number, xp: number, rivets?: number, isBoss?: boolean): void;
+  onKill(x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean): void;
 }
 
 export function spawnSkillProj(
@@ -86,7 +86,7 @@ export function dealSkillDamage(
   spawnSparks(ctx.cb, hitX, hitY, 4, color, 50, 150);
   ctx.cb.spawnFloat(hitX, hitY - 14, amp > 1 ? `-${dmg}!` : `-${dmg}`, color);
   if (e.hp <= 0) {
-    ctx.onKill(hitX, hitY, e.xpValue, e.rivetValue, ENEMY_ARCHETYPES[e.kind].isBoss);
+    ctx.onKill(hitX, hitY, e.xpValue, e.rivetValue, ENEMY_ARCHETYPES[e.kind].isBoss, e.isSupreme);
     triggerEnemyDeath(e, ctx.player, ctx.enemyPool, ctx.cb, ctx.onKill);
   }
 }

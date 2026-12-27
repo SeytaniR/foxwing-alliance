@@ -3,6 +3,7 @@ import { RarityId, moduleLevelMultiplier } from './balance';
 import type { HeroDef } from './heroes';
 import { DEFAULT_ULTIMATE_ID, ULTIMATE_MODULE_DEFS } from './ultimates';
 import { computeTalentBonuses } from './pilotTree';
+import { RARITY_MAX_DURABILITY } from './items';
 
 export type SlotId = 'hull' | 'cabin' | 'lift' | 'prop' | 'front' | 'side' | 'rear' | 'ultimate';
 
@@ -11,6 +12,7 @@ export const SLOT_ORDER: readonly SlotId[] = ['hull', 'cabin', 'lift', 'prop', '
 export interface ModuleState {
   level: number;
   rarity: RarityId;
+  durability?: number;
 }
 
 export interface AircraftBuild {
@@ -116,6 +118,17 @@ export function createDefaultBuild(): AircraftBuild {
   };
 }
 
+export function getModuleMaxDurability(rarity: RarityId): number {
+  return RARITY_MAX_DURABILITY[rarity] ?? 100;
+}
+
+export function getModuleDurability(build: AircraftBuild, slot: SlotId, id?: string): number {
+  const st = getModuleState(build, slot, id);
+  const maxD = getModuleMaxDurability(st.rarity);
+  if (typeof st.durability !== 'number' || !Number.isFinite(st.durability)) return maxD;
+  return clamp(st.durability, 0, maxD);
+}
+
 export function getModuleState(build: AircraftBuild, slot: SlotId, id?: string): ModuleState {
   const safeId = id ?? MODULES[slot][0].id;
   return build.states[`${slot}:${safeId}`] ?? { level: 1, rarity: 'common' };
@@ -140,7 +153,8 @@ export function computeAircraftStats(build: AircraftBuild, hero?: HeroDef, talen
   const get = (slot: SlotId) => {
     const def = findModule(slot, build.slots[slot]);
     const st = getModuleState(build, slot, def.id);
-    return { def, mult: moduleLevelMultiplier(st.level, st.rarity) };
+    const broken = def.id !== 'none' && getModuleDurability(build, slot, def.id) <= 0;
+    return { def, mult: moduleLevelMultiplier(st.level, st.rarity) * (broken ? 0.6 : 1) };
   };
   const h = get('hull'), c = get('cabin'), l = get('lift'), p = get('prop');
   const f = get('front'), s = get('side'), r = get('rear'), u = get('ultimate');

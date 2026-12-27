@@ -7,6 +7,8 @@ import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import { getEnemyClosestPoint, SimCallbacks, spawnSparks, triggerEnemyDeath } from './enemyHelpers';
 import { isBlockedByWaspShield } from './bossWaspSystem';
 import { applyColossusBombHit } from './bossColossusSystem';
+import { consumeFrontAmmo, wearModuleSlot } from './inventorySystem';
+import type { InventoryState } from '../data/items';
 
 function findNearestAirEnemy(x: number, y: number, pool: ObjectPool<PooledEnemy>, maxRange = 760): { enemy: PooledEnemy; px: number; py: number } | null {
   let best: PooledEnemy | null = null;
@@ -25,7 +27,7 @@ function findNearestAirEnemy(x: number, y: number, pool: ObjectPool<PooledEnemy>
 export function firePlayerWeapons(
   dt: number, player: PlayerState, build: AircraftBuild, stats: ComputedStats,
   enemyPool: ObjectPool<PooledEnemy>, projPool: ObjectPool<PooledProjectile>, cb: SimCallbacks,
-  extraTarget?: { px: number; py: number } | null
+  extraTarget?: { px: number; py: number } | null, inv?: InventoryState
 ): void {
   if (player.hp <= 0) return;
 
@@ -58,30 +60,28 @@ export function firePlayerWeapons(
     const diff = angleDiff(player.angle, toT);
     const aim = Math.abs(diff) < 0.72 ? player.angle + clamp(diff, -0.4, 0.4) : player.angle;
     const f = build.slots.front;
-
-    if (f === 'cannon') {
-      spawn('heavy', player.x + cosA * 34, player.y + sinA * 34, aim, 610 * spdM, 46 * dmgM, 8, 1.25);
-      player.fireCd = 0.42 / stats.fireRateMult;
-      cb.emitEvent({ type: 'shoot', weapon: 'cannon' });
-    } else if (f === 'gatling') {
-      spawn('tracer', player.x + cosA * 36, player.y + sinA * 36, aim + (Math.random() - 0.5) * 0.14, 780 * spdM, 8 * dmgM, 4, 1.0);
-      player.fireCd = 0.075 / stats.fireRateMult;
-      cb.emitEvent({ type: 'shoot', weapon: 'gatling' });
-    } else if (f === 'tesla') {
-      spawn('lightning', player.x + cosA * 34, player.y + sinA * 34, aim, 670 * spdM, 26 * dmgM, 7, 1.05);
-      player.fireCd = 0.36 / stats.fireRateMult;
-      cb.emitEvent({ type: 'shoot', weapon: 'tesla' });
-    } else {
-      for (const side of [-10, 10]) {
-        spawn('tracer', player.x + cosA * 22 + perpX * side, player.y + sinA * 22 + perpY * side, aim, 740 * spdM, 12 * dmgM, 4.5, 1.05);
+    const ammo = inv ? consumeFrontAmmo(inv) : { ok: true, dmgMult: 1 };
+    if (ammo.ok) {
+      const fDmg = dmgM * ammo.dmgMult;
+      if (f === 'cannon') {
+        spawn('heavy', player.x + cosA * 34, player.y + sinA * 34, aim, 610 * spdM, 46 * fDmg, 8, 1.25);
+        player.fireCd = 0.42 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'cannon' });
+      } else if (f === 'gatling') {
+        spawn('tracer', player.x + cosA * 36, player.y + sinA * 36, aim + (Math.random() - 0.5) * 0.14, 780 * spdM, 8 * fDmg, 4, 1.0);
+        player.fireCd = 0.075 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'gatling' });
+      } else if (f === 'tesla') {
+        spawn('lightning', player.x + cosA * 34, player.y + sinA * 34, aim, 670 * spdM, 26 * fDmg, 7, 1.05);
+        player.fireCd = 0.36 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'tesla' });
+      } else {
+        for (const side of [-10, 10]) spawn('tracer', player.x + cosA * 22 + perpX * side, player.y + sinA * 22 + perpY * side, aim, 740 * spdM, 12 * fDmg, 4.5, 1.05);
+        player.fireCd = 0.14 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'mg' });
       }
-      player.fireCd = 0.14 / stats.fireRateMult;
-      cb.emitEvent({ type: 'shoot', weapon: 'mg' });
+      wearModuleSlot(build, 'front', f === 'gatling' ? 0.04 : (f === 'cannon' ? 0.22 : 0.12));
+    } else {
+      player.fireCd = 0.35;
     }
     if (build.slots.side === 'wing_guns') {
-      for (const side of [-1, 1]) {
-        spawn('tracer', player.x - cosA * sk.wingY * sScale + perpX * (side * sk.sideX * sScale), player.y - sinA * sk.wingY * sScale + perpY * (side * sk.sideX * sScale), aim + side * 0.14, 720 * spdM, 10 * dmgM, 4, 1.0);
-      }
+      for (const side of [-1, 1]) spawn('tracer', player.x - cosA * sk.wingY * sScale + perpX * (side * sk.sideX * sScale), player.y - sinA * sk.wingY * sScale + perpY * (side * sk.sideX * sScale), aim + side * 0.14, 720 * spdM, 10 * dmgM, 4, 1.0);
     }
   }
 
@@ -144,7 +144,7 @@ export function firePlayerWeapons(
 function applyEnemyHit(
   e: PooledEnemy, isHead: boolean, hitX: number, hitY: number, p: PooledProjectile,
   player: PlayerState, enemyPool: ObjectPool<PooledEnemy>, cb: SimCallbacks,
-  onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean) => void, radarTargetId = 0
+  onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean) => void, radarTargetId = 0
 ): void {
   if (e.shielded) {
     cb.emitEvent({ type: 'boss_shield' }); spawnSparks(cb, hitX, hitY, 3, '#ffe478', 60, 150);
@@ -173,18 +173,18 @@ function applyEnemyHit(
         if (o.kind === 'hive_carrier' && !o.phase2 && o.hp < Math.ceil(o.maxHp * 0.5)) o.hp = Math.ceil(o.maxHp * 0.5);
         o.flash = 0.8;
         cb.spawnParticle('arc', hitX, hitY, 0, 0, 2, '#78f4ff', 0.2, 0, opt.x, opt.y);
-        if (o.hp <= 0) { onKill(opt.x, opt.y, o.xpValue, o.rivetValue, ENEMY_ARCHETYPES[o.kind].isBoss); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
+        if (o.hp <= 0) { onKill(opt.x, opt.y, o.xpValue, o.rivetValue, ENEMY_ARCHETYPES[o.kind].isBoss, o.isSupreme); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
         break;
       }
     }
   }
-  if (e.hp <= 0) { onKill(hitX, hitY, e.xpValue, e.rivetValue, ENEMY_ARCHETYPES[e.kind].isBoss); triggerEnemyDeath(e, player, enemyPool, cb, onKill); }
+  if (e.hp <= 0) { onKill(hitX, hitY, e.xpValue, e.rivetValue, ENEMY_ARCHETYPES[e.kind].isBoss, e.isSupreme); triggerEnemyDeath(e, player, enemyPool, cb, onKill); }
 }
 
 export function updateProjectiles(
   dt: number, player: PlayerState, hitboxR: number,
   enemyPool: ObjectPool<PooledEnemy>, projPool: ObjectPool<PooledProjectile>,
-  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean) => void, radarTargetId = 0
+  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean) => void, radarTargetId = 0
 ): void {
   const items = projPool.items;
   for (let i = 0; i < items.length; i++) {

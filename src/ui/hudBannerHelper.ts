@@ -8,6 +8,7 @@ import { getHeroDef } from '../data/heroes';
 import { isSameClan, MAX_SQUAD_SIZE } from '../core/encounterTypes';
 import { getAlliedPilots, getInteractableEncounter } from '../core/encounterActions';
 import { computeSquadRelationBuffs } from '../core/relationshipSystem';
+import { AMMO_DAMAGE_MULT, ITEMS } from '../data/items';
 
 export interface WorldBannerEls {
   zoneBtn: HTMLButtonElement;
@@ -218,4 +219,32 @@ export function updateEncounterHud(
     squadStrip.className = 'fw-squad-strip';
     squadStrip.innerHTML = '';
   }
+}
+
+export function updateFlightGearHud(
+  sim: GameSimulation,
+  weldBtn: HTMLButtonElement,
+  ammoBtn: HTMLButtonElement,
+  st: { lastGearKey: string }
+): void {
+  const inv = sim.inventory;
+  const isAtBase = sim.getDockContext().kind === 'base';
+  const wk = inv.items.welding_kit ?? 0;
+  const cd = isAtBase ? 0 : inv.weldCooldown;
+  const cdTxt = cd > 0.05 ? `${cd.toFixed(1)}s` : '';
+  const am = inv.equippedAmmo;
+  const amQty = inv.items[am] ?? 0;
+  const gKey = `${wk}:${cdTxt}:${am}:${amQty}:${getLocale()}`;
+  if (st.lastGearKey === gKey) return;
+  st.lastGearKey = gKey;
+
+  weldBtn.className = `fw-gear-btn${wk <= 0 ? ' empty' : (cd > 0.05 ? ' cd' : '')}`;
+  weldBtn.title = t('hud.weld_tip');
+  weldBtn.innerHTML = `<img src="${ITEMS.welding_kit.icon}" alt="" /><span>${cd > 0.05 ? cdTxt : `x${wk}`}</span>`;
+
+  const pct = Math.round((AMMO_DAMAGE_MULT[am] - 1) * 100);
+  ammoBtn.className = `fw-gear-btn ammo${amQty <= 0 ? ' empty' : ''}`;
+  ammoBtn.title = t('hud.ammo_tip');
+  ammoBtn.style.borderColor = amQty <= 0 ? '' : ITEMS[am].accent;
+  ammoBtn.innerHTML = `<img src="${ITEMS[am].icon}" alt="" /><span>${amQty}${pct > 0 && amQty > 0 ? ` +${pct}%` : ''}</span>`;
 }

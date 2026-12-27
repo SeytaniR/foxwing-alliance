@@ -2,6 +2,18 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.20.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **12 Itens, Drops, Munições Frontais, Forja, Durabilidade e Kits de Solda (`public/assets/items/*.png`, `tools/extract_items.py`, `src/data/items.ts`, `src/core/inventorySystem.ts`, `src/ui/forgeTab.ts`, `src/ui/itemsStyles.css`):**
+  - Extraídos 12 ícones PNG transparentes das 3 folhas enviadas: minérios (**Bronze, Prata, Ouro, Diamante**), materiais (**Núcleo de Cristal, Metal Reforçado, Fibra de Carbono, Kit de Solda**) e munições (**Bronze, Prata, Ouro, Diamante**).
+  - **Tabela de drops (taxas baixas):** inimigos comuns dropam **apenas Rebites**; Chefes dropam Bronze (`28%`), Prata (`10%`), Metal Reforçado (`12%`) e Kit de Solda (`15%`); Mega Chefes / Soberano da Ascensão adicionam Ouro (`14%`), Fibra de Carbono (`10%`), Núcleo de Cristal (`12%`) e Diamante Bruto (`5%`).
+  - **Munições Frontais (Opção A):** consumidas **exclusivamente** nas armas principais frontais (laterais e traseiras são infinitas); troca automática se zerar o tipo atual e **trava a arma frontal** se todas acabarem. Bônus de dano: Bronze `+0%`, Prata `+18%`, Ouro `+40%`, Diamante `+70%`.
+  - **Forja de Munições (`Base & Loja → Forja`):** `1 barra de minério → 100 munições` correspondentes (`+100` ou `Tudo`).
+  - **Durabilidade e Oficina:** escalada por raridade (**Comum `100`, Raro `150`, Épico `220`, Lendário `320`, Mítico `450`**). Módulos em `0%` ficam `AVARIADO -40%`. Subir de nível exige **1 Metal Reforçado** (Comum–Épico) ou **1 Fibra de Carbono** (Lendário–Mítico) + Rebites; promover raridade exige **3 / 10 / 25 / 100 Núcleos de Cristal** + Rebites; botão **Reparar Tudo** na Oficina usa Rebites.
+  - **Kit de Solda (`F` ou botão no HUD):** restaura **`+10% HP`** e **`+5% durabilidade`** de todos os módulos equipados — **recarga de `3s` em voo e `0s` na Base Central**.
+  - **Loja & Mochila:** Loja agora vende **Munição de Bronze (x100 · 12 Rebites)** e **Kit de Solda (x1 · 18 Rebites)**; Mochila exibe todos os 12 itens e barras de durabilidade.
+  - **QA (`src/gm/gmPanel.ts` — removido no build de produção):** adicionados `+ Pack Itens` e `Desgastar 50%`.
+
 ## [0.19.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **Animação de Queda e Explosão da Nave do Jogador (`src/core/sortieStats.ts`, `src/render/skillVisuals.ts`, `src/render/entityLayer.ts`, `src/main.ts`):**

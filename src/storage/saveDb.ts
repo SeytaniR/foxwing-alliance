@@ -2,6 +2,7 @@ import type { AircraftBuild } from '../data/modules';
 import type { HeroId } from '../data/heroes';
 import type { LocaleId } from '../i18n';
 import type { WeatherKind } from '../data/weather';
+import type { InventoryState } from '../data/items';
 
 export const MAX_SAVE_SLOTS = 5;
 export const SAVE_SCHEMA_VERSION = 1;
@@ -45,6 +46,7 @@ export interface SaveSlotData {
   dayProgress?: number;
   weather?: WeatherKind;
   relationships?: Record<string, number>;
+  inventory?: InventoryState;
   build: AircraftBuild;
   updatedAt: number;
 }

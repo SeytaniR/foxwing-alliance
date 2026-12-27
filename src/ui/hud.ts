@@ -9,7 +9,7 @@ import { DEFAULT_ULTIMATE_ID, getUltimateDef } from '../data/ultimates';
 import { pilotXpForNextLevel } from '../data/balance';
 import { getAvailableTalentPoints } from '../data/pilotTree';
 import { Minimap } from './minimap';
-import { updateEncounterHud, updateWorldAndBannerHud, type EncounterHudState, type WorldBannerState } from './hudBannerHelper';
+import { updateEncounterHud, updateFlightGearHud, updateWorldAndBannerHud, type EncounterHudState, type WorldBannerState } from './hudBannerHelper';
 
 declare const __APP_VERSION__: string;
 
@@ -41,6 +41,8 @@ export class HudView {
   private readonly pilotChip = document.createElement('button');
   private readonly hangarBtn = document.createElement('button');
   private readonly recallBtn = document.createElement('button');
+  private readonly weldBtn = document.createElement('button');
+  private readonly ammoBtn = document.createElement('button');
   private readonly squadStrip = document.createElement('div');
   private readonly encounterBtn = document.createElement('button');
   private readonly gearBtn = document.createElement('button');
@@ -52,6 +54,7 @@ export class HudView {
   private lastChipKey = '';
   private readonly wbState: WorldBannerState = { lastZoneKey: '', lastWeatherKey: '', lastWeather: '', lastDockKey: '', lastPoiKey: '', lastRing: -1, toastTimer: 0 };
   private readonly encState: EncounterHudState = { lastPromptKey: '', lastSquadKey: '', activeGroupId: 0 };
+  private readonly gearState = { lastGearKey: '' };
   private activeHeroId: HeroId | null = null;
   private activeUltimateId: string | null = null;
 
@@ -59,7 +62,7 @@ export class HudView {
     private readonly input: InputManager,
     layout: Record<string, ControlPosition>,
     keybinds: KeyBinds,
-    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onTriggerRecall(): void; onInteractEncounter(groupId: number): void }
+    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onTriggerRecall(): void; onInteractEncounter(groupId: number): void; onUseWeld(): void; onCycleAmmo(): void }
   ) {
     this.customLayout = { ...layout };
     this.keybinds = { ...keybinds };
@@ -102,8 +105,13 @@ export class HudView {
     this.recallBtn.style.display = 'none';
     this.recallBtn.addEventListener('click', () => this.cbs.onTriggerRecall());
     tlActions.append(this.hangarBtn, this.recallBtn);
+    const gearStrip = document.createElement('div'); gearStrip.className = 'fw-flight-gear';
+    this.weldBtn.type = 'button'; this.ammoBtn.type = 'button';
+    this.weldBtn.addEventListener('click', (e) => { e.stopPropagation(); this.cbs.onUseWeld(); });
+    this.ammoBtn.addEventListener('click', (e) => { e.stopPropagation(); this.cbs.onCycleAmmo(); });
+    gearStrip.append(this.weldBtn, this.ammoBtn);
     this.squadStrip.className = 'fw-squad-strip';
-    tl.append(this.pilotChip, tlActions, this.squadStrip);
+    tl.append(this.pilotChip, tlActions, gearStrip, this.squadStrip);
     this.encounterBtn.type = 'button';
     this.encounterBtn.className = 'fw-enc-prompt';
     this.encounterBtn.addEventListener('click', (e) => { e.stopPropagation(); if (this.encState.activeGroupId > 0) this.cbs.onInteractEncounter(this.encState.activeGroupId); });
@@ -240,6 +248,7 @@ export class HudView {
     this.borderWarn.classList.toggle('visible', p.borderWarn);
     updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, hangarBtn: this.hangarBtn, recallBtn: this.recallBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
     updateEncounterHud(sim, this.encounterBtn, this.squadStrip, this.encState);
+    updateFlightGearHud(sim, this.weldBtn, this.ammoBtn, this.gearState);
     const hero = getHeroDef(sim.heroId);
     const ultId = sim.build.slots.ultimate ?? DEFAULT_ULTIMATE_ID;
     if (this.activeHeroId !== hero.id || this.activeUltimateId !== ultId) {

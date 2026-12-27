@@ -5,6 +5,7 @@ import { HEROES } from '../data/heroes';
 import { SLOT_ORDER } from '../data/modules';
 import { cycleTimeOfDay, cycleWeather } from '../core/weatherSystem';
 import { shiftAllRelations } from '../core/relationshipSystem';
+import { damageAllEquippedDurability, grantGmTestPack } from '../core/inventorySystem';
 
 /**
  * Isolated GM QA Panel (Rule 17).
@@ -67,6 +68,8 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.pilot_lvl_20'), (s) => { s.player.pilotLevel += 20; onBuildChange(); });
   mk(t('gm.kill_player'), (s) => { s.player.godMode = false; s.player.shield = 0; s.player.hp = 0; });
   mk(t('gm.add_rivets'), (s) => { s.player.rivets += 100; onBuildChange(); });
+  mk(t('gm.give_items'), (s) => { grantGmTestPack(s.inventory); onBuildChange(); });
+  mk(t('gm.wear_modules'), (s) => { damageAllEquippedDurability(s.build, 0.5); s.recomputeStats(false); onBuildChange(); });
   mk(t('gm.goto_poi'), (s) => {
     const q = s.pois.pois.find((x) => !x.cleared);
     if (q) { s.player.x = q.x - 160; s.player.y = q.y; s.player.angle = 0; }

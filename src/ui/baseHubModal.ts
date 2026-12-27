@@ -1,22 +1,19 @@
 import { t } from '../i18n';
 import { RARITY_META } from '../data/balance';
-import { MODULES, SLOT_ORDER, type SlotId, getModuleState } from '../data/modules';
+import { MODULES, SLOT_ORDER, type SlotId, getModuleDurability, getModuleMaxDurability, getModuleState } from '../data/modules';
 import { getUltimateDef } from '../data/ultimates';
-import { SHOP_ITEMS, type ShopItemId, getNextRarity, getPromoteRarityCost, getUpgradeLevelCost } from '../data/workshop';
+import { ITEMS } from '../data/items';
+import { SHOP_ITEMS, type ShopItemId, getLevelMaterial, getNextRarity, getPromoteCrystalCost, getPromoteRarityCost, getUpgradeLevelCost } from '../data/workshop';
+import { getTotalRepairCost, repairAllModules } from '../core/inventorySystem';
+import { renderForgeTab } from './forgeTab';
 import type { GameSimulation } from '../core/simulation';
 
 declare const __APP_VERSION__: string;
 
-/**
- * Contextual Docking Hub Modal (Option A):
- * - At Alliance Safe Base (0,0): Full Workshop (Level & Rarity upgrades for ALL modules),
- *   Rivet Shop (Core Overcharge), and direct access to the Modular Hangar.
- * - At Cleared Allied Outposts: Aerial repair notice, Field Hangar access,
- *   read-only Loadout viewer, and instant Warp back to Safe Base.
- */
+/** Contextual Docking Hub Modal: Workshop (materials/durability/repair), Ammo Forge, Shop & Hangar. */
 export class BaseHubModal {
   readonly el = document.createElement('div');
-  private activeTab: 'workshop' | 'shop' = 'workshop';
+  private activeTab: 'workshop' | 'forge' | 'shop' = 'workshop';
   private wsSlot: SlotId = 'hull';
   private wsScrollTop = 0;
   private feedback: { text: string; isErr: boolean } | null = null;
@@ -44,6 +41,10 @@ export class BaseHubModal {
     p.rivets -= cost;
     if (id === 'overcharge') {
       p.hp = p.maxHp; p.shield = p.maxShield; p.poisonTimer = 0; p.special = 100;
+    } else if (id === 'ammo_bronze_pack') {
+      this.sim.inventory.items.ammo_bronze += 100;
+    } else if (id === 'welding_kit_pack') {
+      this.sim.inventory.items.welding_kit += 1;
     }
     this.onSave();
     this.setFeedback(t('dock.bought'));
@@ -76,32 +77,21 @@ export class BaseHubModal {
     if (!isBase) {
       const actions = document.createElement('div');
       actions.className = 'fw-outpost-actions';
-      const hangarBtn = document.createElement('button');
-      hangarBtn.type = 'button'; hangarBtn.className = 'fw-btn primary';
-      hangarBtn.textContent = t('dock.open_field_hangar');
-      hangarBtn.addEventListener('click', () => this.onOpenHangar());
-      const bagBtn = document.createElement('button');
-      bagBtn.type = 'button'; bagBtn.className = 'fw-btn';
-      bagBtn.textContent = t('dock.open_bag');
-      bagBtn.addEventListener('click', () => this.onOpenBag());
-      const warpBtn = document.createElement('button');
-      warpBtn.type = 'button'; warpBtn.className = 'fw-btn';
-      warpBtn.textContent = t('dock.warp_base');
-      warpBtn.addEventListener('click', () => {
-        this.sim.teleportTo(0, 0, t('zone.safe'));
-        this.onSave();
-        this.onClose();
-      });
-      actions.append(hangarBtn, bagBtn, warpBtn);
-      card.appendChild(actions);
-      this.el.appendChild(card);
-      return;
+      const mk = (lbl: string, cls: string, fn: () => void) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = lbl;
+        b.addEventListener('click', fn); actions.appendChild(b);
+      };
+      mk(t('dock.open_field_hangar'), 'fw-btn primary', () => this.onOpenHangar());
+      mk(t('dock.open_bag'), 'fw-btn', () => this.onOpenBag());
+      mk(t('dock.warp_base'), 'fw-btn', () => { this.sim.teleportTo(0, 0, t('zone.safe')); this.onSave(); this.onClose(); });
+      card.appendChild(actions); this.el.appendChild(card); return;
     }
 
     const tabs = document.createElement('div');
-    tabs.className = 'fw-hub-tabs';
+    tabs.className = 'fw-hub-tabs four';
     for (const [id, lbl] of [
       ['workshop', t('dock.tab_workshop')],
+      ['forge', t('dock.tab_forge')],
       ['shop', t('dock.tab_shop')],
       ['hangar', t('dock.tab_hangar')]
     ] as const) {
@@ -111,9 +101,7 @@ export class BaseHubModal {
       tb.textContent = lbl;
       tb.addEventListener('click', () => {
         if (id === 'hangar') { this.onOpenHangar(); return; }
-        this.activeTab = id;
-        this.feedback = null;
-        this.render();
+        this.activeTab = id; this.feedback = null; this.render();
       });
       tabs.appendChild(tb);
     }
@@ -127,26 +115,40 @@ export class BaseHubModal {
     }
 
     if (this.activeTab === 'workshop') this.renderWorkshop(card);
+    else if (this.activeTab === 'forge') renderForgeTab(this.sim, card, (msg, isErr) => { this.onSave(); this.setFeedback(msg, !!isErr); });
     else this.renderShop(card);
-
     this.el.appendChild(card);
   }
 
   private renderWorkshop(card: HTMLElement): void {
+    const rep = getTotalRepairCost(this.sim.build);
+    const invItems = this.sim.inventory.items;
+    const matBar = document.createElement('div');
+    matBar.className = 'fw-ws-matbar';
+    matBar.innerHTML = `<span class="fw-mat-chip"><img src="${ITEMS.reinforced_metal.icon}" alt="" />${invItems.reinforced_metal}</span>
+      <span class="fw-mat-chip"><img src="${ITEMS.carbon_fiber.icon}" alt="" />${invItems.carbon_fiber}</span>
+      <span class="fw-mat-chip"><img src="${ITEMS.crystal_core.icon}" alt="" />${invItems.crystal_core}</span>`;
+    const repBtn = document.createElement('button');
+    repBtn.type = 'button'; repBtn.className = 'fw-btn small';
+    repBtn.disabled = rep.missing <= 0 || this.sim.player.rivets < rep.cost;
+    repBtn.textContent = rep.missing > 0 ? t('dock.repair_all', { cost: rep.cost }) : t('dock.all_repaired');
+    repBtn.addEventListener('click', () => {
+      if (rep.missing <= 0) return;
+      if (this.sim.player.rivets < rep.cost) { this.setFeedback(t('dock.no_rivets'), true); return; }
+      this.sim.player.rivets -= rep.cost; repairAllModules(this.sim.build);
+      this.sim.recomputeStats(false); this.onSave(); this.setFeedback(t('dock.repaired_all'));
+    });
+    matBar.appendChild(repBtn);
+    card.appendChild(matBar);
+
     const slotTabs = document.createElement('div');
     slotTabs.className = 'fw-slot-tabs';
     for (const slot of SLOT_ORDER) {
       const eq = getModuleState(this.sim.build, slot, this.sim.build.slots[slot]);
       const tb = document.createElement('button');
-      tb.type = 'button';
-      tb.className = `fw-slot-tab ${this.wsSlot === slot ? 'active' : ''}`;
+      tb.type = 'button'; tb.className = `fw-slot-tab ${this.wsSlot === slot ? 'active' : ''}`;
       tb.innerHTML = `<i class="fw-rarity-dot" style="background:${RARITY_META[eq.rarity].border}"></i><span>${t(`slot_short.${slot}`)}</span>`;
-      tb.addEventListener('click', () => {
-        this.wsSlot = slot;
-        this.wsScrollTop = 0;
-        this.feedback = null;
-        this.render();
-      });
+      tb.addEventListener('click', () => { this.wsSlot = slot; this.wsScrollTop = 0; this.feedback = null; this.render(); });
       slotTabs.appendChild(tb);
     }
     card.appendChild(slotTabs);
@@ -160,66 +162,67 @@ export class BaseHubModal {
     for (const modDef of items) {
       const st = getModuleState(this.sim.build, this.wsSlot, modDef.id);
       const rMeta = RARITY_META[st.rarity];
+      const maxD = getModuleMaxDurability(st.rarity);
+      const curD = Math.round(getModuleDurability(this.sim.build, this.wsSlot, modDef.id));
+      const dPct = Math.round((curD / Math.max(1, maxD)) * 100);
       const lvlCost = getUpgradeLevelCost(st.level, st.rarity);
+      const matId = getLevelMaterial(st.rarity);
+      const hasMat = invItems[matId] >= 1;
       const nextRar = getNextRarity(st.rarity);
       const rarCost = getPromoteRarityCost(st.rarity);
+      const cryCost = getPromoteCrystalCost(st.rarity);
       const key = `${this.wsSlot}:${modDef.id}`;
-      const isEq = modDef.id === equippedId;
-
       const row = document.createElement('div');
       row.className = 'fw-workshop-row';
       row.style.borderColor = rMeta.border;
       const iconHtml = isUlt ? `<img class="fw-ws-ult-icon" src="${getUltimateDef(modDef.id).icon}" alt="" />` : '';
-      const eqHtml = isEq ? `<span class="fw-ws-eq-pill">${t('dock.equipped_badge')}</span>` : '';
+      const eqHtml = modDef.id === equippedId ? `<span class="fw-ws-eq-pill">${t('dock.equipped_badge')}</span>` : '';
+      const brkHtml = curD <= 0 ? `<span class="fw-ws-brk-pill">${t('dock.broken_tag')}</span>` : '';
+      const dCol = curD <= 0 ? '#ff5248' : (dPct < 35 ? '#ffaa38' : '#52e688');
       row.innerHTML = `${iconHtml}<div class="fw-ws-info">
-        <div class="fw-ws-head"><span class="fw-ws-name">${t(modDef.nameKey)}</span>${eqHtml}</div>
-        <span class="fw-ws-meta">${t(rMeta.labelKey)} · ${t('hangar.lvl', { n: st.level })} · ${t(modDef.tagKey)}</span>
+        <div class="fw-ws-head"><span class="fw-ws-name">${t(modDef.nameKey)}</span>${eqHtml}${brkHtml}</div>
+        <span class="fw-ws-meta">${t(rMeta.labelKey)} · ${t('hangar.lvl', { n: st.level })} · ${t('dock.durability', { cur: curD, max: maxD })}</span>
+        <div class="fw-dur-track"><i style="width:${dPct}%;background:${dCol}"></i></div>
       </div>`;
 
       const btns = document.createElement('div');
       btns.className = 'fw-ws-btns';
       const upBtn = document.createElement('button');
-      upBtn.type = 'button'; upBtn.className = 'fw-btn small primary';
-      upBtn.disabled = this.sim.player.rivets < lvlCost;
-      upBtn.textContent = t('dock.up_lvl', { cost: lvlCost });
+      upBtn.type = 'button'; upBtn.className = 'fw-btn small primary fw-ws-cost-btn';
+      upBtn.disabled = this.sim.player.rivets < lvlCost || !hasMat;
+      upBtn.innerHTML = `<img src="${ITEMS[matId].icon}" alt="" />1 · +Nv (${lvlCost})`;
       upBtn.addEventListener('click', () => {
         this.wsScrollTop = list.scrollTop;
+        if (!hasMat) { this.setFeedback(t('dock.no_material', { mat: t(ITEMS[matId].nameKey) }), true); return; }
         if (this.sim.player.rivets < lvlCost) { this.setFeedback(t('dock.no_rivets'), true); return; }
-        this.sim.player.rivets -= lvlCost;
+        invItems[matId] -= 1; this.sim.player.rivets -= lvlCost;
         this.sim.build.states[key] = { ...st, level: st.level + 1 };
-        this.sim.recomputeStats(true);
-        this.onSave();
-        this.setFeedback(t('dock.upgraded'));
+        this.sim.recomputeStats(true); this.onSave(); this.setFeedback(t('dock.upgraded'));
       });
       btns.appendChild(upBtn);
 
-      if (nextRar && rarCost !== null) {
+      if (nextRar && rarCost !== null && cryCost !== null) {
+        const hasCry = invItems.crystal_core >= cryCost;
         const pBtn = document.createElement('button');
-        pBtn.type = 'button'; pBtn.className = 'fw-btn small';
+        pBtn.type = 'button'; pBtn.className = 'fw-btn small fw-ws-cost-btn';
         pBtn.style.borderColor = RARITY_META[nextRar].border;
-        pBtn.disabled = this.sim.player.rivets < rarCost;
-        pBtn.textContent = t('dock.up_rarity', { rarity: t(RARITY_META[nextRar].labelKey), cost: rarCost });
+        pBtn.disabled = this.sim.player.rivets < rarCost || !hasCry;
+        pBtn.innerHTML = `<img src="${ITEMS.crystal_core.icon}" alt="" />${cryCost} → ${t(RARITY_META[nextRar].labelKey)} (${rarCost})`;
         pBtn.addEventListener('click', () => {
           this.wsScrollTop = list.scrollTop;
+          if (!hasCry) { this.setFeedback(t('dock.no_material', { mat: t(ITEMS.crystal_core.nameKey) }), true); return; }
           if (this.sim.player.rivets < rarCost) { this.setFeedback(t('dock.no_rivets'), true); return; }
-          this.sim.player.rivets -= rarCost;
-          this.sim.build.states[key] = { ...st, rarity: nextRar };
-          this.sim.recomputeStats(true);
-          this.onSave();
-          this.setFeedback(t('dock.upgraded'));
+          invItems.crystal_core -= cryCost; this.sim.player.rivets -= rarCost;
+          this.sim.build.states[key] = { ...st, rarity: nextRar, durability: getModuleMaxDurability(nextRar) };
+          this.sim.recomputeStats(true); this.onSave(); this.setFeedback(t('dock.upgraded'));
         });
         btns.appendChild(pBtn);
       } else {
-        const maxEl = document.createElement('span');
-        maxEl.className = 'fw-ws-max';
-        maxEl.textContent = t('dock.max_rarity');
-        btns.appendChild(maxEl);
+        const maxEl = document.createElement('span'); maxEl.className = 'fw-ws-max'; maxEl.textContent = t('dock.max_rarity'); btns.appendChild(maxEl);
       }
-      row.appendChild(btns);
-      list.appendChild(row);
+      row.appendChild(btns); list.appendChild(row);
     }
-    card.appendChild(list);
-    list.scrollTop = this.wsScrollTop;
+    card.appendChild(list); list.scrollTop = this.wsScrollTop;
   }
 
   private renderShop(card: HTMLElement): void {
@@ -228,16 +231,16 @@ export class BaseHubModal {
     for (const item of SHOP_ITEMS) {
       const box = document.createElement('div');
       box.className = 'fw-shop-card';
-      box.innerHTML = `<div class="fw-shop-icon">${item.icon}</div>
-        <div class="fw-shop-name">${t(item.nameKey)}</div>
-        <div class="fw-shop-desc">${t(item.descKey)}</div>`;
+      const iconHtml = item.iconImg
+        ? `<img class="fw-shop-icon-img" src="${item.iconImg}" alt="${t(item.nameKey)}" />`
+        : `<div class="fw-shop-icon">${item.icon}</div>`;
+      box.innerHTML = `${iconHtml}<div class="fw-shop-name">${t(item.nameKey)}</div><div class="fw-shop-desc">${t(item.descKey)}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'fw-btn small primary';
       btn.disabled = this.sim.player.rivets < item.cost;
       btn.textContent = t('dock.buy', { cost: item.cost });
       btn.addEventListener('click', () => this.buyShopItem(item.id, item.cost));
-      box.appendChild(btn);
-      grid.appendChild(box);
+      box.appendChild(btn); grid.appendChild(box);
     }
     card.appendChild(grid);
   }

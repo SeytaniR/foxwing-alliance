@@ -1,18 +1,15 @@
 import { t } from '../i18n';
 import { RARITY_META } from '../data/balance';
 import { getHeroDef } from '../data/heroes';
-import { MODULES, SLOT_ORDER, computeAircraftStats, getModuleState } from '../data/modules';
+import { ITEM_ORDER, ITEMS } from '../data/items';
+import { MODULES, SLOT_ORDER, computeAircraftStats, getModuleDurability, getModuleMaxDurability, getModuleState } from '../data/modules';
 import { getUltimateDef } from '../data/ultimates';
 import { toRomanTier } from '../data/worldZones';
 import type { GameSimulation } from '../core/simulation';
 
 declare const __APP_VERSION__: string;
 
-/**
- * Strictly read-only In-Flight Loadout & Status viewer (Option A).
- * While flying outside allied bases/outposts, players can inspect stats,
- * equipped modules, and Rivets, or trigger a 3s Recall back to Safe Base.
- */
+/** Read-only In-Flight Loadout, Materials/Ammo Inventory & Durability viewer. */
 export class InventoryModal {
   readonly el = document.createElement('div');
 
@@ -70,6 +67,23 @@ export class InventoryModal {
       <span class="fw-hub-rivet-pill"><img src="assets/ui/rivet_icon.png?v=${__APP_VERSION__}" alt="" /><span>${p.rivets} ${t('hud.rivets')}</span></span>`;
     summary.append(bars, badges);
 
+    // 12-item Materials & Ammo Grid
+    const matHead = document.createElement('div');
+    matHead.className = 'fw-modal-skills-title';
+    matHead.textContent = t('dock.inv_items');
+    const matGrid = document.createElement('div');
+    matGrid.className = 'fw-items-grid';
+    for (const id of ITEM_ORDER) {
+      const def = ITEMS[id];
+      const qty = this.sim.inventory.items[id] ?? 0;
+      const cell = document.createElement('div');
+      cell.className = `fw-item-cell${qty <= 0 ? ' empty' : ''}${this.sim.inventory.equippedAmmo === id ? ' eq' : ''}`;
+      cell.title = `${t(def.nameKey)} — ${t(def.descKey)}`;
+      cell.innerHTML = `<img src="${def.icon}" alt="${t(def.nameKey)}" />
+        <div class="fw-item-meta"><span>${t(def.nameKey)}</span><strong>${qty}</strong></div>`;
+      matGrid.appendChild(cell);
+    }
+
     const heading = document.createElement('div');
     heading.className = 'fw-modal-skills-title';
     heading.textContent = t('dock.inv_equipped');
@@ -81,6 +95,10 @@ export class InventoryModal {
       const modDef = MODULES[slot].find((m) => m.id === modId) ?? MODULES[slot][0];
       const ms = getModuleState(this.sim.build, slot, modId);
       const rMeta = RARITY_META[ms.rarity];
+      const maxD = getModuleMaxDurability(ms.rarity);
+      const curD = Math.round(getModuleDurability(this.sim.build, slot, modId));
+      const dPct = Math.round((curD / Math.max(1, maxD)) * 100);
+      const dCol = curD <= 0 ? '#ff5248' : (dPct < 35 ? '#ffaa38' : '#52e688');
       const item = document.createElement('div');
       item.className = 'fw-inv-card';
       item.style.borderColor = rMeta.border;
@@ -88,7 +106,8 @@ export class InventoryModal {
       item.innerHTML = `${iconHtml}<div class="fw-ws-info">
         <span class="fw-ws-slot">${t(`slot_short.${slot}`)}</span>
         <span class="fw-ws-name">${t(modDef.nameKey)}</span>
-        <span class="fw-ws-meta">${t(rMeta.labelKey)} · ${t('hangar.lvl', { n: ms.level })}</span>
+        <span class="fw-ws-meta">${t(rMeta.labelKey)} · ${t('hangar.lvl', { n: ms.level })} · ${t('dock.durability', { cur: curD, max: maxD })}</span>
+        <div class="fw-dur-track"><i style="width:${dPct}%;background:${dCol}"></i></div>
       </div>`;
       grid.appendChild(item);
     }
@@ -101,7 +120,7 @@ export class InventoryModal {
     recallBtn.addEventListener('click', () => this.onRecall());
     foot.appendChild(recallBtn);
 
-    card.append(head, banner, summary, heading, grid, foot);
+    card.append(head, banner, summary, matHead, matGrid, heading, grid, foot);
     this.el.appendChild(card);
   }
 }

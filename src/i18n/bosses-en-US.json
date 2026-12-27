@@ -11,5 +11,16 @@
   "boss.blocks_hud": "{cur} / {max} Blocks",
   "gm.spawn_leviathan": "+ Leviathan",
   "gm.spawn_wasp": "+ Wasp Queen",
-  "gm.spawn_colossus": "+ Colossus"
+  "gm.spawn_colossus": "+ Colossus",
+  "enemy.hive_carrier": "Flying Hive",
+  "enemy.bee_queen": "Swarm Queen",
+  "enemy.bee_worker": "Worker Bee",
+  "boss.hive_armored": "HIVE ARMORED · QUEEN UNLEASHED!",
+  "boss.hive_shield_broken": "ARMOR BROKEN · DESTROY THE HIVE!",
+  "boss.hive_shield_hud": "Armored · Defeat the Queen",
+  "boss.bee_queen_p2": "ROYAL FURY!",
+  "boss.armored_block": "ARMORED!",
+  "boss.acid_sting": "ACID!",
+  "gm.spawn_hive": "+ Hive",
+  "gm.spawn_bee_queen": "+ Queen Bee"
 }

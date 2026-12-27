@@ -53,6 +53,8 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.spawn_leviathan'), (s) => s.spawnKind('leviathan'));
   mk(t('gm.spawn_wasp'), (s) => s.spawnKind('wasp_queen'));
   mk(t('gm.spawn_colossus'), (s) => s.spawnKind('colossus'));
+  mk(t('gm.spawn_hive'), (s) => s.spawnKind('hive_carrier'));
+  mk(t('gm.spawn_bee_queen'), (s) => s.spawnKind('bee_queen'));
   mk(t('gm.clear'), (s) => s.clearEnemies());
   mk(t('gm.pilot_lvl_1'), (s) => { s.player.pilotLevel += 1; onBuildChange(); });
   mk(t('gm.pilot_lvl_20'), (s) => { s.player.pilotLevel += 20; onBuildChange(); });

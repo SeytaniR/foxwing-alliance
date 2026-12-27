@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.15.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **Colmeia Voadora (`hive_carrier.png` `320×320`), Abelhas Operárias (`bee_worker*.png` `128×128`) e nova Rainha do Enxame (`bee_queen*.png` `256×256`):**
+  - **Colmeia Voadora (`bossHiveSystem.ts`, `hiveBossLayer.ts`):** fortaleza hexagonal pintada à mão mantida no ar por **6 chamas de foguete animadas**, favo âmbar pulsante e geração contínua de abelhas operárias. Ao atingir **50% de HP (Opção B)**, fecha uma **blindagem hexagonal invulnerável** (`shielded = true`), libera a **nova Rainha do Enxame** + tropa de **5 operárias** e só reabre para o golpe final quando a Rainha for derrotada! Destruir a colmeia derruba imediatamente todas as operárias restantes.
+  - **Abelhas Operárias:** asas pintadas separadas do corpo em zumbido rápido (`148 rad/s`); aproximam-se em zigue-zague, telegrafam o bote (`0.45s`) e se projetam para picar. Se errarem, dão a volta e tentam novamente; **se acertarem**, injetam **ácido corrosivo (DoT)**, perdem o ferrão e as asas e **caem girando e encolhendo abaixo das nuvens como abelhas reais**.
+  - **Rainha do Enxame (boss exclusivo):** abelha-rainha imperial pintada à mão (coroa dourada, tórax carmesim/ouro e tanques de néctar âmbar), com asas em zumbido ultra-rápido (`122–162 rad/s`) + *motion blur* dourado, **rajadas duplas de ferrões ácidos**, **poças de mel corrosivo** que aplicam lentidão (`-28%` de velocidade por `1.45s`) e **comando de enxame + nova de feromônios**.
+- **Áudio, HUD, Minimapa, POIs e QA (`audioEngine.ts`, `hudBannerHelper.ts`, `minimap.ts`, `poiSystem.ts`, `gmPanel.ts`, `bosses-*.json`):** novos efeitos sonoros (`hive_shield_up`, `hive_shield_break`, `bee_sting`), prioridade de banner para a Rainha enquanto a Colmeia está blindada, marcadores no minimapa, rotação nos Anéis 2–5 e ondas finais de POIs (`wasp_nest`/`hive_lair` Anel 3+), e botões `+ Colmeia` e `+ Rainha Abelha` no Painel GM (removidos no build de produção).
+
 ## [0.14.2-alpha] - 2026-12-27
 ### Melhorado
 - **Imperatriz da Colmeia (`newBossLayer.ts`, `bossAnimFx.ts`):** batimento de asas acelerado para zumbido ultra-rápido de inseto (`118 / 138 / 158 rad/s` — calibrado logo abaixo do limite de aliasing em 60 FPS para evitar o efeito "roda de carroça" em câmera lenta), com maior amplitude (`scaleY` `0.50–1.0`, `±0.44 rad`), leve cintilação de opacidade e leques translúcidos de *motion blur* atrás das asas.

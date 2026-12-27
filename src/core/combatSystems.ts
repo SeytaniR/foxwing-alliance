@@ -2,6 +2,7 @@ import { angleDiff, clamp } from './math';
 import { ObjectPool } from './pool';
 import { AircraftBuild, ComputedStats, HULL_SOCKETS } from '../data/modules';
 import { isGroundEnemy } from '../data/enemies';
+import { t } from '../i18n';
 import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import { getEnemyClosestPoint, SimCallbacks, spawnSparks, triggerEnemyDeath } from './enemyHelpers';
 import { isBlockedByWaspShield } from './bossWaspSystem';
@@ -143,9 +144,15 @@ function applyEnemyHit(
   player: PlayerState, enemyPool: ObjectPool<PooledEnemy>, cb: SimCallbacks,
   onKill: (x: number, y: number, xp: number, rivets?: number) => void, radarTargetId = 0
 ): void {
+  if (e.shielded) {
+    cb.emitEvent({ type: 'boss_shield' }); spawnSparks(cb, hitX, hitY, 3, '#ffe478', 60, 150);
+    if (e.flash <= 0.1) cb.spawnFloat(hitX, hitY - 18, t('boss.armored_block'), '#ffe066');
+    e.flash = 0.4; return;
+  }
   const amp = radarTargetId > 0 && e.id === radarTargetId ? 1.45 : 1;
   const dmg = Math.round((isHead ? p.damage * 1.25 : p.damage) * amp);
   e.hp = Math.max(0, e.hp - dmg);
+  if (e.kind === 'hive_carrier' && !e.phase2 && e.hp < Math.ceil(e.maxHp * 0.5)) e.hp = Math.ceil(e.maxHp * 0.5);
   e.flash = 0.85;
   cb.emitEvent({ type: 'armor_hit' });
   spawnSparks(cb, hitX, hitY, isHead ? 5 : 3, e.kind === 'centipede' ? '#a6ff62' : '#ffd27a', 55, 165);
@@ -156,10 +163,12 @@ function applyEnemyHit(
   if (p.kind === 'lightning') {
     cb.spawnParticle('arc', hitX, hitY, 0, 0, 2, '#78f4ff', 0.2, 0, e.x, e.y);
     for (const o of enemyPool.items) {
-      if (!o.active || o.defeated || o === e || isGroundEnemy(o.kind) || o.hp <= 0) continue;
+      if (!o.active || o.defeated || o.shielded || o === e || isGroundEnemy(o.kind) || o.hp <= 0) continue;
       const opt = getEnemyClosestPoint(o, hitX, hitY);
       if (Math.hypot(opt.x - hitX, opt.y - hitY) < 220) {
-        o.hp = Math.max(0, o.hp - Math.round(dmg * 0.6)); o.flash = 0.8;
+        o.hp = Math.max(0, o.hp - Math.round(dmg * 0.6));
+        if (o.kind === 'hive_carrier' && !o.phase2 && o.hp < Math.ceil(o.maxHp * 0.5)) o.hp = Math.ceil(o.maxHp * 0.5);
+        o.flash = 0.8;
         cb.spawnParticle('arc', hitX, hitY, 0, 0, 2, '#78f4ff', 0.2, 0, opt.x, opt.y);
         if (o.hp <= 0) { onKill(opt.x, opt.y, o.xpValue, o.rivetValue); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
         break;

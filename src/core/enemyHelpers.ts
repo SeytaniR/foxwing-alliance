@@ -46,7 +46,7 @@ export function createEmptyEnemy(): PooledEnemy {
     phase: 0, swoopBaseAngle: 0, zigDir: 1, coilTurnDir: 1,
     sx: 0, sy: 0, cx: 0, cy: 0, segments,
     level: 1, dmgMult: 1, xpValue: 25, rivetValue: 1, poiId: '', isSupreme: false, phase2: false,
-    beamTimer: 0, beamAngle: 0
+    beamTimer: 0, beamAngle: 0, parentId: 0, shielded: false
   };
 }
 
@@ -55,7 +55,7 @@ export function resetEnemy(e: PooledEnemy): void {
   e.hookCaught = false; e.turretLockTimer = 0; e.turretLockBeeped = false; e.state = 0; e.hoverPhase = 0;
   e.smokeTimer = 0; e.dripTimer = 0; e.recoil = 0; e.bombCooldown = 0; e.vx = 0; e.vy = 0;
   e.level = 1; e.dmgMult = 1; e.xpValue = 25; e.rivetValue = 1; e.poiId = ''; e.isSupreme = false; e.phase2 = false;
-  e.beamTimer = 0; e.beamAngle = 0;
+  e.beamTimer = 0; e.beamAngle = 0; e.parentId = 0; e.shielded = false;
   for (let i = 0; i < e.segments.length; i++) e.segments[i].flash = 0;
 }
 
@@ -78,6 +78,7 @@ export function spawnEnemyFromPool(
   e.xpValue = Math.max(1, Math.round(arch.xp * (scale?.xpMult ?? 1)));
   e.rivetValue = Math.max(1, Math.round((arch.isBoss ? (kind === 'crab' || kind === 'centipede' ? 6 : 10) : 1) * (scale?.rivetBase ?? 1)));
   e.poiId = scale?.poiId ?? ''; e.isSupreme = !!scale?.isSupreme; e.phase2 = false; e.beamTimer = 0; e.beamAngle = 0;
+  e.parentId = 0; e.shielded = false;
   if (e.isSupreme) {
     e.radius = Math.round(arch.radius * 1.28); e.maxHp = Math.round(e.maxHp * 2.2); e.hp = e.maxHp;
     e.xpValue = Math.round(e.xpValue * 2.5); e.rivetValue = Math.round(e.rivetValue * 3.5);
@@ -89,6 +90,9 @@ export function spawnEnemyFromPool(
   else if (kind === 'crab') { e.abilityTimer = 3.4; e.nextAbility = 0; e.turretCooldown = 2.0; e.timer = 1.6; e.hookX = x; e.hookY = y; }
   else if (kind === 'leviathan') { e.abilityTimer = 2.0; e.timer = 1.5; e.nextAbility = 0; e.state = 0; }
   else if (kind === 'wasp_queen') { e.abilityTimer = 2.2; e.timer = 0.9; e.phase = 0; e.turretAngle = 0; e.state = 0; e.nextAbility = 0; }
+  else if (kind === 'hive_carrier') { e.state = 0; e.timer = 0.8; e.abilityTimer = 3.0; e.shielded = false; }
+  else if (kind === 'bee_queen') { e.state = 0; e.timer = 0.5; e.abilityTimer = 1.6; e.nextAbility = 0; e.phase = 0; }
+  else if (kind === 'bee_worker') { e.state = 0; e.timer = 0; e.phase = Math.random() * 6.28; }
   else if (kind === 'centipede') {
     e.timer = 2.8; e.swoopBaseAngle = angle; e.coilTurnDir = Math.random() < 0.5 ? 1 : -1; e.zigDir = 1; e.speed = 215 * spdM;
     const backX = -Math.cos(angle); const backY = -Math.sin(angle);
@@ -195,7 +199,12 @@ export function triggerEnemyDeath(
 ): void {
   if (e.kind === 'crab') beginCrabDeath(e, cb);
   else if (e.kind === 'centipede') beginCentipedeDeath(e, cb);
-  else if (e.kind === 'leviathan' || e.kind === 'wasp_queen') beginGenericBossDeath(e, cb);
+  else if (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'hive_carrier' || e.kind === 'bee_queen') beginGenericBossDeath(e, cb);
+  else if (e.kind === 'bee_worker') {
+    cb.spawnExplosion(e.x, e.y, 0.58);
+    spawnSparks(cb, e.x, e.y, 6, '#a6ff58', 50, 145);
+    enemyPool.release(e);
+  }
   else detonateKamikaze(e, player, enemyPool, cb, onKill, false);
 }
 
@@ -232,12 +241,14 @@ export function detonateKamikaze(
   const chain: PooledEnemy[] = [];
   for (let i = 0; i < enemyPool.items.length; i++) {
     const o = enemyPool.items[i];
-    if (!o.active || o.defeated || o === drone || isGroundEnemy(o.kind)) continue;
+    if (!o.active || o.defeated || o.shielded || o === drone || isGroundEnemy(o.kind)) continue;
     const pt = getEnemyClosestPoint(o, ex, ey); const bDist = Math.hypot(pt.x - ex, pt.y - ey);
     if (o.kind !== 'kamikaze') {
       const f = falloff(Math.max(0, bDist - o.radius * 0.8));
       if (f > 0) {
-        const dmg = Math.round(135 * f); o.hp = Math.max(0, o.hp - dmg); o.flash = 0.85;
+        const dmg = Math.round(135 * f); o.hp = Math.max(0, o.hp - dmg);
+        if (o.kind === 'hive_carrier' && !o.phase2 && o.hp < Math.ceil(o.maxHp * 0.5)) o.hp = Math.ceil(o.maxHp * 0.5);
+        o.flash = 0.85;
         if (o.kind === 'centipede') for (const seg of o.segments) if (Math.hypot(seg.x - ex, seg.y - ey) <= KAMIKAZE_BLAST_RADIUS + seg.radius) seg.flash = 0.9;
         cb.spawnFloat(pt.x, pt.y - 24, `-${dmg}`, '#ffd966');
         if (o.hp <= 0) { onKill(pt.x, pt.y, o.xpValue, o.rivetValue); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }

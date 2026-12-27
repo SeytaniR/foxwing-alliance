@@ -1,4 +1,4 @@
-export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede' | 'leviathan' | 'wasp_queen' | 'colossus';
+export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede' | 'leviathan' | 'wasp_queen' | 'colossus' | 'hive_carrier' | 'bee_worker' | 'bee_queen';
 
 export function isGroundEnemy(kind: EnemyKind): boolean {
   return kind === 'aa_turret' || kind === 'colossus';
@@ -100,5 +100,38 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
     drawSize: 224,
     speed: 38,
     xp: 270
+  },
+  hive_carrier: {
+    kind: 'hive_carrier',
+    nameKey: 'enemy.hive_carrier',
+    isGround: false,
+    isBoss: true,
+    maxHp: 2400,
+    radius: 74,
+    drawSize: 248,
+    speed: 52,
+    xp: 340
+  },
+  bee_worker: {
+    kind: 'bee_worker',
+    nameKey: 'enemy.bee_worker',
+    isGround: false,
+    isBoss: false,
+    maxHp: 46,
+    radius: 15,
+    drawSize: 58,
+    speed: 275,
+    xp: 18
+  },
+  bee_queen: {
+    kind: 'bee_queen',
+    nameKey: 'enemy.bee_queen',
+    isGround: false,
+    isBoss: true,
+    maxHp: 1650,
+    radius: 52,
+    drawSize: 184,
+    speed: 185,
+    xp: 260
   }
 };

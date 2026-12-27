@@ -10,6 +10,7 @@ import { updateCentipedeBoss } from './bossCentipedeSystem';
 import { updateLeviathanBoss } from './bossLeviathanSystem';
 import { updateWaspQueenBoss } from './bossWaspSystem';
 import { updateColossusBoss } from './bossColossusSystem';
+import { updateBeeQueenBoss, updateBeeWorker, updateHiveCarrierBoss } from './bossHiveSystem';
 
 export { createEmptyEnemy, findLandSpawn, getEnemyClosestPoint, resetEnemy, spawnEnemyFromPool } from './enemyHelpers';
 export type { SimCallbacks } from './enemyHelpers';
@@ -36,7 +37,7 @@ export function updateEnemies(
   dt: number, player: PlayerState, enemyPool: ObjectPool<PooledEnemy>,
   projPool: ObjectPool<PooledProjectile>, bossHazards: BossHazardState, cb: SimCallbacks,
   onKill: (x: number, y: number, xp: number, rivets?: number) => void, hitboxR: number,
-  spawnMinion: (kind: EnemyKind, x: number, y: number, poiId: string) => void
+  spawnMinion: (kind: EnemyKind, x: number, y: number, poiId: string) => PooledEnemy | null
 ): void {
   const alive = player.hp > 0;
   const items = enemyPool.items;
@@ -51,6 +52,9 @@ export function updateEnemies(
     if (e.kind === 'leviathan') { updateLeviathanBoss(dt, e, player, enemyPool, projPool, bossHazards, cb, hitboxR, spawnMinion); continue; }
     if (e.kind === 'wasp_queen') { updateWaspQueenBoss(dt, e, player, enemyPool, projPool, bossHazards, cb, hitboxR); continue; }
     if (e.kind === 'colossus') { updateColossusBoss(dt, e, player, enemyPool, projPool, cb); continue; }
+    if (e.kind === 'hive_carrier') { updateHiveCarrierBoss(dt, e, player, enemyPool, projPool, cb, hitboxR, spawnMinion); continue; }
+    if (e.kind === 'bee_queen') { updateBeeQueenBoss(dt, e, player, enemyPool, projPool, bossHazards, cb, hitboxR, spawnMinion); continue; }
+    if (e.kind === 'bee_worker') { updateBeeWorker(dt, e, player, enemyPool, cb, hitboxR); continue; }
 
     const dx = player.x - e.x;
     const dy = player.y - e.y;

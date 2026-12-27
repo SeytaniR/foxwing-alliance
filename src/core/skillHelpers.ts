@@ -4,6 +4,7 @@ import type { ComputedStats } from '../data/modules';
 import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import type { SkillRuntimeState } from './skillTypes';
 import { isGroundEnemy } from '../data/enemies';
+import { t } from '../i18n';
 import { getEnemyClosestPoint, SimCallbacks, spawnSparks, triggerEnemyDeath } from './enemyHelpers';
 import { applyColossusBombHit } from './bossColossusSystem';
 
@@ -53,6 +54,11 @@ export function dealSkillDamage(
   e: PooledEnemy, rawDmg: number, hitX: number, hitY: number, ctx: SkillContext, color = '#ffe89c'
 ): void {
   if (!e.active || e.defeated) return;
+  if (e.shielded) {
+    ctx.cb.emitEvent({ type: 'boss_shield' }); spawnSparks(ctx.cb, hitX, hitY, 3, '#ffe478', 60, 150);
+    if (e.flash <= 0.1) ctx.cb.spawnFloat(hitX, hitY - 18, t('boss.armored_block'), '#ffe066');
+    e.flash = 0.4; return;
+  }
   if (e.kind === 'colossus') {
     applyColossusBombHit(e, ctx.cb, ctx.onKill);
     return;
@@ -73,6 +79,7 @@ export function dealSkillDamage(
   const amp = ctx.skills.radarTargetId === e.id && ctx.skills.radarTimer > 0 ? 1.45 : 1;
   const dmg = Math.max(1, Math.round(rawDmg * amp));
   e.hp = Math.max(0, e.hp - dmg);
+  if (e.kind === 'hive_carrier' && !e.phase2 && e.hp < Math.ceil(e.maxHp * 0.5)) e.hp = Math.ceil(e.maxHp * 0.5);
   e.flash = 1;
   spawnSparks(ctx.cb, hitX, hitY, 4, color, 50, 150);
   ctx.cb.spawnFloat(hitX, hitY - 14, amp > 1 ? `-${dmg}!` : `-${dmg}`, color);

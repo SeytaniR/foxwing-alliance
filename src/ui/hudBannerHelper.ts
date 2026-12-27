@@ -126,10 +126,13 @@ export function updateWorldAndBannerHud(
     return;
   }
 
-  const nearbyBoss = sim.enemyPool.items.find((e) =>
+  const nearbyQueen = sim.enemyPool.items.find((e) =>
+    e.active && !e.defeated && e.kind === 'bee_queen' && Math.hypot(e.x - p.x, e.y - p.y) <= 1200
+  );
+  const nearbyBoss = nearbyQueen ?? sim.enemyPool.items.find((e) =>
     e.active && !e.defeated &&
-    (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'colossus') &&
-    Math.hypot(e.x - p.x, e.y - p.y) <= 1100
+    (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'colossus' || e.kind === 'hive_carrier') &&
+    Math.hypot(e.x - p.x, e.y - p.y) <= 1200
   );
   if (nearbyBoss) {
     const isCol = nearbyBoss.kind === 'colossus';
@@ -137,12 +140,13 @@ export function updateWorldAndBannerHud(
     const max = isCol ? Math.max(1, nearbyBoss.maxPips) : Math.max(1, Math.ceil(nearbyBoss.maxHp));
     const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
     const p2 = nearbyBoss.phase2 ? 1 : 0;
-    const bKey = `nb:${nearbyBoss.id}:${cur}:${p2}:${getLocale()}`;
+    const sh = nearbyBoss.shielded ? 1 : 0;
+    const bKey = `nb:${nearbyBoss.id}:${cur}:${p2}:${sh}:${getLocale()}`;
     if (st.lastPoiKey !== bKey) {
       st.lastPoiKey = bKey;
       els.poiBanner.className = 'fw-poi-banner supreme visible';
-      const title = `${t('enemy.' + nearbyBoss.kind)}${nearbyBoss.phase2 ? ' · ' + t('world.boss_phase2') : ''}`;
-      const sub = isCol ? t('boss.blocks_hud', { cur, max }) : `${cur} / ${max} HP (${pct}%)`;
+      const title = `${t('enemy.' + nearbyBoss.kind)}${nearbyBoss.shielded ? ' · ' + t('boss.armored_block') : (nearbyBoss.phase2 ? ' · ' + t('world.boss_phase2') : '')}`;
+      const sub = isCol ? t('boss.blocks_hud', { cur, max }) : (nearbyBoss.shielded ? t('boss.hive_shield_hud') : `${cur} / ${max} HP (${pct}%)`);
       els.poiBanner.innerHTML = `<div class="fw-poi-title">${title}</div><div class="fw-boss-bar"><div class="fw-boss-fill" style="width:${pct}%"></div></div><div class="fw-poi-sub">${sub}</div>`;
     }
     return;

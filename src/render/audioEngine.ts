@@ -151,6 +151,16 @@ export class AudioEngine {
         case 'boss_shield':
           this.tone('sine', 1480, 980, 0.08, 0.09); this.tone('triangle', 1920, 1320, 0.06, 0.05);
           break;
+        case 'hive_shield_up':
+          this.tone('square', 280, 560, 0.26, 0.14); this.tone('triangle', 620, 420, 0.32, 0.16);
+          setTimeout(() => this.tone('sine', 840, 620, 0.22, 0.14), 110);
+          break;
+        case 'hive_shield_break':
+          this.noise('bandpass', 1800, 260, 0.55, 0.26); this.tone('sawtooth', 780, 92, 0.48, 0.22);
+          break;
+        case 'bee_sting':
+          this.tone('sawtooth', 1420, 320, 0.16, 0.14); this.noise('bandpass', 2400, 900, 0.14, 0.12);
+          break;
       }
     }
   }

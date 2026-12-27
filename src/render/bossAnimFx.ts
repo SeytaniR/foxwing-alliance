@@ -46,8 +46,14 @@ export function drawBossHazards(pg: Graphics, sim: GameSimulation): void {
     if (!c.active) continue;
     const fade = c.life > c.maxLife - 1.2 ? clamp((c.maxLife - c.life) / 1.2, 0, 1) : 1;
     const pulse = 0.94 + 0.06 * Math.sin(t * 5 + c.x * 0.04);
-    pg.circle(c.x, c.y, c.radius * pulse).fill({ color: 0x48e048, alpha: 0.22 * fade }).stroke({ width: 1.6, color: 0xa4ff68, alpha: 0.42 * fade });
-    pg.circle(c.x + Math.sin(t * 3 + c.y) * 14, c.y + Math.cos(t * 2.5 + c.x) * 12, c.radius * 0.32).fill({ color: 0x8dff58, alpha: 0.28 * fade });
+    if (c.kind === 'honey') {
+      pg.circle(c.x, c.y, c.radius * pulse).fill({ color: 0xf0a818, alpha: 0.28 * fade }).stroke({ width: 2.2, color: 0xb2ff48, alpha: 0.56 * fade });
+      pg.circle(c.x + Math.sin(t * 2.4 + c.y) * 14, c.y + Math.cos(t * 2.1 + c.x) * 12, c.radius * 0.34).fill({ color: 0xffd248, alpha: 0.38 * fade });
+      pg.circle(c.x - 10, c.y - 8, 6).fill({ color: 0xfff2a8, alpha: 0.45 * fade });
+    } else {
+      pg.circle(c.x, c.y, c.radius * pulse).fill({ color: 0x48e048, alpha: 0.22 * fade }).stroke({ width: 1.6, color: 0xa4ff68, alpha: 0.42 * fade });
+      pg.circle(c.x + Math.sin(t * 3 + c.y) * 14, c.y + Math.cos(t * 2.5 + c.x) * 12, c.radius * 0.32).fill({ color: 0x8dff58, alpha: 0.28 * fade });
+    }
   }
 }
 

@@ -11,5 +11,16 @@
   "boss.blocks_hud": "{cur} / {max} Blocos",
   "gm.spawn_leviathan": "+ Leviatã",
   "gm.spawn_wasp": "+ Vespa-Rainha",
-  "gm.spawn_colossus": "+ Colosso"
+  "gm.spawn_colossus": "+ Colosso",
+  "enemy.hive_carrier": "Colmeia Voadora",
+  "enemy.bee_queen": "Rainha do Enxame",
+  "enemy.bee_worker": "Abelha Operária",
+  "boss.hive_armored": "COLMEIA BLINDADA · RAINHA LIBERADA!",
+  "boss.hive_shield_broken": "BLINDAGEM QUEBRADA · DESTRUA A COLMEIA!",
+  "boss.hive_shield_hud": "Blindada · Derrote a Rainha",
+  "boss.bee_queen_p2": "FÚRIA REAL!",
+  "boss.armored_block": "BLINDADA!",
+  "boss.acid_sting": "ÁCIDO!",
+  "gm.spawn_hive": "+ Colmeia",
+  "gm.spawn_bee_queen": "+ Rainha Abelha"
 }

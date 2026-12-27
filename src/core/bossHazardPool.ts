@@ -13,6 +13,7 @@ export interface MortarZone {
 
 export interface ToxicCloud {
   active: boolean;
+  kind: 'toxic' | 'honey';
   x: number;
   y: number;
   radius: number;
@@ -32,8 +33,8 @@ export function createBossHazardState(): BossHazardState {
     mortars: Array.from({ length: 12 }, () => ({
       active: false, x: 0, y: 0, radius: 66, timer: 0, warnDur: 1.4, dmg: 26
     })),
-    toxicClouds: Array.from({ length: 14 }, () => ({
-      active: false, x: 0, y: 0, radius: 52, life: 0, maxLife: 5.5, dmg: 5, tickCd: 0
+    toxicClouds: Array.from({ length: 16 }, () => ({
+      active: false, kind: 'toxic', x: 0, y: 0, radius: 52, life: 0, maxLife: 5.5, dmg: 5, tickCd: 0
     }))
   };
 }
@@ -49,10 +50,13 @@ export function spawnMortarZone(bh: BossHazardState, x: number, y: number, radiu
   m.active = true; m.x = x; m.y = y; m.radius = radius; m.timer = 0; m.warnDur = warnDur; m.dmg = dmg;
 }
 
-export function spawnToxicCloud(bh: BossHazardState, x: number, y: number, radius: number, maxLife: number, dmg: number): void {
+export function spawnToxicCloud(
+  bh: BossHazardState, x: number, y: number, radius: number, maxLife: number, dmg: number,
+  kind: 'toxic' | 'honey' = 'toxic'
+): void {
   const c = bh.toxicClouds.find((z) => !z.active);
   if (!c) return;
-  c.active = true; c.x = x; c.y = y; c.radius = radius; c.life = 0; c.maxLife = maxLife; c.dmg = dmg; c.tickCd = 0.15;
+  c.active = true; c.kind = kind; c.x = x; c.y = y; c.radius = radius; c.life = 0; c.maxLife = maxLife; c.dmg = dmg; c.tickCd = 0.15;
 }
 
 export function updateBossHazards(
@@ -78,7 +82,12 @@ export function updateBossHazards(
     c.tickCd = Math.max(0, c.tickCd - dt);
     if (player.hp > 0 && c.tickCd <= 0 && Math.hypot(player.x - c.x, player.y - c.y) <= c.radius + hitboxR * 0.6) {
       c.tickCd = 0.75;
-      cb.damagePlayer(c.dmg, Math.max(3, Math.round(c.dmg * 0.7)));
+      if (c.kind === 'honey') {
+        player.honeySlowTimer = 1.45;
+        cb.damagePlayer(c.dmg, 3);
+      } else {
+        cb.damagePlayer(c.dmg, Math.max(3, Math.round(c.dmg * 0.7)));
+      }
     }
   }
 }

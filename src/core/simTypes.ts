@@ -85,6 +85,8 @@ export interface PooledEnemy extends Poolable {
   phase2: boolean;
   beamTimer: number;
   beamAngle: number;
+  parentId: number;
+  shielded: boolean;
 }
 
 export type ProjectileKind =
@@ -174,7 +176,10 @@ export type SimEvent =
   | { type: 'boss_roar' }
   | { type: 'boss_beam' }
   | { type: 'boss_mortar' }
-  | { type: 'boss_shield' };
+  | { type: 'boss_shield' }
+  | { type: 'hive_shield_up' }
+  | { type: 'hive_shield_break' }
+  | { type: 'bee_sting' };
 
 export interface PlayerState {
   id: number;
@@ -202,6 +207,7 @@ export interface PlayerState {
   poisonTimer: number;
   poisonTick: number;
   poisonDps: number;
+  honeySlowTimer: number;
   hooked: boolean;
   kbVx: number;
   kbVy: number;

@@ -56,7 +56,7 @@ export class GameSimulation {
       hp: this.stats.maxHp, maxHp: this.stats.maxHp, shield: this.stats.maxShield, maxShield: this.stats.maxShield,
       shieldDelay: 0, boostFuel: 1, boosting: false, boostHeat: 0, dashTimer: 0, dashCooldown: 0,
       special: 25, specialActive: 0, skill1Cd: 0, skill2Cd: 0, invuln: 0.8, flash: 0,
-      poisonTimer: 0, poisonTick: 0, poisonDps: 4, hooked: false, kbVx: 0, kbVy: 0,
+      poisonTimer: 0, poisonTick: 0, poisonDps: 4, honeySlowTimer: 0, hooked: false, kbVx: 0, kbVy: 0,
       fireCd: 0, sideCd: 0.3, flamerCd: 0, rearCd: 0, mineCd: 0.9, trailCd: 0,
       turretAngle: Math.PI * 0.75, turretLocalAngle: Math.PI,
       godMode: false, borderWarn: false, pilotLevel, pilotXp, rivets, kills, playTimeSec
@@ -106,7 +106,7 @@ export class GameSimulation {
 
   private skillCtx(): SkillContext { return { heroId: this.heroId, player: this.player, stats: this.stats, skills: this.skills, enemyPool: this.enemyPool, projPool: this.projPool, cb: this.cb, onKill: this.onKill }; }
   respawn(): void {
-    const p = this.player; p.hp = p.maxHp; p.shield = p.maxShield; p.invuln = 1.4; p.poisonTimer = 0; p.boostFuel = 1;
+    const p = this.player; p.hp = p.maxHp; p.shield = p.maxShield; p.invuln = 1.4; p.poisonTimer = 0; p.honeySlowTimer = 0; p.boostFuel = 1;
     p.hooked = false; p.kbVx = 0; p.kbVy = 0; p.skill1Cd = 0; p.skill2Cd = 0;
     this.ascension.active = false; this.ascension.bossId = 0; this.ascension.phase2Summoned = false;
     this.recall.active = false; this.recall.timer = 0; resetSkillRuntimeState(this.skills); clearWeatherHazards(this.weather); clearBossHazards(this.bossHazards); this.projPool.releaseAll();
@@ -114,7 +114,7 @@ export class GameSimulation {
   getDockContext(): DockContext { return getDockContext(this.player, this.pois); }
   toggleRecall(): boolean { return toggleRecall(this.recall, this.player, this.cb); }
   teleportTo(x: number, y: number, label: string): void {
-    this.clearEnemies(); const p = this.player; p.x = x; p.y = y; p.invuln = 1.6; p.kbVx = 0; p.kbVy = 0; p.hooked = false;
+    this.clearEnemies(); const p = this.player; p.x = x; p.y = y; p.invuln = 1.6; p.kbVx = 0; p.kbVy = 0; p.hooked = false; p.honeySlowTimer = 0;
     this.ascension.active = false; this.ascension.bossId = 0; this.recall.active = false; this.recall.timer = 0; clearWeatherHazards(this.weather); clearBossHazards(this.bossHazards);
     this.cb.spawnParticle('ring', x, y, 0, 0, 14, '#58ffd2', 0.45, 160);
     this.cb.spawnFloat(x, y - 38, t('world.warped', { name: label }), '#7affdf'); this.events.push({ type: 'dash' });
@@ -140,11 +140,11 @@ export class GameSimulation {
     this.spawnEnemyAt('aa_turret', Math.cos(a) * 1080, Math.sin(a) * 1080, '');
     this.spawnEnemyAt('kamikaze', Math.cos(a + 0.35) * 1140, Math.sin(a + 0.35) * 1140, '');
   }
-  spawnEnemyAt(kind: PooledEnemy['kind'], x: number, y: number, poiId = ''): void {
+  spawnEnemyAt(kind: PooledEnemy['kind'], x: number, y: number, poiId = ''): PooledEnemy | null {
     const sc = computeEnemyScaling(x, y, this.worldTier, poiId);
     const sea = isGroundEnemy(kind) ? this.world.sample(x, y).elevation <= 0.505 : false;
     const ang = Math.atan2(this.player.y - y, this.player.x - x); const ad = kind === 'kamikaze' ? 190 : 0;
-    spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, kind, x, y, ang, sea, x + Math.cos(ang) * ad, y + Math.sin(ang) * ad, sc);
+    return spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, kind, x, y, ang, sea, x + Math.cos(ang) * ad, y + Math.sin(ang) * ad, sc);
   }
   spawnGroundUnit(kind: 'aa_turret' | 'colossus', dist = 340): void {
     const spot = findLandSpawn(this.world, this.player.x, this.player.y, this.player.angle + (Math.random() - 0.5) * 1.4, this.enemyPool, this.ruins, dist);
@@ -154,7 +154,7 @@ export class GameSimulation {
   spawnKind(kind: PooledEnemy['kind']): void {
     if (isGroundEnemy(kind)) { this.spawnGroundUnit(kind as 'aa_turret' | 'colossus', kind === 'colossus' ? 380 : 300); return; }
     const a = this.player.angle + (Math.random() - 0.5) * 1.6;
-    const d = kind === 'kamikaze' ? 480 : (kind === 'leviathan' ? 460 : 440);
+    const d = kind === 'kamikaze' || kind === 'bee_worker' ? 480 : (kind === 'leviathan' || kind === 'hive_carrier' ? 460 : 440);
     const sx = this.player.x + Math.cos(a) * d; const sy = this.player.y + Math.sin(a) * d; const ad = 270 + Math.random() * 80;
     spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, kind, sx, sy, a + Math.PI, false, this.player.x + Math.cos(a) * ad, this.player.y + Math.sin(a) * ad, computeEnemyScaling(sx, sy, this.worldTier));
   }
@@ -225,6 +225,7 @@ export class GameSimulation {
         p.poisonTimer = Math.max(0, p.poisonTimer - dt); p.poisonTick -= dt;
         if (p.poisonTick <= 0 && !p.godMode) { p.poisonTick = 1; p.hp = Math.max(0, p.hp - p.poisonDps); }
       }
+      if (p.honeySlowTimer > 0) p.honeySlowTimer = Math.max(0, p.honeySlowTimer - dt);
       if (cmd.dash && p.dashCooldown <= 0 && !p.hooked) {
         p.dashTimer = COMBAT_BALANCE.dashDuration; p.dashCooldown = COMBAT_BALANCE.dashCooldown * this.stats.dashCdMult;
         p.invuln = Math.max(p.invuln, COMBAT_BALANCE.dashInvuln);
@@ -244,7 +245,7 @@ export class GameSimulation {
       p.boostHeat = lerp(p.boostHeat, wantBoost ? 1 : 0, Math.min(1, dt * 9));
       if (!p.hooked) {
         const baseSpd = p.boosting ? this.stats.boostSpeed : Math.max(this.stats.minSpeed, this.stats.cruiseSpeed * (cmd.hasDir ? clamp(0.72 + cmd.magnitude * 0.3, 0.7, 1.05) : 1));
-        p.speed = lerp(p.speed, (p.dashTimer > 0 ? this.stats.cruiseSpeed * COMBAT_BALANCE.dashSpeedMult : baseSpd) * mods.speedMult, Math.min(1, dt * 8));
+        p.speed = lerp(p.speed, (p.dashTimer > 0 ? this.stats.cruiseSpeed * COMBAT_BALANCE.dashSpeedMult : baseSpd) * mods.speedMult * (p.honeySlowTimer > 0 ? 0.72 : 1), Math.min(1, dt * 8));
         p.x += Math.cos(p.angle) * p.speed * dt; p.y += Math.sin(p.angle) * p.speed * dt;
       }
       p.x += p.kbVx * dt; p.y += p.kbVy * dt;
@@ -270,7 +271,7 @@ export class GameSimulation {
     if (!z.isSafe && !this.pois.activePoiId && !this.ascension.active && this.spawnTimer <= 0 && this.enemyPool.activeCount < rDef.maxActiveEnemies && p.hp > 0) {
       this.spawnTimer = rDef.spawnInterval; const roll = Math.random();
       if (roll < 0.34) this.spawnAaTurret(420); else if (roll < 1 - rDef.bossChance) this.spawnKind('kamikaze');
-      else { const pool: PooledEnemy['kind'][] = z.ring <= 1 ? ['crab', 'centipede'] : ['crab', 'centipede', 'leviathan', 'wasp_queen', 'colossus']; this.spawnKind(pool[Math.floor(Math.random() * pool.length)]); }
+      else { const pool: PooledEnemy['kind'][] = z.ring <= 1 ? ['crab', 'centipede'] : ['crab', 'centipede', 'leviathan', 'wasp_queen', 'colossus', 'hive_carrier']; this.spawnKind(pool[Math.floor(Math.random() * pool.length)]); }
     }
     const sCtx = this.skillCtx(); const mods = getSkillModifiers(this.skills);
     updateSkillSystems(dt, sCtx); updateUltimateSystems(dt, sCtx);

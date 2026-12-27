@@ -228,4 +228,9 @@ export interface PlayerState {
   rivets: number;
   kills: number;
   playTimeSec: number;
+  deathTimer: number;
+  deathStarted: boolean;
+  deathExploded: boolean;
+  deathSpin: number;
+  deathSmokeCd: number;
 }

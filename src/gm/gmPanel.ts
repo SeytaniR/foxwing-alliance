@@ -4,6 +4,7 @@ import type { GameSimulation } from '../core/simulation';
 import { HEROES } from '../data/heroes';
 import { SLOT_ORDER } from '../data/modules';
 import { cycleTimeOfDay, cycleWeather } from '../core/weatherSystem';
+import { shiftAllRelations } from '../core/relationshipSystem';
 
 /**
  * Isolated GM QA Panel (Rule 17).
@@ -59,6 +60,8 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.enc_clan'), (s) => s.spawnEncounter('same', 1));
   mk(t('gm.enc_rival'), (s) => s.spawnEncounter('enemy', 1));
   mk(t('gm.enc_rival_squad'), (s) => s.spawnEncounter('enemy', 2));
+  mk(t('gm.rel_up'), (s) => { shiftAllRelations(s.relationships, s.heroId, 25, false); onBuildChange(); });
+  mk(t('gm.rel_down'), (s) => { shiftAllRelations(s.relationships, s.heroId, -30, true); onBuildChange(); });
   mk(t('gm.clear'), (s) => s.clearEnemies());
   mk(t('gm.pilot_lvl_1'), (s) => { s.grantPilotXp(pilotXpForNextLevel(s.player.pilotLevel)); onBuildChange(); });
   mk(t('gm.pilot_lvl_20'), (s) => { s.player.pilotLevel += 20; onBuildChange(); });

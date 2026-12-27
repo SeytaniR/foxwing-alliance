@@ -44,6 +44,7 @@ export interface SaveSlotData {
   clearedPoiIds?: string[];
   dayProgress?: number;
   weather?: WeatherKind;
+  relationships?: Record<string, number>;
   build: AircraftBuild;
   updatedAt: number;
 }

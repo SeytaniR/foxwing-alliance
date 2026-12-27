@@ -11,6 +11,13 @@ import {
   MAX_SQUAD_SIZE,
   type NpcPilot
 } from './encounterTypes';
+import {
+  adjustClanRipple,
+  adjustRelation,
+  getAllianceAcceptChance,
+  getRelationScore,
+  REL_DELTA
+} from './relationshipSystem';
 
 export function getAlliedPilots(enc: EncounterState): NpcPilot[] {
   return enc.pilots.filter((n) => n.stance === 'ally');
@@ -52,7 +59,8 @@ export function spawnPilotEncounter(
   player: PlayerState,
   worldTier: number,
   opts: { forceClan?: 'same' | 'enemy'; count?: number; dist?: number } = {},
-  cb?: SimCallbacks
+  cb?: SimCallbacks,
+  rels?: Record<string, number>
 ): NpcPilot[] {
   const playerSp = getHeroDef(playerHeroId).species;
   const wantSame = opts.forceClan === 'same'
@@ -94,6 +102,7 @@ export function spawnPilotEncounter(
   const maxHp = Math.max(115, Math.round(Math.max(player.maxHp, 150) * (0.9 + zone.ring * 0.18)));
   const xpValue = Math.round(65 + zone.enemyLevel * 8 + (worldTier - 1) * 30);
   const rivetValue = 3 + zone.ring * 2 + (worldTier - 1) * 2;
+  const ambush = picked.some((h) => getRelationScore(rels, playerHeroId, h.id) <= -45);
   const spawned: NpcPilot[] = [];
 
   for (let i = 0; i < picked.length; i++) {
@@ -105,7 +114,7 @@ export function spawnPilotEncounter(
       groupId,
       heroId: h.id,
       species: h.species,
-      stance: 'neutral',
+      stance: ambush ? 'hostile' : 'neutral',
       dismissed: false,
       leftBase: Math.hypot(player.x, player.y) >= 420,
       build: buildNpcAircraftForHero(h.id),
@@ -132,14 +141,20 @@ export function spawnPilotEncounter(
   if (cb && spawned.length > 0) {
     const leaderName = t(getHeroDef(spawned[0].heroId).nameKey);
     const same = isSameClan(playerSp, targetSpecies);
-    cb.spawnFloat(player.x, player.y - 46, t(same ? 'enc.spotted_same' : 'enc.spotted_rival', { name: leaderName }), same ? '#68ffd2' : '#ffbe55');
-    cb.emitEvent({ type: 'skill_fx', fx: 'tactical' });
+    if (ambush) {
+      cb.spawnFloat(player.x, player.y - 46, t('enc.ambush_hostile', { name: leaderName }), '#ff5248');
+      cb.emitEvent({ type: 'turret_lock' });
+    } else {
+      cb.spawnFloat(player.x, player.y - 46, t(same ? 'enc.spotted_same' : 'enc.spotted_rival', { name: leaderName }), same ? '#68ffd2' : '#ffbe55');
+      cb.emitEvent({ type: 'skill_fx', fx: 'tactical' });
+    }
   }
   return spawned;
 }
 
 export function resolveOfferTeam(
-  enc: EncounterState, groupId: number, playerHeroId: HeroId, player: PlayerState, cb?: SimCallbacks
+  enc: EncounterState, groupId: number, playerHeroId: HeroId, player: PlayerState,
+  cb?: SimCallbacks, rels?: Record<string, number>
 ): { outcome: 'joined' | 'refused' | 'full'; joinedCount: number } {
   const group = enc.pilots.filter((n) => n.groupId === groupId && n.stance === 'neutral');
   if (group.length === 0) return { outcome: 'refused', joinedCount: 0 };
@@ -149,10 +164,14 @@ export function resolveOfferTeam(
   if (slotsLeft <= 0) return { outcome: 'full', joinedCount: 0 };
 
   const sameClan = isSameClan(getHeroDef(playerHeroId).species, group[0].species);
-  const accepted = sameClan || Math.random() < 0.42;
+  const minScore = Math.min(...group.map((n) => getRelationScore(rels, playerHeroId, n.heroId)));
+  const accepted = Math.random() < getAllianceAcceptChance(sameClan, minScore);
 
   if (!accepted) {
-    for (const n of group) { n.stance = 'hostile'; n.dismissed = false; }
+    for (const n of group) {
+      n.stance = 'hostile'; n.dismissed = false;
+      if (rels) adjustRelation(rels, playerHeroId, n.heroId, REL_DELTA.rivalRefused);
+    }
     cb?.spawnFloat(group[0].x, group[0].y - 34, t('enc.rival_hostile'), '#ff584a');
     cb?.emitEvent({ type: 'turret_lock' });
     return { outcome: 'refused', joinedCount: 0 };
@@ -170,6 +189,7 @@ export function resolveOfferTeam(
       n.dismissed = false;
       n.formationSlot = slot;
       n.leftBase = Math.hypot(player.x, player.y) >= 420;
+      if (rels) adjustRelation(rels, playerHeroId, n.heroId, sameClan ? REL_DELTA.joinSameClan : REL_DELTA.joinRival);
       cb?.spawnParticle('ring', n.x, n.y, 0, 0, 18, '#58ffd2', 0.45, 72);
       cb?.spawnFloat(n.x, n.y - 30, t('enc.ally_joined', { name: t(getHeroDef(n.heroId).nameKey) }), '#7affdf');
       joined++;
@@ -181,26 +201,44 @@ export function resolveOfferTeam(
   return { outcome: 'joined', joinedCount: joined };
 }
 
-export function resolveThreaten(enc: EncounterState, groupId: number, _player: PlayerState, cb?: SimCallbacks): void {
+export function resolveThreaten(
+  enc: EncounterState, groupId: number, _player: PlayerState,
+  cb?: SimCallbacks, playerHeroId?: HeroId, rels?: Record<string, number>
+): void {
   const group = enc.pilots.filter((n) => n.groupId === groupId && n.stance === 'neutral');
-  for (const n of group) { n.stance = 'hostile'; n.dismissed = false; }
+  for (const n of group) {
+    n.stance = 'hostile'; n.dismissed = false;
+    if (rels && playerHeroId) adjustRelation(rels, playerHeroId, n.heroId, REL_DELTA.threaten);
+  }
   if (group.length > 0) {
+    if (rels && playerHeroId) {
+      adjustClanRipple(rels, playerHeroId, group[0].species, group.map((g) => g.heroId), REL_DELTA.threatenClanEcho);
+    }
     cb?.spawnFloat(group[0].x, group[0].y - 34, t('enc.rival_hostile'), '#ff584a');
     cb?.emitEvent({ type: 'turret_lock' });
   }
 }
 
-export function resolveDismiss(enc: EncounterState, groupId: number): void {
+export function resolveDismiss(
+  enc: EncounterState, groupId: number, playerHeroId?: HeroId, rels?: Record<string, number>
+): void {
   for (const n of enc.pilots) {
-    if (n.groupId === groupId && n.stance === 'neutral') n.dismissed = true;
+    if (n.groupId === groupId && n.stance === 'neutral') {
+      n.dismissed = true;
+      if (rels && playerHeroId) adjustRelation(rels, playerHeroId, n.heroId, REL_DELTA.dismissPeaceful);
+    }
   }
 }
 
-export function onPlayerReturnToBase(enc: EncounterState, cb?: SimCallbacks, forceAll = false): void {
+export function onPlayerReturnToBase(
+  enc: EncounterState, cb?: SimCallbacks, forceAll = false,
+  playerHeroId?: HeroId, rels?: Record<string, number>
+): void {
   let removed = 0;
   for (let i = enc.pilots.length - 1; i >= 0; i--) {
     const n = enc.pilots[i];
     if (n.stance === 'ally' && (forceAll || n.leftBase)) {
+      if (rels && playerHeroId) adjustRelation(rels, playerHeroId, n.heroId, REL_DELTA.baseReturnBonus);
       cb?.spawnParticle('ring', n.x, n.y, 0, 0, 14, '#7af2ff', 0.42, 64);
       enc.pilots.splice(i, 1);
       removed++;
@@ -214,4 +252,5 @@ export function onPlayerReturnToBase(enc: EncounterState, cb?: SimCallbacks, for
 export function resetEncounters(enc: EncounterState): void {
   enc.pilots.length = 0;
   enc.spawnTimer = 18;
+  enc.allyKillProgress = 0;
 }

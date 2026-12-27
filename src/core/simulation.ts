@@ -19,8 +19,8 @@ import { createAscensionState, updateAscensionAndBeacons } from './ascensionSyst
 import { clearWeatherHazards, createWeatherState, updateWeatherSystem, WeatherState } from './weatherSystem';
 import { createRecallState, DockContext, getDockContext, interruptRecall, toggleRecall, updateRecall } from './dockingSystem';
 import { clearBossHazards, createBossHazardState, updateBossHazards } from './bossHazardPool';
-import { createSortieStats, recordSortieStep, resetSortieAtBase, triggerPilotLevelUpFx } from './sortieStats';
-import { createEncounterState, findNearestHostilePilot, onPlayerReturnToBase, resetEncounters, spawnPilotEncounter, updateEncounters } from './encounterSystem';
+import { createSortieStats, recordSortieStep, resetSortieAtBase, stepPlayerDeath, triggerPilotLevelUpFx } from './sortieStats';
+import { computeSquadRelationBuffs, createEncounterState, findNearestHostilePilot, getAlliedPilots, onPlayerReturnToBase, recordAllyCombatKill, resetEncounters, spawnPilotEncounter, updateEncounters } from './encounterSystem';
 import { isGroundEnemy } from '../data/enemies';
 import type { WeatherKind } from '../data/weather';
 import { t } from '../i18n';
@@ -29,16 +29,16 @@ export class GameSimulation {
   readonly enemyPool: ObjectPool<PooledEnemy>; readonly projPool: ObjectPool<PooledProjectile>; readonly particlePool: ObjectPool<PooledParticle>;
   readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState; readonly recall = createRecallState(); readonly bossHazards = createBossHazardState();
   readonly sortie = createSortieStats(); readonly encounters = createEncounterState(); readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
-  heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; stats: ComputedStats; player: PlayerState;
+  heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; relationships: Record<string, number>; stats: ComputedStats; player: PlayerState;
   worldTier: number; pois: PoiSystemState; time = 0; lensFlashAlpha = 0;
   private nextEnemyId = 1; private spawnTimer = 0.9; private readonly cb: SimCallbacks;
   constructor(
     world: FiniteWorldMap, heroId: HeroId, build: AircraftBuild, posX = 0, posY = 0,
     pilotLevel = 1, pilotXp = 0, kills = 0, playTimeSec = 0, rivets = 0,
     talents: Record<string, number> = {}, worldTier = 1, clearedPoiIds: string[] = [],
-    dayProgress = 0.35, weatherKind: WeatherKind = 'clear'
+    dayProgress = 0.35, weatherKind: WeatherKind = 'clear', relationships: Record<string, number> = {}
   ) {
-    this.world = world; this.heroId = heroId; this.build = build; this.talents = { ...talents };
+    this.world = world; this.heroId = heroId; this.build = build; this.talents = { ...talents }; this.relationships = { ...relationships };
     this.worldTier = Math.max(1, Math.floor(worldTier));
     this.pois = createPoiState(world.seed, this.worldTier, clearedPoiIds);
     this.weather = createWeatherState(dayProgress, weatherKind);
@@ -61,7 +61,8 @@ export class GameSimulation {
       poisonTimer: 0, poisonTick: 0, poisonDps: 4, honeySlowTimer: 0, levelUpTimer: 0, hooked: false, kbVx: 0, kbVy: 0,
       fireCd: 0, sideCd: 0.3, flamerCd: 0, rearCd: 0, mineCd: 0.9, trailCd: 0,
       turretAngle: Math.PI * 0.75, turretLocalAngle: Math.PI,
-      godMode: false, borderWarn: false, pilotLevel, pilotXp, rivets, kills, playTimeSec
+      godMode: false, borderWarn: false, pilotLevel, pilotXp, rivets, kills, playTimeSec,
+      deathTimer: 0, deathStarted: false, deathExploded: false, deathSpin: 0, deathSmokeCd: 0
     };
 
     this.cb = {
@@ -114,12 +115,12 @@ export class GameSimulation {
     this.recall.active = false; this.recall.timer = 0; resetSkillRuntimeState(this.skills);
     resetSortieAtBase(this.player, this.sortie, this.stats.cruiseSpeed, this.cb);
   }
-  spawnEncounter(clan: 'same' | 'enemy', count = 1): void { spawnPilotEncounter(this.encounters, this.heroId, this.player, this.worldTier, { forceClan: clan, count, dist: 270 }, this.cb); }
+  spawnEncounter(clan: 'same' | 'enemy', count = 1): void { spawnPilotEncounter(this.encounters, this.heroId, this.player, this.worldTier, { forceClan: clan, count, dist: 270 }, this.cb, this.relationships); }
   getDockContext(): DockContext { return getDockContext(this.player, this.pois); }
   toggleRecall(): boolean { return toggleRecall(this.recall, this.player, this.cb); }
   teleportTo(x: number, y: number, label: string): void {
     this.clearEnemies(); const p = this.player; p.x = x; p.y = y; p.invuln = 1.6; p.kbVx = 0; p.kbVy = 0; p.hooked = false; p.honeySlowTimer = 0;
-    if (x === 0 && y === 0) onPlayerReturnToBase(this.encounters, this.cb, true);
+    if (x === 0 && y === 0) onPlayerReturnToBase(this.encounters, this.cb, true, this.heroId, this.relationships);
     this.ascension.active = false; this.ascension.bossId = 0; this.recall.active = false; this.recall.timer = 0; clearWeatherHazards(this.weather); clearBossHazards(this.bossHazards);
     this.cb.spawnParticle('ring', x, y, 0, 0, 14, '#58ffd2', 0.45, 160);
     this.cb.spawnFloat(x, y - 38, t('world.warped', { name: label }), '#7affdf'); this.events.push({ type: 'dash' });
@@ -192,7 +193,6 @@ export class GameSimulation {
     p.invuln = 0.58; p.flash = 0.85;
     if (this.stats.shockOnHit) this.cb.spawnParticle('ring', p.x, p.y, 0, 0, 16, '#76f2ff', 0.34, 150);
     this.events.push({ type: 'hit_player', shield: hitShield && rem === 0 }, { type: 'shake', mag: hitShield ? 3.0 : 6.5, dur: 0.2 });
-    if (p.hp <= 0) this.cb.spawnExplosion(p.x, p.y, 1.4);
     return true;
   }
   grantPilotXp(xp: number): void {
@@ -202,7 +202,7 @@ export class GameSimulation {
   }
   private onKill = (x: number, y: number, xp: number, rivets = 0, isBoss = false): void => {
     const p = this.player; const gain = Math.max(1, Math.round(xp * this.stats.xpMult));
-    p.kills++; this.sortie.kills++; if (isBoss) this.sortie.bossKills++;
+    p.kills++; this.sortie.kills++; if (isBoss) this.sortie.bossKills++; recordAllyCombatKill(this.encounters, this.relationships, this.heroId);
     if (rivets > 0) { p.rivets += rivets; this.sortie.rivetsEarned += rivets; }
     this.grantPilotXp(gain);
     p.special = Math.min(COMBAT_BALANCE.specialMax, p.special + COMBAT_BALANCE.specialGainKill * this.stats.specialGainMult);
@@ -211,19 +211,17 @@ export class GameSimulation {
 
   step(dt: number, cmd: InputCommand): void {
     this.time += dt; this.lensFlashAlpha = Math.max(0, this.lensFlashAlpha - dt * 1.8);
-    const p = this.player;
-    if (p.hp > 0) { p.playTimeSec += dt; recordSortieStep(this.sortie, dt, p.x, p.y); }
+    const p = this.player; const relBuff = computeSquadRelationBuffs(this.relationships, this.heroId, getAlliedPilots(this.encounters));
+    if (p.hp > 0) { p.playTimeSec += dt; recordSortieStep(this.sortie, dt, p.x, p.y); } else stepPlayerDeath(dt, p, this.cb);
     p.invuln = Math.max(0, p.invuln - dt); p.flash = Math.max(0, p.flash - dt * 5);
     p.dashCooldown = Math.max(0, p.dashCooldown - dt); p.dashTimer = Math.max(0, p.dashTimer - dt);
     p.specialActive = Math.max(0, p.specialActive - dt); p.levelUpTimer = Math.max(0, p.levelUpTimer - dt);
     p.skill1Cd = Math.max(0, p.skill1Cd - dt); p.skill2Cd = Math.max(0, p.skill2Cd - dt);
 
     if (p.hp > 0) {
-      if (this.stats.hpRegenPerSec > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + this.stats.hpRegenPerSec * dt);
-      if (p.maxShield > 0) {
-        if (p.shieldDelay > 0) p.shieldDelay = Math.max(0, p.shieldDelay - dt);
-        else p.shield = Math.min(p.maxShield, p.shield + dt * 10 * this.stats.shieldRegenMult);
-      }
+      const regen = this.stats.hpRegenPerSec + relBuff.hpRegen;
+      if (regen > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + regen * dt);
+      if (p.maxShield > 0) { if (p.shieldDelay > 0) p.shieldDelay = Math.max(0, p.shieldDelay - dt); else p.shield = Math.min(p.maxShield, p.shield + dt * 10 * this.stats.shieldRegenMult); }
       if (p.poisonTimer > 0) {
         p.poisonTimer = Math.max(0, p.poisonTimer - dt); p.poisonTick -= dt;
         if (p.poisonTick <= 0 && !p.godMode) { const h0 = p.hp; p.poisonTick = 1; p.hp = Math.max(0, p.hp - p.poisonDps); this.sortie.damageTaken += h0 - p.hp; }
@@ -248,7 +246,7 @@ export class GameSimulation {
       p.boostHeat = lerp(p.boostHeat, wantBoost ? 1 : 0, Math.min(1, dt * 9));
       if (!p.hooked) {
         const baseSpd = p.boosting ? this.stats.boostSpeed : Math.max(this.stats.minSpeed, this.stats.cruiseSpeed * (cmd.hasDir ? clamp(0.72 + cmd.magnitude * 0.3, 0.7, 1.05) : 1));
-        p.speed = lerp(p.speed, (p.dashTimer > 0 ? this.stats.cruiseSpeed * COMBAT_BALANCE.dashSpeedMult : baseSpd) * mods.speedMult * (p.honeySlowTimer > 0 ? 0.72 : 1), Math.min(1, dt * 8));
+        p.speed = lerp(p.speed, (p.dashTimer > 0 ? this.stats.cruiseSpeed * COMBAT_BALANCE.dashSpeedMult : baseSpd) * mods.speedMult * relBuff.speedMult * (p.honeySlowTimer > 0 ? 0.72 : 1), Math.min(1, dt * 8));
         p.x += Math.cos(p.angle) * p.speed * dt; p.y += Math.sin(p.angle) * p.speed * dt;
       }
       p.x += p.kbVx * dt; p.y += p.kbVy * dt;
@@ -278,10 +276,10 @@ export class GameSimulation {
     }
     const sCtx = this.skillCtx(); const mods = getSkillModifiers(this.skills);
     updateSkillSystems(dt, sCtx); updateUltimateSystems(dt, sCtx);
-    const fireStats = (mods.fireRateMult !== 1 || mods.dmgMult !== 1)
-      ? { ...this.stats, fireRateMult: this.stats.fireRateMult * mods.fireRateMult, dmgMult: this.stats.dmgMult * mods.dmgMult } : this.stats;
+    const frM = mods.fireRateMult * relBuff.fireRateMult; const dmM = mods.dmgMult * relBuff.dmgMult;
+    const fireStats = (frM !== 1 || dmM !== 1) ? { ...this.stats, fireRateMult: this.stats.fireRateMult * frM, dmgMult: this.stats.dmgMult * dmM } : this.stats;
     firePlayerWeapons(dt, p, this.build, fireStats, this.enemyPool, this.projPool, this.cb, findNearestHostilePilot(this.encounters, p.x, p.y, 780));
-    updateEncounters(dt * mods.enemyTimeScale, this.encounters, this.heroId, p, this.worldTier, this.enemyPool, this.projPool, this.cb, this.onKill);
+    updateEncounters(dt * mods.enemyTimeScale, this.encounters, this.heroId, p, this.worldTier, this.enemyPool, this.projPool, this.cb, this.onKill, this.relationships);
     updateBossHazards(dt * mods.enemyTimeScale, this.bossHazards, p, this.stats.hitboxRadius, this.cb);
     updateEnemies(dt * mods.enemyTimeScale, p, this.enemyPool, this.projPool, this.bossHazards, this.cb, this.onKill, this.stats.hitboxRadius, (k, x, y, pid) => this.spawnEnemyAt(k, x, y, pid));
     updateProjectiles(dt * mods.enemyTimeScale, p, this.stats.hitboxRadius, this.enemyPool, this.projPool, this.cb, this.onKill, this.skills.radarTargetId);

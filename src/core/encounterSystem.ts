@@ -19,8 +19,15 @@ import {
   resetEncounters,
   spawnPilotEncounter
 } from './encounterActions';
+import {
+  adjustClanRipple,
+  adjustRelation,
+  computeSquadRelationBuffs,
+  REL_DELTA
+} from './relationshipSystem';
 
 export {
+  computeSquadRelationBuffs,
   createEncounterState,
   findNearestHostilePilot,
   getAlliedPilots,
@@ -29,6 +36,17 @@ export {
   resetEncounters,
   spawnPilotEncounter
 };
+
+/** Gently deepens relationship (+1) with every active wingman every 3 shared kills. */
+export function recordAllyCombatKill(enc: EncounterState, rels: Record<string, number>, playerHeroId: HeroId): void {
+  const allies = getAlliedPilots(enc);
+  if (allies.length === 0) return;
+  enc.allyKillProgress++;
+  if (enc.allyKillProgress >= 3) {
+    enc.allyKillProgress = 0;
+    for (const a of allies) adjustRelation(rels, playerHeroId, a.heroId, REL_DELTA.allyKillMilestone);
+  }
+}
 
 const FORMATION_OFFSETS: readonly [number, number][] = [
   [-82, -88],
@@ -96,7 +114,8 @@ export function updateEncounters(
   enemyPool: ObjectPool<PooledEnemy>,
   projPool: ObjectPool<PooledProjectile>,
   cb: SimCallbacks,
-  onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean) => void
+  onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean) => void,
+  rels: Record<string, number>
 ): void {
   const playerDist = Math.hypot(player.x, player.y);
 
@@ -107,19 +126,20 @@ export function updateEncounters(
     if (enc.spawnTimer <= 0) {
       enc.spawnTimer = 22 + Math.random() * 14;
       if (Math.random() < 0.55) {
-        spawnPilotEncounter(enc, playerHeroId, player, worldTier, {}, cb);
+        spawnPilotEncounter(enc, playerHeroId, player, worldTier, {}, cb, rels);
       }
     }
   }
 
-  // 2. Squad base-return lifecycle
+  // 2. Squad base-return lifecycle & active wingman buffs
   for (let i = 0; i < enc.pilots.length; i++) {
     const n = enc.pilots[i];
     if (n.stance === 'ally' && playerDist >= 420) n.leftBase = true;
   }
   if (player.hp > 0 && playerDist < 360) {
-    onPlayerReturnToBase(enc, cb, false);
+    onPlayerReturnToBase(enc, cb, false, playerHeroId, rels);
   }
+  const relBuff = computeSquadRelationBuffs(rels, playerHeroId, getAlliedPilots(enc));
 
   const pCos = Math.cos(player.angle);
   const pSin = Math.sin(player.angle);
@@ -173,16 +193,16 @@ export function updateEncounters(
       if (tgt && n.fireCd <= 0 && player.hp > 0) {
         const aim = Math.atan2(tgt.y - n.y, tgt.x - n.x);
         const f = n.build.slots.front;
-        const dmgBase = Math.round(14 * (1 + (worldTier - 1) * 0.22));
+        const dmgBase = Math.round(14 * (1 + (worldTier - 1) * 0.22) * relBuff.dmgMult);
         if (f === 'cannon') {
           spawnNpcShot(projPool, true, 'heavy', n.x + Math.cos(aim) * 26, n.y + Math.sin(aim) * 26, aim, 580, dmgBase * 1.8, 6.5, 1.2);
-          n.fireCd = 0.56;
+          n.fireCd = 0.56 / relBuff.fireRateMult;
         } else if (f === 'tesla') {
           spawnNpcShot(projPool, true, 'lightning', n.x + Math.cos(aim) * 24, n.y + Math.sin(aim) * 24, aim, 630, dmgBase * 1.35, 6, 1.0);
-          n.fireCd = 0.46;
+          n.fireCd = 0.46 / relBuff.fireRateMult;
         } else {
           spawnNpcShot(projPool, true, 'tracer', n.x + Math.cos(aim) * 22, n.y + Math.sin(aim) * 22, aim + (Math.random() - 0.5) * 0.08, 700, dmgBase, 4, 1.0);
-          n.fireCd = 0.28;
+          n.fireCd = 0.28 / relBuff.fireRateMult;
         }
       } else if (!tgt && n.hp < n.maxHp) {
         n.hp = Math.min(n.maxHp, n.hp + dt * 2.4);
@@ -242,9 +262,12 @@ export function updateEncounters(
         const name = t(getHeroDef(n.heroId).nameKey);
         cb.spawnExplosion(n.x, n.y, 1.2);
         if (n.stance === 'hostile') {
+          adjustRelation(rels, playerHeroId, n.heroId, REL_DELTA.rivalKilled);
+          adjustClanRipple(rels, playerHeroId, n.species, [n.heroId], REL_DELTA.rivalKilledClanEcho);
           cb.spawnFloat(n.x, n.y - 26, t('enc.rival_down', { name }), '#ffd866');
           onKill(n.x, n.y, n.xpValue, n.rivetValue, false);
         } else {
+          adjustRelation(rels, playerHeroId, n.heroId, REL_DELTA.allyDowned);
           cb.spawnFloat(n.x, n.y - 26, t('enc.ally_down', { name }), '#ff7a64');
         }
         enc.pilots.splice(j, 1);

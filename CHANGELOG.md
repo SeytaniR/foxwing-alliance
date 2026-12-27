@@ -2,6 +2,18 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.19.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **Animação de Queda e Explosão da Nave do Jogador (`src/core/sortieStats.ts`, `src/render/skillVisuals.ts`, `src/render/entityLayer.ts`, `src/main.ts`):**
+  - Quando o HP chega a zero, a aeronave agora entra em **queda em espiral** (`1.75s`), desacelerando e encolhendo em direção ao solo/mar enquanto a sombra se aproxima, soltando rastro denso de fumaça escura, fogo, faíscas e **2 explosões intermediárias**.
+  - Ao atingir o impacto, detona uma **grande explosão final** com dupla onda de choque, clarão de tela e tremor forte antes de abrir o Relatório de Combate da Morte.
+- **Sistema de Relacionamento com Pilotos do Clã e Rivais (`src/core/relationshipSystem.ts`, `encounterActions.ts`, `encounterSystem.ts`, `encounterLayer.ts`, `encounterModal.ts`, `hudBannerHelper.ts`, `saveDb.ts`):**
+  - Pontuação individual persistida no save (`-100` a `+100`) com **mudanças graduais e leves** (inicia `+15` no mesmo clã e `-10` em clãs rivais): formar equipe (`+4`/`+6`), cada 3 abates juntos (`+1`), retorno seguro à Base (`+3`), despedida pacífica (`+1`), aliado abatido (`-3`), recusa rival (`-5`), ameaça (`-10` e `-4` no clã), abater rival (`-6` e `-2` no clã).
+  - **Buffs de Equipe:** pilotos **Confiáveis (`+25` a `+59`)** concedem `+10%` dano/cadência, `+4%` velocidade e regen leve (`★ +10%` no HUD e anel ciano brilhante); pilotos com **Laço de Asa (`≥ +60`)** concedem `+20%` dano, `+15%` cadência, `+10%` velocidade e regen forte (`★ +20%` no HUD e **anel duplo dourado-ciano**).
+  - **Hostilidade Imediata (`≤ -45`):** pilotos que te odeiam já surgem **ameaçando e atacando imediatamente** (`SEM CONVERSA — FOGO LIVRE!`), sem oferecer opção de aliança.
+  - **Diplomacia dinâmica:** chance de trégua com rivais escala conforme a afinidade (`22%` / `42%` / `76%` / `95%`).
+- **QA (`src/gm/gmPanel.ts` — removido no build de produção):** adicionados botões `Rel. +25 (Todos)` e `Rel. -30 (Rivais)`.
+
 ## [0.18.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **Sistema de Encontros de Pilotos, Esquadrão de Clã e Rivalidades (`src/core/encounterTypes.ts`, `encounterActions.ts`, `encounterSystem.ts`, `src/render/encounterLayer.ts`, `src/ui/encounterModal.ts`, `encounterStyles.css`):**

@@ -3,6 +3,7 @@ import type { GameSimulation } from '../core/simulation';
 import type { SpriteBank } from './spriteBaker';
 import { getHeroDef } from '../data/heroes';
 import { CLAN_META, INTERACT_RANGE, isSameClan, type NpcPilot } from '../core/encounterTypes';
+import { getRelationScore, getRelationTier } from '../core/relationshipSystem';
 import { drawEnemyArcHp } from './arcBars';
 
 interface BakedTexPair {
@@ -84,8 +85,16 @@ export class EncounterLayer {
           pg.circle(n.x, n.y, 62 + Math.sin(t * 3.5) * 4).stroke({ width: 1.5, color: same ? 0x9effe0 : 0xffe066, alpha: 0.32 });
         }
       } else if (n.stance === 'ally') {
-        pg.circle(n.x, n.y, 42).stroke({ width: 2.0, color: 0x58ffd2, alpha: 0.62 });
-        this.drawArcBar(ag, n.x, n.y, 48, hpRatio, 0x4dff98);
+        const tier = getRelationTier(getRelationScore(sim.relationships, sim.heroId, n.heroId));
+        if (tier === 'bonded') {
+          pg.circle(n.x, n.y, 46 + pulse * 3).stroke({ width: 2.2, color: 0xffd966, alpha: 0.78 });
+          pg.circle(n.x, n.y, 40).stroke({ width: 1.8, color: 0x58ffd2, alpha: 0.85 });
+        } else if (tier === 'trusted') {
+          pg.circle(n.x, n.y, 43).stroke({ width: 2.4, color: 0x78fff0, alpha: 0.78 });
+        } else {
+          pg.circle(n.x, n.y, 42).stroke({ width: 2.0, color: 0x58ffd2, alpha: 0.62 });
+        }
+        this.drawArcBar(ag, n.x, n.y, 48, hpRatio, tier === 'bonded' ? 0xffdf72 : 0x4dff98);
       } else if (n.stance === 'hostile') {
         pg.circle(n.x, n.y, 44 + pulse * 3).stroke({ width: 2.4, color: 0xff463c, alpha: 0.72 });
         drawEnemyArcHp(ag, n.x, n.y, 48, hpRatio);

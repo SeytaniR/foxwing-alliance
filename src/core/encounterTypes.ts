@@ -34,6 +34,7 @@ export interface EncounterState {
   nextId: number;
   nextGroupId: number;
   spawnTimer: number;
+  allyKillProgress: number;
 }
 
 export const MAX_SQUAD_SIZE = 4; // Player + up to 3 allies (4 pilots per clan)
@@ -51,7 +52,7 @@ export function isSameClan(a: HeroSpecies, b: HeroSpecies): boolean {
 }
 
 export function createEncounterState(): EncounterState {
-  return { pilots: [], nextId: 1, nextGroupId: 1, spawnTimer: 18 };
+  return { pilots: [], nextId: 1, nextGroupId: 1, spawnTimer: 18, allyKillProgress: 0 };
 }
 
 const NPC_LOADOUTS: Record<HeroId, Partial<AircraftBuild['slots']>> = {

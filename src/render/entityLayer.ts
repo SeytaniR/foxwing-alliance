@@ -6,7 +6,7 @@ import { CENT_LUNGE } from '../core/bossCentipedeSystem';
 import { CENTIPEDE_SEG_COUNT } from '../core/enemyHelpers';
 import { drawAircraftArcs, drawEnemyArcHp } from './arcBars';
 import { drawAaGroundExtras, drawCentipedeTelegraph, drawCrabTelegraphsAndChain, drawFlybyPass, drawKamikazeTelegraph, drawRisingFlak, drawSeaPlatform } from './enemyVisuals';
-import { drawSkillVisuals } from './skillVisuals';
+import { applyPlayerFallVisuals, drawSkillVisuals } from './skillVisuals';
 import { drawUltimateVisuals } from './ultimateVisuals';
 import { drawPoiVisuals } from './poiVisuals';
 import { NewBossLayer } from './newBossLayer';
@@ -237,7 +237,8 @@ export class EntityLayer {
     for (const [id, arr] of this.segShadows) { if (!seenSeg.has(id)) { arr.forEach((s) => { s.parent?.removeChild(s); s.destroy(); }); this.segShadows.delete(id); } }
 
     // 3. Player aircraft (high above clouds) + ground shadow (below clouds!)
-    this.playerSprite.visible = p.hp > 0; this.playerShadow.visible = p.hp > 0; this.overlaySprite.visible = p.hp > 0;
+    const falling = p.hp <= 0 && p.deathStarted && !p.deathExploded;
+    this.playerSprite.visible = p.hp > 0 || falling; this.playerShadow.visible = p.hp > 0 || falling; this.overlaySprite.visible = p.hp > 0;
     if (p.hp > 0) {
       const rollFlip = sim.skills.rollTimer > 0 ? Math.cos(sim.skills.rollTimer * Math.PI * 4) : 1;
       const bankX = (1 - Math.abs(p.bank) * 0.16) * (Math.abs(rollFlip) < 0.2 ? 0.2 : rollFlip);
@@ -256,7 +257,7 @@ export class EntityLayer {
       this.overlayCtx.restore(); this.overlayTex.source.update();
       this.overlaySprite.position.set(p.x, p.y); this.overlaySprite.rotation = p.angle + Math.PI * 0.5; this.overlaySprite.scale.set(bankX, 1); this.overlaySprite.alpha = cloakA;
       drawAircraftArcs(ag, p.x, p.y, p.hp / p.maxHp, p.maxShield > 0 ? p.shield / p.maxShield : 0, p.special / 100, sim.time);
-    }
+    } else if (falling) applyPlayerFallVisuals(p, this.playerSprite, this.playerShadow, pg);
 
     drawSkillVisuals(gg, pg, ag, sim);
     drawUltimateVisuals(gg, pg, ag, sim);

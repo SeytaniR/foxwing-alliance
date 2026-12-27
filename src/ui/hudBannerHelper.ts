@@ -7,6 +7,7 @@ import { getActiveSupremeBoss } from '../core/ascensionSystem';
 import { getHeroDef } from '../data/heroes';
 import { isSameClan, MAX_SQUAD_SIZE } from '../core/encounterTypes';
 import { getAlliedPilots, getInteractableEncounter } from '../core/encounterActions';
+import { computeSquadRelationBuffs } from '../core/relationshipSystem';
 
 export interface WorldBannerEls {
   zoneBtn: HTMLButtonElement;
@@ -197,7 +198,8 @@ export function updateEncounterHud(
 
   const allies = getAlliedPilots(sim.encounters);
   if (allies.length > 0) {
-    const sKey = `${allies.map((a) => `${a.id}:${Math.round((a.hp / Math.max(1, a.maxHp)) * 20)}`).join(',')}:${getLocale()}`;
+    const relBuff = computeSquadRelationBuffs(sim.relationships, sim.heroId, allies);
+    const sKey = `${allies.map((a) => `${a.id}:${Math.round((a.hp / Math.max(1, a.maxHp)) * 20)}`).join(',')}:${relBuff.tier}:${getLocale()}`;
     if (st.lastSquadKey !== sKey) {
       st.lastSquadKey = sKey;
       squadStrip.className = 'fw-squad-strip visible';
@@ -206,7 +208,10 @@ export function updateEncounterHud(
         const pct = Math.max(0, Math.min(100, Math.round((a.hp / Math.max(1, a.maxHp)) * 100)));
         return `<div class="fw-squad-mate" title="${t(h.nameKey)}"><img src="${h.portrait}" alt="${t(h.nameKey)}" /><div class="fw-squad-hp"><i style="width:${pct}%"></i></div></div>`;
       }).join('');
-      squadStrip.innerHTML = `<span class="fw-squad-pill">${t('enc.squad_hud', { cur: 1 + allies.length, max: MAX_SQUAD_SIZE })}</span>${matesHtml}`;
+      const buffPill = relBuff.tier !== 'none'
+        ? `<span class="fw-squad-buff ${relBuff.tier}">${t(relBuff.tier === 'bonded' ? 'rel.hud_bonded' : 'rel.hud_trusted')}</span>`
+        : '';
+      squadStrip.innerHTML = `<span class="fw-squad-pill">${t('enc.squad_hud', { cur: 1 + allies.length, max: MAX_SQUAD_SIZE })}</span>${matesHtml}${buffPill}`;
     }
   } else if (st.lastSquadKey !== 'none') {
     st.lastSquadKey = 'none';

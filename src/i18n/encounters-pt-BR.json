@@ -35,5 +35,17 @@
   "enc.rival_down": "{name} ABATIDO!",
   "gm.enc_clan": "+ Piloto Clã",
   "gm.enc_rival": "+ Piloto Rival",
-  "gm.enc_rival_squad": "+ Patrula Rival x2"
+  "gm.enc_rival_squad": "+ Patrula Rival x2",
+  "gm.rel_up": "Rel. +25 (Todos)",
+  "gm.rel_down": "Rel. -30 (Rivais)",
+  "rel.hostile": "Hostil",
+  "rel.strained": "Tenso",
+  "rel.neutral": "Cordial",
+  "rel.trusted": "Confiável",
+  "rel.bonded": "Laço de Asa",
+  "rel.buff_trusted": "Buff Confiável: +10% Dano e Cadência em equipe",
+  "rel.buff_bonded": "Buff Laço de Asa: +20% Dano, +15% Cadência, +10% Vel. e Regen",
+  "rel.hud_trusted": "★ +10%",
+  "rel.hud_bonded": "★ +20%",
+  "enc.ambush_hostile": "⚡ {name}: SEM CONVERSA — FOGO LIVRE!"
 }

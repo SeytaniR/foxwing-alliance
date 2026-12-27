@@ -35,5 +35,17 @@
   "enc.rival_down": "{name} DOWN!",
   "gm.enc_clan": "+ Clan Pilot",
   "gm.enc_rival": "+ Rival Pilot",
-  "gm.enc_rival_squad": "+ Rival Patrol x2"
+  "gm.enc_rival_squad": "+ Rival Patrol x2",
+  "gm.rel_up": "Rel. +25 (All)",
+  "gm.rel_down": "Rel. -30 (Rivals)",
+  "rel.hostile": "Hostile",
+  "rel.strained": "Strained",
+  "rel.neutral": "Neutral",
+  "rel.trusted": "Trusted",
+  "rel.bonded": "Wingbound",
+  "rel.buff_trusted": "Trusted Buff: +10% Squad Dmg & Fire Rate",
+  "rel.buff_bonded": "Wingbound Buff: +20% Dmg, +15% Rate, +10% Spd & Regen",
+  "rel.hud_trusted": "★ +10%",
+  "rel.hud_bonded": "★ +20%",
+  "enc.ambush_hostile": "⚡ {name}: NO PARLEY — WEAPONS FREE!"
 }

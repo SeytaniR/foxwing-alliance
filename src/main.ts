@@ -84,6 +84,7 @@ async function bootstrap(): Promise<void> {
       posX: sim.player.x, posY: sim.player.y, worldSeed: sim.world.seed,
       worldTier: sim.worldTier, clearedPoiIds: sim.pois.pois.filter((q) => q.cleared).map((q) => q.id),
       dayProgress: sim.weather.dayProgress, weather: sim.weather.weather,
+      relationships: sim.relationships,
       build: sim.build, updatedAt: Date.now()
     };
     saves[activeSlot] = data;
@@ -171,11 +172,11 @@ async function bootstrap(): Promise<void> {
       existing?.posX ?? 0, existing?.posY ?? 0,
       existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0,
       existing?.rivets ?? 0, existing?.talents ?? {}, existing?.worldTier ?? 1, existing?.clearedPoiIds ?? [],
-      existing?.dayProgress ?? 0.35, existing?.weather ?? 'clear'
+      existing?.dayProgress ?? 0.35, existing?.weather ?? 'clear', existing?.relationships ?? {}
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';
-    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal)); } });
+    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); } });
     ui.appendChild(hud.el);
     paused = false;
     persistCurrent();
@@ -235,7 +236,7 @@ async function bootstrap(): Promise<void> {
       hud.update(dt, sim, renderer.terrain);
       saveTimer += dt;
       if (saveTimer > 8) { saveTimer = 0; persistCurrent(); }
-      if (sim.player.hp <= 0 && !modalEl) {
+      if (sim.player.hp <= 0 && sim.player.deathExploded && sim.player.deathTimer <= 0 && !modalEl) {
         openModal(createDeathModal(sim, () => { sim?.respawn(); persistCurrent(); closeModal(); }));
       }
     }

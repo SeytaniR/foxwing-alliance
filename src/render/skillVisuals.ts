@@ -1,7 +1,8 @@
-import { Graphics } from 'pixi.js';
+import { Graphics, Sprite } from 'pixi.js';
 import type { GameSimulation } from '../core/simulation';
+import type { PlayerState } from '../core/simTypes';
 import { getEnemyClosestPoint } from '../core/enemyHelpers';
-import { LEVEL_UP_FX_DURATION } from '../core/sortieStats';
+import { LEVEL_UP_FX_DURATION, PLAYER_DEATH_DURATION, PLAYER_DEATH_IMPACT_AT } from '../core/sortieStats';
 
 /**
  * Clean, readable VFX for all 32 pilot skills (Rule 6: never obscure bullet-hell projectiles).
@@ -146,4 +147,26 @@ export function drawSkillVisuals(gg: Graphics, pg: Graphics, ag: Graphics, sim: 
         .fill({ color: i % 2 === 0 ? 0xfff5b8 : 0x7cf2ff, alpha: 0.95 * fade });
     }
   }
+}
+
+/** Visually spirals, shrinks, tints, and converges shadow to ground as player aircraft falls. */
+export function applyPlayerFallVisuals(p: PlayerState, sp: Sprite, sh: Sprite, pg: Graphics): void {
+  const span = Math.max(0.01, PLAYER_DEATH_DURATION - PLAYER_DEATH_IMPACT_AT);
+  const fallU = Math.max(0, Math.min(1, (PLAYER_DEATH_DURATION - p.deathTimer) / span));
+  const sc = (1 - fallU * 0.64) * (104 / 192);
+  const rot = p.angle + Math.PI * 0.5 + fallU * p.deathSpin * 1.45;
+  sp.position.set(p.x, p.y);
+  sp.rotation = rot;
+  sp.scale.set(sc, sc);
+  sp.alpha = 1;
+  sp.tint = Math.floor(fallU * 14) % 2 === 0 ? 0xff8852 : 0xffd896;
+
+  const shOff = 1 - fallU;
+  const shSc = (1 - fallU * 0.5) * (88 / 128);
+  sh.position.set(p.x + 48 * shOff, p.y + 56 * shOff);
+  sh.rotation = rot;
+  sh.scale.set(shSc, shSc);
+
+  pg.circle(p.x, p.y, 18 + Math.sin(fallU * 34) * 5).fill({ color: 0xff6a22, alpha: 0.42 });
+  pg.circle(p.x, p.y, 9 + Math.sin(fallU * 42) * 3).fill({ color: 0xffd258, alpha: 0.62 });
 }

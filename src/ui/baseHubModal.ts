@@ -1,6 +1,7 @@
 import { t } from '../i18n';
 import { RARITY_META } from '../data/balance';
-import { MODULES, SLOT_ORDER, getModuleState } from '../data/modules';
+import { MODULES, SLOT_ORDER, type SlotId, getModuleState } from '../data/modules';
+import { getUltimateDef } from '../data/ultimates';
 import { SHOP_ITEMS, type ShopItemId, getNextRarity, getPromoteRarityCost, getUpgradeLevelCost } from '../data/workshop';
 import type { GameSimulation } from '../core/simulation';
 
@@ -8,14 +9,16 @@ declare const __APP_VERSION__: string;
 
 /**
  * Contextual Docking Hub Modal (Option A):
- * - At Alliance Safe Base (0,0): Full Workshop (Level & Rarity upgrades),
- *   Rivet Shop (consumables/crates), and direct access to the Modular Hangar.
+ * - At Alliance Safe Base (0,0): Full Workshop (Level & Rarity upgrades for ALL modules),
+ *   Rivet Shop (Core Overcharge), and direct access to the Modular Hangar.
  * - At Cleared Allied Outposts: Aerial repair notice, Field Hangar access,
  *   read-only Loadout viewer, and instant Warp back to Safe Base.
  */
 export class BaseHubModal {
   readonly el = document.createElement('div');
   private activeTab: 'workshop' | 'shop' = 'workshop';
+  private wsSlot: SlotId = 'hull';
+  private wsScrollTop = 0;
   private feedback: { text: string; isErr: boolean } | null = null;
 
   constructor(
@@ -41,15 +44,6 @@ export class BaseHubModal {
     p.rivets -= cost;
     if (id === 'overcharge') {
       p.hp = p.maxHp; p.shield = p.maxShield; p.poisonTimer = 0; p.special = 100;
-    } else if (id === 'xp_manual') {
-      this.sim.grantPilotXp(120);
-    } else if (id === 'parts_crate') {
-      const slot = SLOT_ORDER[Math.floor(Math.random() * SLOT_ORDER.length)];
-      const modId = this.sim.build.slots[slot];
-      const key = `${slot}:${modId}`;
-      const st = getModuleState(this.sim.build, slot, modId);
-      this.sim.build.states[key] = { ...st, level: st.level + 1 };
-      this.sim.recomputeStats(true);
     }
     this.onSave();
     this.setFeedback(t('dock.bought'));
@@ -139,25 +133,47 @@ export class BaseHubModal {
   }
 
   private renderWorkshop(card: HTMLElement): void {
+    const slotTabs = document.createElement('div');
+    slotTabs.className = 'fw-slot-tabs';
+    for (const slot of SLOT_ORDER) {
+      const eq = getModuleState(this.sim.build, slot, this.sim.build.slots[slot]);
+      const tb = document.createElement('button');
+      tb.type = 'button';
+      tb.className = `fw-slot-tab ${this.wsSlot === slot ? 'active' : ''}`;
+      tb.innerHTML = `<i class="fw-rarity-dot" style="background:${RARITY_META[eq.rarity].border}"></i><span>${t(`slot_short.${slot}`)}</span>`;
+      tb.addEventListener('click', () => {
+        this.wsSlot = slot;
+        this.wsScrollTop = 0;
+        this.feedback = null;
+        this.render();
+      });
+      slotTabs.appendChild(tb);
+    }
+    card.appendChild(slotTabs);
+
     const list = document.createElement('div');
     list.className = 'fw-workshop-list';
-    for (const slot of SLOT_ORDER) {
-      const modId = this.sim.build.slots[slot];
-      const modDef = MODULES[slot].find((m) => m.id === modId) ?? MODULES[slot][0];
-      const st = getModuleState(this.sim.build, slot, modId);
+    const isUlt = this.wsSlot === 'ultimate';
+    const equippedId = this.sim.build.slots[this.wsSlot];
+    const items = MODULES[this.wsSlot].filter((m) => m.id !== 'none');
+
+    for (const modDef of items) {
+      const st = getModuleState(this.sim.build, this.wsSlot, modDef.id);
       const rMeta = RARITY_META[st.rarity];
       const lvlCost = getUpgradeLevelCost(st.level, st.rarity);
       const nextRar = getNextRarity(st.rarity);
       const rarCost = getPromoteRarityCost(st.rarity);
-      const key = `${slot}:${modId}`;
+      const key = `${this.wsSlot}:${modDef.id}`;
+      const isEq = modDef.id === equippedId;
 
       const row = document.createElement('div');
       row.className = 'fw-workshop-row';
       row.style.borderColor = rMeta.border;
-      row.innerHTML = `<div class="fw-ws-info">
-        <span class="fw-ws-slot">${t(`slot_short.${slot}`)}</span>
-        <span class="fw-ws-name">${t(modDef.nameKey)}</span>
-        <span class="fw-ws-meta">${t(rMeta.labelKey)} · ${t('hangar.lvl', { n: st.level })}</span>
+      const iconHtml = isUlt ? `<img class="fw-ws-ult-icon" src="${getUltimateDef(modDef.id).icon}" alt="" />` : '';
+      const eqHtml = isEq ? `<span class="fw-ws-eq-pill">${t('dock.equipped_badge')}</span>` : '';
+      row.innerHTML = `${iconHtml}<div class="fw-ws-info">
+        <div class="fw-ws-head"><span class="fw-ws-name">${t(modDef.nameKey)}</span>${eqHtml}</div>
+        <span class="fw-ws-meta">${t(rMeta.labelKey)} · ${t('hangar.lvl', { n: st.level })} · ${t(modDef.tagKey)}</span>
       </div>`;
 
       const btns = document.createElement('div');
@@ -167,6 +183,7 @@ export class BaseHubModal {
       upBtn.disabled = this.sim.player.rivets < lvlCost;
       upBtn.textContent = t('dock.up_lvl', { cost: lvlCost });
       upBtn.addEventListener('click', () => {
+        this.wsScrollTop = list.scrollTop;
         if (this.sim.player.rivets < lvlCost) { this.setFeedback(t('dock.no_rivets'), true); return; }
         this.sim.player.rivets -= lvlCost;
         this.sim.build.states[key] = { ...st, level: st.level + 1 };
@@ -183,6 +200,7 @@ export class BaseHubModal {
         pBtn.disabled = this.sim.player.rivets < rarCost;
         pBtn.textContent = t('dock.up_rarity', { rarity: t(RARITY_META[nextRar].labelKey), cost: rarCost });
         pBtn.addEventListener('click', () => {
+          this.wsScrollTop = list.scrollTop;
           if (this.sim.player.rivets < rarCost) { this.setFeedback(t('dock.no_rivets'), true); return; }
           this.sim.player.rivets -= rarCost;
           this.sim.build.states[key] = { ...st, rarity: nextRar };
@@ -201,6 +219,7 @@ export class BaseHubModal {
       list.appendChild(row);
     }
     card.appendChild(list);
+    list.scrollTop = this.wsScrollTop;
   }
 
   private renderShop(card: HTMLElement): void {

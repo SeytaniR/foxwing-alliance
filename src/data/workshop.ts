@@ -31,7 +31,7 @@ export function getPromoteRarityCost(rarity: RarityId): number | null {
   return PROMOTE_COSTS[rarity] ?? null;
 }
 
-export type ShopItemId = 'overcharge' | 'xp_manual' | 'parts_crate';
+export type ShopItemId = 'overcharge';
 
 export interface ShopItemDef {
   id: ShopItemId;
@@ -48,19 +48,5 @@ export const SHOP_ITEMS: readonly ShopItemDef[] = [
     cost: 15,
     nameKey: 'dock.shop_overcharge_name',
     descKey: 'dock.shop_overcharge_desc'
-  },
-  {
-    id: 'xp_manual',
-    icon: '📘',
-    cost: 30,
-    nameKey: 'dock.shop_xp_name',
-    descKey: 'dock.shop_xp_desc'
-  },
-  {
-    id: 'parts_crate',
-    icon: '🧰',
-    cost: 25,
-    nameKey: 'dock.shop_crate_name',
-    descKey: 'dock.shop_crate_desc'
   }
 ];

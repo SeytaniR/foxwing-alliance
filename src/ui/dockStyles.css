@@ -46,12 +46,19 @@
   background: rgba(255, 86, 86, 0.15); border-color: rgba(255, 110, 110, 0.5); color: #ffb4b4;
 }
 
-.fw-workshop-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 52vh; padding-right: 2px; touch-action: pan-y; }
+.fw-workshop-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 44vh; padding-right: 2px; touch-action: pan-y; }
 .fw-workshop-row {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   padding: 7px 10px; border-radius: 10px; background: rgba(12, 20, 30, 0.9); border: 2px solid #3ecf6b;
 }
+.fw-ws-ult-icon { width: 32px; height: 32px; object-fit: contain; flex-shrink: 0; }
 .fw-ws-info { display: flex; flex-direction: column; gap: 1px; min-width: 140px; flex: 1; text-align: left; }
+.fw-ws-head { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.fw-ws-eq-pill {
+  font-size: 8px; font-weight: 900; padding: 1px 5px; border-radius: 999px;
+  background: rgba(255, 214, 92, 0.2); border: 1px solid rgba(255, 214, 92, 0.55); color: #ffe694;
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
 .fw-ws-slot { font-size: 8.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
 .fw-ws-name { font-size: 11.5px; font-weight: 900; color: #fff5d8; }
 .fw-ws-meta { font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -59,7 +66,7 @@
 .fw-ws-btns button:disabled, .fw-shop-card button:disabled { opacity: 0.45; cursor: not-allowed; }
 .fw-ws-max { font-size: 9.5px; font-weight: 900; color: #ff6e7a; padding: 0 6px; }
 
-.fw-shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow-y: auto; max-height: 50vh; }
+.fw-shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 280px)); justify-content: center; gap: 8px; overflow-y: auto; max-height: 50vh; }
 .fw-shop-card {
   display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
   padding: 10px; border-radius: 11px; text-align: center;

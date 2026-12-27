@@ -2,6 +2,11 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.13.1-alpha] - 2026-12-27
+### Alterado e Melhorado
+- **Loja de Rebites enxuta (`workshop.ts`, `baseHubModal.ts`, `dockStyles.css`, `dock-*.json`):** removidos o **`Manual Tático (+120 XP)`** e a **`Caixa de Peças (+1 Nv.)`**, mantendo apenas a **`Sobrecarga de Núcleo`** (15 Rebites) centralizada no card da loja.
+- **Oficina completa com todos os módulos (`baseHubModal.ts`, `dockStyles.css`, `dock-*.json`):** adicionadas as **8 abas de categoria** (`Chassi`, `Cabine`, `Asas`, `Motor`, `Frontal`, `Lateral`, `Traseira`, `Ultimate`) exibindo **todos os módulos disponíveis** (equipados ou não, incluindo todas as 20 Ultimates com ícone) para evoluir Nível e Raridade diretamente, com selo **`Equipado`** no item em uso e preservação da rolagem (`wsScrollTop`).
+
 ## [0.13.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **Estruturas híbridas pintadas + vetores (`tools/extract_structures.py`, `public/assets/structures/`, `structureLayer.ts`, `poiVisuals.ts`, `pixiRenderer.ts`):**

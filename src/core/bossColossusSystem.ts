@@ -76,17 +76,24 @@ export function updateColossusBoss(
 
   // Slow dreadnought crawl toward player
   e.turretAngle += clamp(angleDiff(e.turretAngle, toPlayer) * 2.4, -1.6 * dt, 1.6 * dt);
-  if (dist > 140 && player.hp > 0) {
+  const crawling = dist > 140 && player.hp > 0;
+  e.phase += dt * (crawling ? 58 : 12);
+  if (crawling) {
     e.angle += clamp(angleDiff(e.angle, toPlayer) * 1.1, -0.55 * dt, 0.55 * dt);
     e.x += Math.cos(e.angle) * e.speed * dt;
     e.y += Math.sin(e.angle) * e.speed * dt;
-    e.smokeTimer -= dt;
-    if (e.smokeTimer <= 0) {
-      e.smokeTimer = 0.3;
-      const rx = -Math.sin(e.angle) * 44;
-      const ry = Math.cos(e.angle) * 44;
-      cb.spawnParticle('smoke', e.x + rx, e.y + ry, 0, -14, 9, '#343638', 0.8);
-      cb.spawnParticle('smoke', e.x - rx, e.y - ry, 0, -14, 9, '#343638', 0.8);
+  }
+  e.smokeTimer -= dt;
+  if (e.smokeTimer <= 0) {
+    e.smokeTimer = crawling ? 0.16 : 0.28;
+    const ca = Math.cos(e.angle); const sa = Math.sin(e.angle);
+    const rx = -sa * 62; const ry = ca * 62;
+    const bx = e.x - ca * 88; const by = e.y - sa * 88;
+    cb.spawnParticle('smoke', bx + rx, by + ry, -ca * 22, -sa * 22, crawling ? 10 : 7, '#4c493e', 0.65);
+    cb.spawnParticle('smoke', bx - rx, by - ry, -ca * 22, -sa * 22, crawling ? 10 : 7, '#4c493e', 0.65);
+    if (Math.random() < (e.phase2 ? 0.95 : 0.72)) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      cb.spawnParticle('spark', bx - sa * side * 22, by + ca * side * 22, -ca * (95 + Math.random() * 65), -sa * (95 + Math.random() * 65), 3.4, e.phase2 ? '#ff6a28' : '#ffae38', 0.28);
     }
   }
 

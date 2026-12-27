@@ -48,13 +48,20 @@ export function updateLeviathanBoss(
     }
   }
 
-  // Turbine exhaust puffs
+  // Turbine & twin stern rocket exhaust puffs + hot embers
   e.smokeTimer -= dt;
   if (e.smokeTimer <= 0) {
-    e.smokeTimer = 0.24;
-    const bx = e.x - Math.cos(e.angle) * 78;
-    const by = e.y - Math.sin(e.angle) * 78;
-    cb.spawnParticle('smoke', bx + (Math.random() - 0.5) * 36, by + (Math.random() - 0.5) * 36, -Math.cos(e.angle) * 28, -Math.sin(e.angle) * 28, 10, e.phase2 ? '#5c3c28' : '#3d4248', 0.9);
+    e.smokeTimer = e.phase2 ? 0.14 : 0.2;
+    const ca = Math.cos(e.angle); const sa = Math.sin(e.angle);
+    const bx = e.x - ca * 112; const by = e.y - sa * 112;
+    cb.spawnParticle('smoke', bx + (Math.random() - 0.5) * 32, by + (Math.random() - 0.5) * 32, -ca * 32, -sa * 32, 10, e.phase2 ? '#5c3c28' : '#3d4248', 0.85);
+    const side = Math.random() < 0.5 ? -1 : 1;
+    cb.spawnParticle('spark', bx - sa * side * 15, by + ca * side * 15, -ca * (120 + Math.random() * 80), -sa * (120 + Math.random() * 80), e.phase2 ? 4.2 : 3.2, e.phase2 ? '#ff7c28' : '#ffc24a', 0.28);
+    if (Math.random() < (e.phase2 ? 0.75 : 0.45)) {
+      const px = e.x - ca * 68 - sa * side * 56;
+      const py = e.y - sa * 68 + ca * side * 56;
+      cb.spawnParticle('spark', px, py, -ca * 95, -sa * 95, 2.8, '#ffae38', 0.22);
+    }
   }
 
   // State 2: Sweeping Thermal Beam (Phase 2)

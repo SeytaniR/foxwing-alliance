@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.14.1-alpha] - 2026-12-27
+### Melhorado e Animado
+- **Imperatriz da Colmeia (`tools/extract_bosses.py`, `wasp_queen_body/wing_l/wing_r.png`, `newBossLayer.ts`, `bossAnimFx.ts`):** asas pintadas separadas do corpo para bater em 60 FPS (`28–44 Hz`, mais rápido na Fase 2 e durante a investida) com rotação e perspectiva (`scaleY`), pulsação da sombra, arcos de ventos translúcidos, brilho esmeralda nos olhos e jato propulsor no ferrão.
+- **Leviatã de Ferro (`bossAnimFx.ts`, `bossLeviathanSystem.ts`):** 4 hélices giratórias em alta rotação, 6 chamas de foguete/turbina animadas (2 propulsores principais na popa + 4 turbinas laterais, mais intensas na Fase 2), faíscas incandescentes contínuas, núcleo da fornalha pulsante com aletas giratórias e clarões nos canhões laterais durante rajadas.
+- **Colosso Antiaéreo (`bossAnimFx.ts`, `bossColossusSystem.ts`):** 4 esteiras de tanque com garras rolantes sincronizadas com o deslocamento (`e.phase`), chamas duplas nos propulsores traseiros com faíscas e poeira/esteira d'água, vibração sutil do motor diesel, clarões de disparo nos 4 canos AA, escotilha central alinhada ao núcleo `(0, +21)` com íris giratória / núcleo aberto pulsante, luzes vermelhas piscantes e holofotes varredores na Fase 2.
+
 ## [0.14.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **3 novos chefes pintados à mão + VFX vetoriais (`tools/extract_bosses.py`, `public/assets/bosses/`, `newBossLayer.ts`, `bossHazardPool.ts`):**

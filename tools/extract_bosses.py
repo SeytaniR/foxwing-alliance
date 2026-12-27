@@ -138,13 +138,110 @@ def extract_one(src_path, out_path, canvas_size, fit_size, clear_pockets):
     return out
 
 
+def split_wasp_wings(wasp_img):
+    """Split the 256x256 wasp_queen RGBA sprite into body + left/right wing PNGs."""
+    im = wasp_img.copy().convert("RGBA")
+    w, h = im.size
+    px = im.load()
+
+    # Clean tiny white trapped pockets between lower wing and abdomen
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if a > 0 and r >= 235 and g >= 235 and b >= 235 and (max(r, g, b) - min(r, g, b)) <= 16:
+                u, v = x / w, y / h
+                if (0.33 < u < 0.43 or 0.57 < u < 0.67) and (0.39 < v < 0.46):
+                    px[x, y] = (0, 0, 0, 0)
+
+    def extract_wing_mask(is_left):
+        mask = [[0] * w for _ in range(h)]
+        for y in range(h):
+            v = y / h
+            if not (0.14 <= v <= 0.498):
+                continue
+            for x in range(w):
+                r, g, b, a = px[x, y]
+                if a == 0:
+                    continue
+                u = (x / w) if is_left else (1.0 - x / w)
+                if u > 0.392:
+                    continue
+                if v < 0.28 and u > 0.315 and v < 0.22 + (u - 0.315) * 0.95:
+                    continue
+                if v > 0.425 and u > 0.28 and v > 0.498 - (u - 0.28) * 0.62:
+                    continue
+                mask[y][x] = 1
+
+        vis = [[0] * w for _ in range(h)]
+        keep = [[0] * w for _ in range(h)]
+        for y in range(h):
+            for x in range(w):
+                if mask[y][x] and not vis[y][x]:
+                    comp = []
+                    q = deque([(x, y)])
+                    vis[y][x] = 1
+                    while q:
+                        cx, cy = q.popleft()
+                        comp.append((cx, cy))
+                        for dx in (-1, 0, 1):
+                            for dy in (-1, 0, 1):
+                                if dx == 0 and dy == 0:
+                                    continue
+                                nx, ny = cx + dx, cy + dy
+                                if 0 <= nx < w and 0 <= ny < h and mask[ny][nx] and not vis[ny][nx]:
+                                    vis[ny][nx] = 1
+                                    q.append((nx, ny))
+                    if len(comp) >= 180:
+                        for cx, cy in comp:
+                            keep[cy][cx] = 1
+        return keep
+
+    ml = extract_wing_mask(True)
+    mr = extract_wing_mask(False)
+
+    body = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    wing_l = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    wing_r = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    bpx, lpx, rpx = body.load(), wing_l.load(), wing_r.load()
+    for y in range(h):
+        for x in range(w):
+            c = px[x, y]
+            if c[3] == 0:
+                continue
+            if ml[y][x]:
+                lpx[x, y] = c
+            elif mr[y][x]:
+                rpx[x, y] = c
+            else:
+                bpx[x, y] = c
+
+    out_dir = os.path.join(ROOT, "public/assets/bosses")
+    for name, img in (
+        ("wasp_queen_body.png", body),
+        ("wasp_queen_wing_l.png", wing_l),
+        ("wasp_queen_wing_r.png", wing_r),
+    ):
+        p = os.path.join(out_dir, name)
+        img.save(p, optimize=True)
+        print(f"Saved {p} ({img.size}, {os.path.getsize(p)} bytes)")
+    return body, wing_l, wing_r
+
+
 def main():
     outs = [extract_one(*item) for item in ITEMS]
-    prev = Image.new("RGBA", (980, 420), (16, 42, 68, 255))
-    prev.alpha_composite(outs[0], (14, 18))
-    prev.alpha_composite(outs[1], (412, 82))
-    prev.alpha_composite(outs[2], (678, 66))
-    prev.convert("RGB").save(PREVIEW)
+    body, wing_l, wing_r = split_wasp_wings(outs[1])
+    prev = Image.new("RGBA", (1040, 280), (16, 40, 64, 255))
+    prev.alpha_composite(outs[1], (4, 12))
+    prev.alpha_composite(body, (264, 12))
+    prev.alpha_composite(wing_l, (524, 12))
+    prev.alpha_composite(wing_r, (780, 12))
+    prev.convert("RGB").save("/tmp/wasp_wings_preview.png")
+    print("Saved wing preview -> /tmp/wasp_wings_preview.png")
+    prev2 = Image.new("RGBA", (980, 420), (16, 42, 68, 255))
+    prev2.alpha_composite(outs[0], (14, 18))
+    prev2.alpha_composite(outs[1], (412, 82))
+    prev2.alpha_composite(outs[2], (678, 66))
+    prev2.convert("RGB").save(PREVIEW)
     print(f"Saved preview -> {PREVIEW}")
 
 

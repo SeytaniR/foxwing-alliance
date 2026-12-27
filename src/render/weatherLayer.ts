@@ -25,10 +25,11 @@ export class WeatherLayer {
   private readonly fogSprites: FogSprite[] = [];
   private readonly fogTex: Texture;
   private readonly precipG = new Graphics();
-  private readonly flashG = new Graphics();
+  readonly flashG = new Graphics();
   private animTime = 0;
 
   constructor(private readonly sprites: SpriteBank) {
+    this.lightG.blendMode = 'add';
     this.worldContainer.addChild(this.lightG);
     this.worldContainer.addChild(this.hazardG);
 
@@ -64,7 +65,7 @@ export class WeatherLayer {
       });
     }
 
-    this.screenContainer.addChild(this.tintG, this.fogContainer, this.precipG, this.flashG);
+    this.screenContainer.addChild(this.tintG, this.fogContainer, this.precipG);
   }
 
   private getRadTexture(key: RadSpriteKey): Texture {
@@ -94,9 +95,9 @@ export class WeatherLayer {
     g.clear();
     if (nightFactor <= 0.15) return;
     const a = (nightFactor - 0.15) / 0.85;
-    // Soft warm glow around player aircraft
-    g.circle(px, py, 108).fill({ color: 0xffe49a, alpha: 0.08 * a });
-    g.circle(px, py, 54).fill({ color: 0xfff2c2, alpha: 0.11 * a });
+    // Soft warm glow around player aircraft (additive above night veil)
+    g.circle(px, py, 108).fill({ color: 0xffe49a, alpha: 0.13 * a });
+    g.circle(px, py, 54).fill({ color: 0xfff2c2, alpha: 0.18 * a });
     // Forward searchlight cone
     const spread = 0.28;
     const len = 300;
@@ -106,7 +107,7 @@ export class WeatherLayer {
       .lineTo(px + Math.cos(angle - spread) * len, py + Math.sin(angle - spread) * len)
       .lineTo(px + Math.cos(angle + spread) * len, py + Math.sin(angle + spread) * len)
       .closePath()
-      .fill({ color: 0xffefc0, alpha: 0.12 * a });
+      .fill({ color: 0xffefc0, alpha: 0.2 * a });
   }
 
   private renderWorldHazards(sim: GameSimulation): void {
@@ -126,8 +127,8 @@ export class WeatherLayer {
       sp.rotation = d.rot;
       sp.width = 58; sp.height = 58;
       const pulse = 0.85 + 0.15 * Math.sin(this.animTime * 8 + i);
-      g.circle(d.x, d.y, 30 * pulse).fill({ color: 0x6cff48, alpha: 0.2 });
-      g.circle(d.x, d.y, 26).stroke({ width: 1.5, color: 0x9bff6e, alpha: 0.48 });
+      g.circle(d.x, d.y, 30 * pulse).fill({ color: 0x6cff48, alpha: 0.24 });
+      g.circle(d.x, d.y, 26).stroke({ width: 1.8, color: 0x9bff6e, alpha: 0.6 });
     }
 
     // 2. Lightning strike telegraphs & jagged sky bolts
@@ -136,21 +137,21 @@ export class WeatherLayer {
       if (!s.struck) {
         const prog = Math.min(1, s.timer / s.warnDur);
         const blink = 0.45 + 0.55 * Math.abs(Math.sin(s.timer * (10 + prog * 22)));
-        g.circle(s.x, s.y, s.radius).fill({ color: 0x76ecff, alpha: 0.08 + prog * 0.14 });
-        g.circle(s.x, s.y, s.radius).stroke({ width: 2.5, color: 0x8ef4ff, alpha: 0.55 * blink + 0.3 });
-        g.circle(s.x, s.y, s.radius * (1 - prog * 0.85)).stroke({ width: 1.8, color: 0xffffff, alpha: 0.72 * prog });
+        g.circle(s.x, s.y, s.radius).fill({ color: 0x76ecff, alpha: 0.1 + prog * 0.16 });
+        g.circle(s.x, s.y, s.radius).stroke({ width: 2.5, color: 0x8ef4ff, alpha: 0.62 * blink + 0.3 });
+        g.circle(s.x, s.y, s.radius * (1 - prog * 0.85)).stroke({ width: 2, color: 0xffffff, alpha: 0.82 * prog });
         for (let k = 0; k < 3; k++) {
           const a = s.seed + k * 2.09 + s.timer * 4.2;
           const ox = s.x + Math.cos(a) * s.radius * 0.92;
           const oy = s.y + Math.sin(a) * s.radius * 0.92;
           const mx = (s.x + ox) * 0.5 + (Math.random() - 0.5) * 18;
           const my = (s.y + oy) * 0.5 + (Math.random() - 0.5) * 18;
-          g.moveTo(ox, oy).lineTo(mx, my).lineTo(s.x, s.y).stroke({ width: 1.5, color: 0xc8faff, alpha: 0.65 * prog });
+          g.moveTo(ox, oy).lineTo(mx, my).lineTo(s.x, s.y).stroke({ width: 1.6, color: 0xc8faff, alpha: 0.78 * prog });
         }
       } else {
         const fade = Math.max(0, 1 - (s.timer - s.warnDur) / s.strikeDur);
-        g.circle(s.x, s.y, s.radius * (0.95 + (1 - fade) * 0.35)).fill({ color: 0xd0f8ff, alpha: 0.42 * fade });
-        g.circle(s.x, s.y, s.radius).stroke({ width: 4 * fade + 1, color: 0x72ecff, alpha: 0.9 * fade });
+        g.circle(s.x, s.y, s.radius * (0.95 + (1 - fade) * 0.35)).fill({ color: 0xd0f8ff, alpha: 0.48 * fade });
+        g.circle(s.x, s.y, s.radius).stroke({ width: 4 * fade + 1, color: 0x72ecff, alpha: 0.95 * fade });
         // Jagged bolt from high sky down to impact point
         const segs = 10;
         let bx = s.x + Math.sin(s.seed) * 90;
@@ -165,14 +166,14 @@ export class WeatherLayer {
         pts.push([s.x, s.y]);
         g.moveTo(pts[0][0], pts[0][1]);
         for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-        g.stroke({ width: 12 * fade + 2, color: 0x58e2ff, alpha: 0.46 * fade });
+        g.stroke({ width: 13 * fade + 2, color: 0x58e2ff, alpha: 0.58 * fade });
         g.moveTo(pts[0][0], pts[0][1]);
         for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
-        g.stroke({ width: 3.6 * fade + 0.8, color: 0xffffff, alpha: 0.98 * fade });
+        g.stroke({ width: 3.8 * fade + 0.8, color: 0xffffff, alpha: 1.0 * fade });
         // Side branch fork
         const fp = pts[5];
         g.moveTo(fp[0], fp[1]).lineTo(fp[0] + 58, fp[1] + 95).lineTo(fp[0] + 95, fp[1] + 195)
-          .stroke({ width: 2.2 * fade, color: 0xccf8ff, alpha: 0.8 * fade });
+          .stroke({ width: 2.4 * fade, color: 0xccf8ff, alpha: 0.9 * fade });
       }
     }
 
@@ -189,19 +190,19 @@ export class WeatherLayer {
         const prog = Math.min(1, b.timer / b.warnDur);
         const blink = 0.2 + 0.8 * Math.abs(Math.sin(b.timer * (11 + prog * 26)));
         const shaftW = b.halfWidth * 2 * (1.2 - prog * 0.25);
-        g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: shaftW, color: 0xffc848, alpha: 0.14 + blink * 0.26 });
+        g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: shaftW, color: 0xffd24c, alpha: 0.18 + blink * 0.3 });
         const railOff = b.halfWidth * (1.25 - prog * 0.25);
         for (const side of [-1, 1]) {
           g.moveTo(x1 + nx * railOff * side, y1 + ny * railOff * side)
             .lineTo(x2 + nx * railOff * side, y2 + ny * railOff * side)
-            .stroke({ width: 2.5, color: 0xfff3a8, alpha: 0.45 + blink * 0.55 });
+            .stroke({ width: 2.8, color: 0xfff5b0, alpha: 0.5 + blink * 0.5 });
         }
-        g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: 2.2 + blink * 2, color: 0xffffff, alpha: 0.28 + blink * 0.62 });
+        g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: 2.4 + blink * 2.2, color: 0xffffff, alpha: 0.34 + blink * 0.66 });
       } else {
         const fade = Math.max(0, 1 - (b.timer - b.warnDur) / b.fireDur);
-        g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: b.halfWidth * 2.7, color: 0xff6e18, alpha: 0.42 * fade });
-        g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: b.halfWidth * 1.9, color: 0xffd84c, alpha: 0.82 * fade });
-        g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: b.halfWidth * 0.85, color: 0xffffff, alpha: 0.98 * fade });
+        g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: b.halfWidth * 2.8, color: 0xff6814, alpha: 0.55 * fade });
+        g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: b.halfWidth * 1.95, color: 0xffe04a, alpha: 0.9 * fade });
+        g.moveTo(x1, y1).lineTo(x2, y2).stroke({ width: b.halfWidth * 0.9, color: 0xffffff, alpha: 1.0 * fade });
       }
     }
   }

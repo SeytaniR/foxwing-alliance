@@ -2,6 +2,11 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.12.1-alpha] - 2026-12-27
+### Melhorado
+- **Destaque luminoso noturno (`pixiRenderer.ts`, `weatherLayer.ts`):** `weather.worldContainer` (farol aditivo da aeronave, detritos radioativos, raios elétricos e feixes da Tempestade Solar) e `weather.flashG` foram elevados acima da camada de escurecimento noturno/atmosférico (`weather.screenContainer`), sincronizando `position`/`scale` com a câmera.
+- **Contraste dos perigos climáticos (`weatherLayer.ts`):** farol noturno agora usa `blendMode = 'add'` com brilho reforçado; raios, halos radioativos e feixes solares (aviso + disparo em 3 camadas) brilham com nitidez total mesmo durante **Noite** e **Madrugada**.
+
 ## [0.12.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **Ciclo dinâmico de Dia/Noite (`weather.ts`, `weatherLayer.ts`, `cloudLayer.ts`, `saveDb.ts`):** transições contínuas entre **Manhã**, **Tarde**, **Noite** e **Madrugada** (60 s por período, ciclo completo de 4 min), com iluminação atmosférica gradual, nuvens tingidas dinamicamente e farol/holofote quente na aeronave durante **Noite** e **Madrugada**. Progresso salvo no IndexedDB (`dayProgress` e `weather`).

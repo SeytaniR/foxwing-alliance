@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.8.1-alpha] - 2026-12-27
+### Melhorado e Adicionado
+- **Informações visíveis de todas as 20 Ultimates no Hangar (`hangarModal.ts`, `menuStyles.css`, `pt-BR.json`, `en-US.json`):**
+  - Adicionado painel de destaque **Ultimate Equipada** (`.fw-ult-detail`) acima da lista na aba `Ultimate` exibindo ícone, selo, nome, tag e **descrição completa sem corte**.
+  - Todos os 20 cards na lista agora exibem a **descrição inline visível** diretamente na tela (em 2 colunas no desktop e 1 coluna larga e legível no mobile vertical), sem depender de hover/tooltip.
+  - Preservada a posição de rolagem (`ultScrollTop`) ao selecionar uma Ultimate mais abaixo na lista, e tornado o emblema `.fw-preview-ult` no preview clicável para abrir direto a aba `Ultimate`.
+- **Núcleo Ultimate no modal Piloto & Talentos (`main.ts`):** exibida a seção **Núcleo Ultimate Equipado** com emblema, tecla (`ESP`/`SP`), nome, tag e descrição completa logo abaixo das habilidades `H1`/`H2`.
+
 ## [0.8.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **20 Ultimates Especiais (`tools/extract_ultimates.py`, `src/data/ultimates.ts`, `src/i18n/ultimates-*.json`):** extraídos os 20 emblemas únicos transparentes (`128×128` RGBA) da folha `1798362255604.jpg` em `public/assets/ultimates/` (sem vazamento de bordas), com cache-buster `?v=${__APP_VERSION__}`, nome, tag e descrição em `pt-BR` e `en-US`.

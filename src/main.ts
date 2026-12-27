@@ -5,6 +5,7 @@ import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
 import { getHeroDef, HeroId } from './data/heroes';
 import { getHeroSkills } from './data/skills';
+import { getUltimateDef } from './data/ultimates';
 import { PILOT_TREE } from './data/pilotTree';
 import { FiniteWorldMap } from './core/worldGen';
 import { GameSimulation } from './core/simulation';
@@ -115,6 +116,7 @@ async function bootstrap(): Promise<void> {
     const card = document.createElement('div');
     card.className = 'fw-panel fw-modal';
     const [sk1, sk2] = getHeroSkills(sim.heroId);
+    const eqUlt = getUltimateDef(sim.build.slots.ultimate);
     const renderSk = (lbl: string, sk: typeof sk1) => `<div class="fw-modal-skill-card"><img src="${sk.icon}" alt="${t(sk.nameKey)}" />
       <div class="fw-skill-body"><div class="fw-skill-head"><span class="fw-skill-key">${lbl}</span><span class="fw-skill-name">${t(sk.nameKey)}</span><span class="fw-skill-cd">${t(sk.tagKey)} · ${sk.cooldownSec}s</span></div>
       <div class="fw-skill-desc" style="-webkit-line-clamp:3">${t(sk.descKey)}</div></div></div>`;
@@ -126,6 +128,8 @@ async function bootstrap(): Promise<void> {
       <div style="font-size:11px;color:#9eff92">${t('pilot.level', { n: sim.player.pilotLevel })} · ${t('pilot.xp', { cur: sim.player.pilotXp, max: 100 + (sim.player.pilotLevel - 1) * 65 })}</div></div></div>
       <div class="fw-modal-skills-title">${t('pilot.skills_heading')}</div>
       <div class="fw-modal-skills">${renderSk('H1', sk1)}${renderSk('H2', sk2)}</div>
+      <div class="fw-modal-skills-title">${t('pilot.ult_heading')}</div>
+      <div class="fw-modal-skill-card"><img src="${eqUlt.icon}" alt="${t(eqUlt.nameKey)}" /><div class="fw-skill-body"><div class="fw-skill-head"><span class="fw-skill-key">${t('hud.special')}</span><span class="fw-skill-name">${t(eqUlt.nameKey)}</span><span class="fw-skill-cd">${t(eqUlt.tagKey)}</span></div><div class="fw-skill-desc" style="-webkit-line-clamp:3">${t(eqUlt.descKey)}</div></div></div>
       <div class="fw-subtitle" style="margin:0 0 2px">${t('pilot.skills_note')}</div>
       <div class="fw-slot-grid">${PILOT_TREE.map((n) => `<div class="fw-chip" style="border-color:#d6ae60"><div class="fw-chip-top"><span>${t(n.nameKey)}</span><span>0/${n.maxRank}</span></div><span class="fw-chip-tag">${t(n.descKey)}</span></div>`).join('')}</div>
       <div class="fw-subtitle" style="margin:2px 0 0">${t('pilot.soon')}</div>`;

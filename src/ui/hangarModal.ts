@@ -35,6 +35,7 @@ export class HangarModal {
   private previewCanvas = document.createElement('canvas');
   private previewCtx: CanvasRenderingContext2D;
   private raf = 0;
+  private ultScrollTop = 0;
 
   constructor(
     current: AircraftBuild,
@@ -131,10 +132,12 @@ export class HangarModal {
     const shortName = t(this.hero.nameKey).replace(/^Cmd\.\s+|^Prof\.\s+/, '').split(' ')[0];
     pilotTag.innerHTML = `<img src="${this.hero.portrait}" alt="" /><span>${shortName}</span>`;
     const eqUlt = getUltimateDef(this.draft.slots.ultimate);
-    const ultTag = document.createElement('div');
+    const ultTag = document.createElement('button');
+    ultTag.type = 'button';
     ultTag.className = 'fw-preview-ult';
     ultTag.title = `${t(eqUlt.nameKey)} — ${t(eqUlt.descKey)}`;
     ultTag.innerHTML = `<img src="${eqUlt.icon}" alt="${t(eqUlt.nameKey)}" />`;
+    ultTag.addEventListener('click', () => { this.activeSlot = 'ultimate'; this.render(); this.startLoop(); });
     stageBox.append(pilotTag, ultTag);
 
     const st = computeAircraftStats(this.draft, this.hero);
@@ -172,12 +175,20 @@ export class HangarModal {
       tabBar.appendChild(tb);
     }
 
-    const hint = document.createElement('div');
-    hint.className = 'fw-slot-hint';
-    hint.textContent = t(`slot_hint.${this.activeSlot}`);
+    const isUlt = this.activeSlot === 'ultimate';
+    let topInfo: HTMLElement;
+    if (isUlt) {
+      topInfo = document.createElement('div');
+      topInfo.className = 'fw-ult-detail';
+      topInfo.innerHTML = `<img src="${eqUlt.icon}" alt="${t(eqUlt.nameKey)}" /><div class="fw-ult-detail-body"><div class="fw-ult-detail-head"><span class="fw-ult-badge">${t('hangar.ult_equipped')}</span><strong>${t(eqUlt.nameKey)}</strong><span class="fw-ult-tag">${t(eqUlt.tagKey)}</span></div><div class="fw-ult-detail-desc">${t(eqUlt.descKey)}</div></div>`;
+    } else {
+      topInfo = document.createElement('div');
+      topInfo.className = 'fw-slot-hint';
+      topInfo.textContent = t(`slot_hint.${this.activeSlot}`);
+    }
 
     const grid = document.createElement('div');
-    grid.className = `fw-mod-grid ${this.activeSlot === 'ultimate' ? 'fw-ult-grid' : ''}`;
+    grid.className = `fw-mod-grid ${isUlt ? 'fw-ult-grid' : ''}`;
     for (const m of MODULES[this.activeSlot]) {
       const ms = getModuleState(this.draft, this.activeSlot, m.id);
       const rMeta = RARITY_META[ms.rarity];
@@ -185,14 +196,20 @@ export class HangarModal {
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.className = `fw-mod-tile ${selected ? 'selected' : ''}`;
-      if (this.activeSlot === 'ultimate') tile.title = t(getUltimateDef(m.id).descKey);
       // ONLY the border color reflects rarity (Rule 13!)
       tile.style.borderColor = rMeta.border;
       const bodyInfo = document.createElement('div');
       bodyInfo.className = 'fw-mod-info';
-      bodyInfo.innerHTML = `<div class="fw-mod-name">${t(m.nameKey)}</div><div class="fw-mod-tag">${t(m.tagKey)}</div><div class="fw-mod-meta">${t('hangar.lvl', { n: ms.level })}${selected ? ' · ✓' : ''}</div>`;
+      if (isUlt) {
+        const uDef = getUltimateDef(m.id);
+        tile.title = t(uDef.descKey);
+        bodyInfo.innerHTML = `<div class="fw-mod-name">${t(m.nameKey)}</div><div class="fw-mod-meta">${t(m.tagKey)} · ${t('hangar.lvl', { n: ms.level })}${selected ? ' · ✓' : ''}</div><div class="fw-ult-desc">${t(uDef.descKey)}</div>`;
+      } else {
+        bodyInfo.innerHTML = `<div class="fw-mod-name">${t(m.nameKey)}</div><div class="fw-mod-tag">${t(m.tagKey)}</div><div class="fw-mod-meta">${t('hangar.lvl', { n: ms.level })}${selected ? ' · ✓' : ''}</div>`;
+      }
       tile.append(this.makeThumb(this.activeSlot, m.id), bodyInfo);
       tile.addEventListener('click', () => {
+        if (isUlt) this.ultScrollTop = grid.scrollTop;
         this.draft.slots[this.activeSlot] = m.id;
         this.render();
         this.startLoop();
@@ -200,7 +217,7 @@ export class HangarModal {
       grid.appendChild(tile);
     }
 
-    right.append(tabBar, hint, grid);
+    right.append(tabBar, topInfo, grid);
     body.append(left, right);
 
     const foot = document.createElement('div');
@@ -213,5 +230,6 @@ export class HangarModal {
 
     card.append(head, body, foot);
     this.el.appendChild(card);
+    if (isUlt) grid.scrollTop = this.ultScrollTop;
   }
 }

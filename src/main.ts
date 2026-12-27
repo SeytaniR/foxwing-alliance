@@ -77,6 +77,7 @@ async function bootstrap(): Promise<void> {
       rivets: sim.player.rivets, talents: sim.talents, playTimeSec: sim.player.playTimeSec, kills: sim.player.kills,
       posX: sim.player.x, posY: sim.player.y, worldSeed: sim.world.seed,
       worldTier: sim.worldTier, clearedPoiIds: sim.pois.pois.filter((q) => q.cleared).map((q) => q.id),
+      dayProgress: sim.weather.dayProgress, weather: sim.weather.weather,
       build: sim.build, updatedAt: Date.now()
     };
     saves[activeSlot] = data;
@@ -146,7 +147,8 @@ async function bootstrap(): Promise<void> {
       world, heroId, existing?.build ?? initialBuild ?? createDefaultBuild(),
       existing?.posX ?? 0, existing?.posY ?? 0,
       existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0,
-      existing?.rivets ?? 0, existing?.talents ?? {}, existing?.worldTier ?? 1, existing?.clearedPoiIds ?? []
+      existing?.rivets ?? 0, existing?.talents ?? {}, existing?.worldTier ?? 1, existing?.clearedPoiIds ?? [],
+      existing?.dayProgress ?? 0.35, existing?.weather ?? 'clear'
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';

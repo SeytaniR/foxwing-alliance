@@ -16,28 +16,27 @@ import { updateUltimateSystems } from './ultimateSystems';
 import { computeEnemyScaling, getRingDef, getZoneAt, toRomanTier } from '../data/worldZones';
 import { createPoiState, PoiSystemState, updatePoiSystem } from './poiSystem';
 import { createAscensionState, updateAscensionAndBeacons } from './ascensionSystem';
+import { clearWeatherHazards, createWeatherState, updateWeatherSystem, WeatherState } from './weatherSystem';
+import type { WeatherKind } from '../data/weather';
 import { t } from '../i18n';
 
 export class GameSimulation {
-  readonly enemyPool: ObjectPool<PooledEnemy>;
-  readonly projPool: ObjectPool<PooledProjectile>;
-  readonly particlePool: ObjectPool<PooledParticle>;
-  readonly skills = createSkillRuntimeState();
-  readonly ascension = createAscensionState();
-  readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = [];
-  readonly world: FiniteWorldMap;
+  readonly enemyPool: ObjectPool<PooledEnemy>; readonly projPool: ObjectPool<PooledProjectile>; readonly particlePool: ObjectPool<PooledParticle>;
+  readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState;
+  readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
   heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; stats: ComputedStats; player: PlayerState;
   worldTier: number; pois: PoiSystemState; time = 0; lensFlashAlpha = 0;
   private nextEnemyId = 1; private spawnTimer = 0.9; private readonly cb: SimCallbacks;
-
   constructor(
     world: FiniteWorldMap, heroId: HeroId, build: AircraftBuild, posX = 0, posY = 0,
     pilotLevel = 1, pilotXp = 0, kills = 0, playTimeSec = 0, rivets = 0,
-    talents: Record<string, number> = {}, worldTier = 1, clearedPoiIds: string[] = []
+    talents: Record<string, number> = {}, worldTier = 1, clearedPoiIds: string[] = [],
+    dayProgress = 0.35, weatherKind: WeatherKind = 'clear'
   ) {
     this.world = world; this.heroId = heroId; this.build = build; this.talents = { ...talents };
     this.worldTier = Math.max(1, Math.floor(worldTier));
     this.pois = createPoiState(world.seed, this.worldTier, clearedPoiIds);
+    this.weather = createWeatherState(dayProgress, weatherKind);
     this.stats = computeAircraftStats(build, getHeroDef(heroId), this.talents);
 
     this.enemyPool = new ObjectPool<PooledEnemy>(16, WORLD_CONFIG.maxActiveEnemies, createEmptyEnemy, resetEnemy);
@@ -107,11 +106,11 @@ export class GameSimulation {
     const p = this.player; p.hp = p.maxHp; p.shield = p.maxShield; p.invuln = 1.4; p.poisonTimer = 0; p.boostFuel = 1;
     p.hooked = false; p.kbVx = 0; p.kbVy = 0; p.skill1Cd = 0; p.skill2Cd = 0;
     this.ascension.active = false; this.ascension.bossId = 0; this.ascension.phase2Summoned = false;
-    resetSkillRuntimeState(this.skills); this.projPool.releaseAll();
+    resetSkillRuntimeState(this.skills); clearWeatherHazards(this.weather); this.projPool.releaseAll();
   }
   teleportTo(x: number, y: number, label: string): void {
     this.clearEnemies(); const p = this.player; p.x = x; p.y = y; p.invuln = 1.6; p.kbVx = 0; p.kbVy = 0; p.hooked = false;
-    this.ascension.active = false; this.ascension.bossId = 0;
+    this.ascension.active = false; this.ascension.bossId = 0; clearWeatherHazards(this.weather);
     this.cb.spawnParticle('ring', x, y, 0, 0, 14, '#58ffd2', 0.45, 160);
     this.cb.spawnFloat(x, y - 38, t('world.warped', { name: label }), '#7affdf'); this.events.push({ type: 'dash' });
   }
@@ -265,6 +264,7 @@ export class GameSimulation {
       (xp, rivets) => { p.rivets += rivets; this.onKill(p.x, p.y, xp, 0); this.cb.spawnFloat(p.x, p.y - 54, t('world.boss_defeated', { rivets }), '#ffd84c'); this.ascendWorldTier(); }
     );
     const z = getZoneAt(p.x, p.y, this.worldTier); const rDef = getRingDef(z.ring); this.spawnTimer -= dt;
+    updateWeatherSystem(dt, this.weather, p, this.stats.hitboxRadius, z.ring, z.isSafe, this.worldTier, this.cb);
     if (!z.isSafe && !this.pois.activePoiId && !this.ascension.active && this.spawnTimer <= 0 && this.enemyPool.activeCount < rDef.maxActiveEnemies && p.hp > 0) {
       this.spawnTimer = rDef.spawnInterval; const roll = Math.random();
       if (roll < 0.34) this.spawnAaTurret(420); else if (roll < 1 - rDef.bossChance) this.spawnKind('kamikaze'); else this.spawnKind(Math.random() < 0.5 ? 'crab' : 'centipede');

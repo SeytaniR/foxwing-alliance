@@ -2,6 +2,18 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.12.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **Ciclo dinâmico de Dia/Noite (`weather.ts`, `weatherLayer.ts`, `cloudLayer.ts`, `saveDb.ts`):** transições contínuas entre **Manhã**, **Tarde**, **Noite** e **Madrugada** (60 s por período, ciclo completo de 4 min), com iluminação atmosférica gradual, nuvens tingidas dinamicamente e farol/holofote quente na aeronave durante **Noite** e **Madrugada**. Progresso salvo no IndexedDB (`dayProgress` e `weather`).
+- **6 climas dinâmicos com perigos reais (`weatherSystem.ts`, `weatherLayer.ts`, `audioEngine.ts`, `pack_atlas.py`):**
+  - **Sol:** raios diagonais dourados na atmosfera.
+  - **Chuva:** 75 riscos de chuva inclinados e nuvens escurecidas aceleradas.
+  - **Neblina:** bancos suaves de névoa deslizando pela tela.
+  - **Tempestade Radioativa:** névoa/vinheta verde pulsante, partículas de fallout, cliques de contador Geiger e detritos reais empacotados no atlas (`rad_barrel`, `rad_crystal`, `rad_mine`) que causam dano e corrosão ao colidir.
+  - **Tempestade de Raios:** anéis ciano telegrafando o alvo com arcos elétricos convergentes seguidos de raios bifurcados vindos do céu, flash de tela, trovão e empurrão.
+  - **Tempestade Solar:** feixes de luz dourados atravessam a atmosfera piscando rapidamente no céu como aviso de pouco tempo para desviar antes do disparo de plasma em 3 camadas (`corona / ouro / núcleo branco`), flash âmbar e efeito sonoro próprio.
+- **HUD minimalista, polimento mobile e QA (`hud.ts`, `hudBannerHelper.ts`, `worldStyles.css`, `weather-*.json`, `gmPanel.ts`):** adicionada pílula compacta de período + clima abaixo da zona (`.fw-weather-pill`), alertas temporários ao iniciar tempestades, `atlas.png` com cache-busting `?v=${__APP_VERSION__}`, ajuste de espaçamento mobile (`390×844`) corrigindo a quebra do algarismo romano `I` no banner do **Soberano da Colmeia**, e atalhos QA **`Período ☀/🌙`** e **`Clima ⛈`** (exclusivos do build QA).
+
 ## [0.11.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **Sinalizadores Aliados & Teletransporte (`ascensionSystem.ts`, `poiVisuals.ts`, `minimap.ts`, `worldModal.ts`, `simulation.ts`):** a Base Segura (`0E 0N`) e todos os setores (POIs) liberados agora atuam como **Sinalizadores Aliados** com plataforma dupla verde-ciano no chão, ícone de cruz/losango no minimapa e reparo aéreo passivo (`+16 HP/s`, `+22 escudo/s` ao sobrevoar). A nova aba **Sinalizadores** no modal do mapa lista todos os destinos desbloqueados com distância e botão **Teleportar ✦**.

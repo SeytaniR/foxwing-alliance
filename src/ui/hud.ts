@@ -33,6 +33,7 @@ export class HudView {
   private readonly minimap = new Minimap(96);
   private readonly coords = document.createElement('div');
   private readonly zoneBtn = document.createElement('button');
+  private readonly weatherPill = document.createElement('div');
   private readonly poiBanner = document.createElement('div');
   private readonly zoneToast = document.createElement('div');
   private readonly borderWarn = document.createElement('div');
@@ -45,7 +46,7 @@ export class HudView {
   private customLayout: Record<string, ControlPosition>;
   private keybinds: KeyBinds;
   private lastChipKey = '';
-  private readonly wbState: WorldBannerState = { lastZoneKey: '', lastPoiKey: '', lastRing: -1, toastTimer: 0 };
+  private readonly wbState: WorldBannerState = { lastZoneKey: '', lastWeatherKey: '', lastWeather: '', lastPoiKey: '', lastRing: -1, toastTimer: 0 };
   private activeHeroId: HeroId | null = null;
   private activeUltimateId: string | null = null;
 
@@ -110,7 +111,8 @@ export class HudView {
     this.zoneBtn.type = 'button';
     this.zoneBtn.className = 'fw-zone-pill';
     this.zoneBtn.addEventListener('click', () => this.cbs.onOpenWorld());
-    tr.append(mapWrap, this.coords, this.zoneBtn);
+    this.weatherPill.className = 'fw-weather-pill';
+    tr.append(mapWrap, this.coords, this.zoneBtn, this.weatherPill);
 
     this.poiBanner.className = 'fw-poi-banner';
     this.zoneToast.className = 'fw-zone-toast';
@@ -183,7 +185,7 @@ export class HudView {
     this.borderWarn.textContent = t('hud.border_warn');
     this.hangarBtn.textContent = t('hud.hangar');
     this.gearBtn.setAttribute('aria-label', t('settings.title'));
-    this.lastChipKey = ''; this.wbState.lastZoneKey = ''; this.wbState.lastPoiKey = '';
+    this.lastChipKey = ''; this.wbState.lastZoneKey = ''; this.wbState.lastWeatherKey = ''; this.wbState.lastPoiKey = '';
   }
 
   private bindJoystick(): void {
@@ -219,7 +221,7 @@ export class HudView {
     const p = sim.player;
     this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
     this.borderWarn.classList.toggle('visible', p.borderWarn);
-    updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
+    updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
     const hero = getHeroDef(sim.heroId);
     const ultId = sim.build.slots.ultimate ?? DEFAULT_ULTIMATE_ID;
     if (this.activeHeroId !== hero.id || this.activeUltimateId !== ultId) {

@@ -3,6 +3,7 @@ import { RARITY_ORDER } from '../data/balance';
 import type { GameSimulation } from '../core/simulation';
 import { HEROES } from '../data/heroes';
 import { SLOT_ORDER } from '../data/modules';
+import { cycleTimeOfDay, cycleWeather } from '../core/weatherSystem';
 
 /**
  * Isolated GM QA Panel (Rule 17).
@@ -63,6 +64,8 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   });
   mk(t('gm.spawn_supreme'), (s) => { s.startAscensionTrial(); });
   mk(t('gm.next_world'), (s) => { s.ascendWorldTier(); onBuildChange(); });
+  mk(t('gm.next_time'), (s) => { cycleTimeOfDay(s.weather); });
+  mk(t('gm.next_weather'), (s) => { cycleWeather(s.weather); });
   mk(t('gm.level_up'), (s) => {
     for (const sl of SLOT_ORDER) {
       const k = `${sl}:${s.build.slots[sl]}`;

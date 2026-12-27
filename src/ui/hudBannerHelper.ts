@@ -1,25 +1,30 @@
 import { getLocale, t } from '../i18n';
 import type { GameSimulation } from '../core/simulation';
 import { getZoneAt, POIS_FOR_ASCENSION, toRomanTier } from '../data/worldZones';
+import { HAZARD_WEATHERS, TIME_ICONS, WEATHER_COLORS, WEATHER_ICONS } from '../data/weather';
 import { getActivePoiSnapshot } from '../core/poiSystem';
 import { getActiveSupremeBoss } from '../core/ascensionSystem';
 
 export interface WorldBannerEls {
   zoneBtn: HTMLButtonElement;
+  weatherPill: HTMLElement;
   zoneToast: HTMLElement;
   poiBanner: HTMLElement;
 }
 
 export interface WorldBannerState {
   lastZoneKey: string;
+  lastWeatherKey: string;
+  lastWeather: string;
   lastPoiKey: string;
   lastRing: number;
   toastTimer: number;
 }
 
 /**
- * Updates the top-right danger-zone pill, transient ring-crossing toast,
- * and the top-center banner (Supreme Sovereign HP bar OR active POI wave).
+ * Updates the top-right danger-zone pill, compact weather/time pill,
+ * transient ring-crossing & storm-alert toasts, and the top-center banner
+ * (Supreme Sovereign HP bar OR active POI wave).
  */
 export function updateWorldAndBannerHud(
   sim: GameSimulation,
@@ -44,6 +49,23 @@ export function updateWorldAndBannerHud(
       st.toastTimer = 2.4;
     }
     st.lastRing = z.ring;
+  }
+
+  const ws = sim.weather;
+  const wKey = `${ws.timeOfDay}:${ws.weather}:${getLocale()}`;
+  if (st.lastWeatherKey !== wKey) {
+    st.lastWeatherKey = wKey;
+    const isStorm = HAZARD_WEATHERS.has(ws.weather);
+    els.weatherPill.className = isStorm ? 'fw-weather-pill storm' : 'fw-weather-pill';
+    els.weatherPill.style.borderColor = WEATHER_COLORS[ws.weather];
+    els.weatherPill.textContent = `${TIME_ICONS[ws.timeOfDay]} ${t('time.' + ws.timeOfDay)} · ${WEATHER_ICONS[ws.weather]} ${t('weather.' + ws.weather + '_short')}`;
+    if (st.lastWeather !== '' && st.lastWeather !== ws.weather && isStorm) {
+      els.zoneToast.textContent = t('weather.storm_alert', { name: t('weather.' + ws.weather) });
+      els.zoneToast.style.borderColor = WEATHER_COLORS[ws.weather];
+      els.zoneToast.classList.add('visible');
+      st.toastTimer = 2.6;
+    }
+    st.lastWeather = ws.weather;
   }
 
   if (st.toastTimer > 0) {

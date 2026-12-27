@@ -162,7 +162,13 @@ export type SimEvent =
   | { type: 'drone_launch' }
   | { type: 'kamikaze_boom' }
   | { type: 'armor_hit' }
-  | { type: 'skill_fx'; fx: 'mobility' | 'defense' | 'attack' | 'emp' | 'buff' | 'heal' | 'tactical' };
+  | { type: 'skill_fx'; fx: 'mobility' | 'defense' | 'attack' | 'emp' | 'buff' | 'heal' | 'tactical' }
+  | { type: 'weather_thunder' }
+  | { type: 'weather_lightning_warn' }
+  | { type: 'weather_solar_warn' }
+  | { type: 'weather_solar_fire' }
+  | { type: 'weather_geiger' }
+  | { type: 'weather_rad_hit' };
 
 export interface PlayerState {
   id: number;

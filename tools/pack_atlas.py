@@ -50,6 +50,7 @@ SHEET_ASSETS = [
     ("assets_src/sprites/crab_hull.png", ["crab_hull_0", "crab_hull_1", "crab_hull_2", "crab_hull_3"]),
     ("assets_src/sprites/centipede_parts.png", ["centipede_head", "centipede_body", "centipede_tail"]),
     ("assets_src/sprites/kamikaze_drone.png", ["kamikaze_0", "kamikaze_1"]),
+    ("assets_src/sprites/rad_hazards.png", ["rad_barrel", "rad_crystal", "rad_mine"]),
 ]
 
 PAD = 2

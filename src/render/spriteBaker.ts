@@ -1,6 +1,8 @@
 import { AircraftBuild, HULL_SOCKETS, HullSocket } from '../data/modules';
 import { ATLAS_FRAMES, ATLAS_URL } from '../data/atlasFrames';
 
+declare const __APP_VERSION__: string;
+
 export interface BakedAircraft {
   canvas: HTMLCanvasElement;
   shadowCanvas: HTMLCanvasElement;
@@ -24,7 +26,7 @@ export class SpriteBank {
       img.decoding = 'async';
       img.onload = () => resolve(img);
       img.onerror = () => resolve(null);
-      img.src = ATLAS_URL;
+      img.src = `${ATLAS_URL}?v=${__APP_VERSION__}`;
     });
     if (!atlas) {
       onProgress?.(100);

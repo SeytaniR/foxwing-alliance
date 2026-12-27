@@ -1,6 +1,7 @@
 import type { AircraftBuild } from '../data/modules';
 import type { HeroId } from '../data/heroes';
 import type { LocaleId } from '../i18n';
+import type { WeatherKind } from '../data/weather';
 
 export const MAX_SAVE_SLOTS = 5;
 export const SAVE_SCHEMA_VERSION = 1;
@@ -41,6 +42,8 @@ export interface SaveSlotData {
   worldSeed: number;
   worldTier?: number;
   clearedPoiIds?: string[];
+  dayProgress?: number;
+  weather?: WeatherKind;
   build: AircraftBuild;
   updatedAt: number;
 }

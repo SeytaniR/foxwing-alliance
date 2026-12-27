@@ -74,15 +74,18 @@ export class CloudLayer {
     return r - h;
   }
 
-  update(camX: number, camY: number, dt: number): void {
-    this.driftX += 18 * dt;
-    this.driftY += 8 * dt;
+  update(camX: number, camY: number, dt: number, tint = 0xffffff, alphaMul = 1): void {
+    const stormMul = alphaMul > 1.1 ? 1.45 : 1;
+    this.driftX += 18 * stormMul * dt;
+    this.driftY += 8 * stormMul * dt;
     for (let i = 0; i < this.puffs.length; i++) {
       const p = this.puffs[i];
       // Subtle 0.88x altitude parallax so clouds clearly sit below the flying plane
       const wx = camX + this.wrap(p.ox + this.driftX * p.speedMul - camX * 0.88, this.spanW);
       const wy = camY + this.wrap(p.oy + this.driftY * p.speedMul - camY * 0.88, this.spanH);
       p.sprite.position.set(wx, wy);
+      p.sprite.tint = tint;
+      p.sprite.alpha = Math.min(0.62, p.alpha * alphaMul);
     }
   }
 

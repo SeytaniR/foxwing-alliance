@@ -9,32 +9,32 @@ export const ATLAS_FRAMES: Record<string, readonly [number, number, number, numb
     192
   ],
   "crab_hook": [
-    1432,
+    1822,
     228,
     96,
     96
   ],
   "aa_base": [
-    1530,
+    1920,
     228,
     96,
     96
   ],
   "aa_turret": [
-    1628,
-    228,
+    2,
+    358,
     96,
     96
   ],
   "aa_ruin": [
-    1726,
-    228,
+    100,
+    358,
     96,
     96
   ],
   "player_bomb": [
-    1824,
-    228,
+    198,
+    358,
     64,
     64
   ],
@@ -63,25 +63,25 @@ export const ATLAS_FRAMES: Record<string, readonly [number, number, number, numb
     128
   ],
   "mod_cabin_ace": [
-    1890,
-    228,
+    264,
+    358,
     64,
     64
   ],
   "mod_cabin_dome": [
-    1956,
-    228,
+    330,
+    358,
     64,
     64
   ],
   "mod_cabin_tesla": [
-    2,
+    396,
     358,
     64,
     64
   ],
   "mod_cabin_gunner": [
-    68,
+    462,
     358,
     64,
     64
@@ -129,49 +129,49 @@ export const ATLAS_FRAMES: Record<string, readonly [number, number, number, numb
     128
   ],
   "mod_wpn_mg": [
-    134,
+    528,
     358,
     64,
     64
   ],
   "mod_wpn_cannon": [
-    200,
+    594,
     358,
     64,
     64
   ],
   "mod_wpn_gatling": [
-    266,
+    660,
     358,
     64,
     64
   ],
   "mod_wpn_tesla": [
-    332,
+    726,
     358,
     64,
     64
   ],
   "mod_wpn_side_pod": [
-    398,
+    792,
     358,
     64,
     64
   ],
   "mod_wpn_flamer": [
-    464,
+    858,
     358,
     64,
     64
   ],
   "mod_wpn_turret": [
-    530,
+    924,
     358,
     64,
     64
   ],
   "mod_wpn_shield_gen": [
-    596,
+    990,
     358,
     64,
     64
@@ -226,6 +226,24 @@ export const ATLAS_FRAMES: Record<string, readonly [number, number, number, numb
   ],
   "kamikaze_1": [
     1302,
+    228,
+    128,
+    128
+  ],
+  "rad_barrel": [
+    1432,
+    228,
+    128,
+    128
+  ],
+  "rad_crystal": [
+    1562,
+    228,
+    128,
+    128
+  ],
+  "rad_mine": [
+    1692,
     228,
     128,
     128

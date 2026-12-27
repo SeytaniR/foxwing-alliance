@@ -118,6 +118,27 @@ export class AudioEngine {
           else if (ev.fx === 'tactical') { this.tone('square', 680, 960, 0.14, 0.1); setTimeout(() => this.tone('square', 960, 1180, 0.14, 0.08), 80); }
           else { this.tone('triangle', 220, 62, 0.28, 0.22); this.noise('lowpass', 980, 180, 0.26, 0.18); }
           break;
+        case 'weather_thunder':
+          this.noise('lowpass', 420, 65, 0.75, 0.3); this.tone('triangle', 85, 26, 0.55, 0.24);
+          break;
+        case 'weather_lightning_warn':
+          this.noise('bandpass', 1800, 3200, 0.18, 0.11); this.tone('sawtooth', 640, 1320, 0.16, 0.07);
+          break;
+        case 'weather_solar_warn':
+          this.tone('sine', 1240, 1680, 0.12, 0.09);
+          setTimeout(() => this.tone('sine', 1560, 1980, 0.12, 0.08), 120);
+          break;
+        case 'weather_solar_fire':
+          this.tone('sawtooth', 520, 110, 0.42, 0.22); this.noise('bandpass', 2400, 420, 0.46, 0.24);
+          break;
+        case 'weather_geiger':
+          this.tone('square', 2600, 1800, 0.018, 0.05);
+          setTimeout(() => this.tone('square', 2600, 1800, 0.018, 0.05), 55);
+          setTimeout(() => this.tone('square', 2600, 1800, 0.018, 0.05), 135);
+          break;
+        case 'weather_rad_hit':
+          this.noise('bandpass', 1600, 500, 0.3, 0.2); this.tone('sawtooth', 290, 95, 0.24, 0.18);
+          break;
       }
     }
   }

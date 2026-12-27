@@ -11,6 +11,7 @@ import { updateLeviathanBoss } from './bossLeviathanSystem';
 import { updateWaspQueenBoss } from './bossWaspSystem';
 import { updateColossusBoss } from './bossColossusSystem';
 import { updateBeeQueenBoss, updateBeeWorker, updateHiveCarrierBoss } from './bossHiveSystem';
+import { updateStarfishBoss } from './bossStarfishSystem';
 
 export { createEmptyEnemy, findLandSpawn, getEnemyClosestPoint, resetEnemy, spawnEnemyFromPool } from './enemyHelpers';
 export type { SimCallbacks } from './enemyHelpers';
@@ -55,6 +56,7 @@ export function updateEnemies(
     if (e.kind === 'hive_carrier') { updateHiveCarrierBoss(dt, e, player, enemyPool, projPool, cb, hitboxR, spawnMinion); continue; }
     if (e.kind === 'bee_queen') { updateBeeQueenBoss(dt, e, player, enemyPool, projPool, bossHazards, cb, hitboxR, spawnMinion); continue; }
     if (e.kind === 'bee_worker') { updateBeeWorker(dt, e, player, enemyPool, cb, hitboxR); continue; }
+    if (e.kind === 'starfish') { updateStarfishBoss(dt, e, player, enemyPool, projPool, cb, hitboxR); continue; }
 
     const dx = player.x - e.x;
     const dy = player.y - e.y;

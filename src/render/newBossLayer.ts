@@ -7,10 +7,11 @@ import {
   drawBossHazards, drawColossusLocalFx, drawLeviathanLocalFx,
   drawLeviathanWorldFx, drawWaspLocalFx, drawWaspWorldFx
 } from './bossAnimFx';
+import { drawStarfishLocalFx, drawStarfishWorldFx } from './starfishVisuals';
 
 declare const __APP_VERSION__: string;
 
-type BossTexKey = 'leviathan' | 'wasp_queen' | 'wasp_queen_body' | 'wasp_queen_wing_l' | 'wasp_queen_wing_r' | 'colossus';
+type BossTexKey = 'leviathan' | 'wasp_queen' | 'wasp_queen_body' | 'wasp_queen_wing_l' | 'wasp_queen_wing_r' | 'colossus' | 'starfish' | 'starfish_p2';
 
 interface BossRig {
   container: Container;
@@ -43,10 +44,8 @@ function loadBossPng(key: BossTexKey, needShadow: boolean, onReady: (tex: Textur
 }
 
 /**
- * Hybrid articulated painted + animated vector renderer for the 3 major bosses:
- * - Leviathan: spinning propellers, 6 rocket/turbine exhaust flames, molten furnace & P2 beam
- * - Wasp Queen: flapping left/right painted wings, wingbeat vortex, emerald stinger jet & hex shields
- * - Colossus: rolling 4 tank treads, rear rocket exhausts, muzzle flashes, reactor iris & 6-pip bar
+ * Hybrid articulated painted + animated vector renderer for the major bosses:
+ * - Leviathan, Wasp Queen, Colossus, and Iron Starfish (with Phase 2 sprite swap!)
  */
 export class NewBossLayer {
   readonly groundContainer = new Container();
@@ -57,7 +56,7 @@ export class NewBossLayer {
   private readonly airFxG = new Graphics();
 
   private readonly tex: Partial<Record<BossTexKey, Texture>> = {};
-  private readonly shad: Partial<Record<'leviathan' | 'wasp_queen', Texture>> = {};
+  private readonly shad: Partial<Record<'leviathan' | 'wasp_queen' | 'starfish', Texture>> = {};
   private readonly rigs = new Map<number, BossRig>();
   private readonly shadows = new Map<number, Sprite>();
 
@@ -71,6 +70,8 @@ export class NewBossLayer {
     loadBossPng('wasp_queen_wing_l', false, (t) => { this.tex.wasp_queen_wing_l = t; });
     loadBossPng('wasp_queen_wing_r', false, (t) => { this.tex.wasp_queen_wing_r = t; });
     loadBossPng('colossus', false, (t) => { this.tex.colossus = t; });
+    loadBossPng('starfish', true, (t, s) => { this.tex.starfish = t; if (s) this.shad.starfish = s; });
+    loadBossPng('starfish_p2', false, (t) => { this.tex.starfish_p2 = t; });
   }
 
   private ensureRig(e: PooledEnemy): BossRig {
@@ -110,6 +111,10 @@ export class NewBossLayer {
       rig.hull.visible = Boolean(bt);
       if (rig.wingL) rig.wingL.visible = Boolean(wl);
       if (rig.wingR) rig.wingR.visible = Boolean(wr);
+    } else if (e.kind === 'starfish') {
+      const tx = (e.phase2 && this.tex.starfish_p2) ? this.tex.starfish_p2 : this.tex.starfish;
+      if (tx && rig.hull.texture !== tx) rig.hull.texture = tx;
+      rig.hull.visible = Boolean(tx);
     } else {
       const tx = this.tex[e.kind as 'leviathan' | 'colossus'];
       if (tx && rig.hull.texture !== tx) rig.hull.texture = tx;
@@ -129,7 +134,7 @@ export class NewBossLayer {
       this.groundRigLayer.addChild(sh);
       this.shadows.set(e.id, sh);
     }
-    const st = this.shad[e.kind as 'leviathan' | 'wasp_queen'];
+    const st = this.shad[e.kind as 'leviathan' | 'wasp_queen' | 'starfish'];
     if (st && sh.texture !== st) sh.texture = st;
     sh.visible = Boolean(st);
     return sh;
@@ -148,12 +153,26 @@ export class NewBossLayer {
 
     for (const e of sim.enemyPool.items) {
       if (!e.active) continue;
-      if (e.kind !== 'leviathan' && e.kind !== 'wasp_queen' && e.kind !== 'colossus') continue;
+      if (e.kind !== 'leviathan' && e.kind !== 'wasp_queen' && e.kind !== 'colossus' && e.kind !== 'starfish') continue;
       seen.add(e.id);
       const bob = Math.sin(e.hoverPhase * 2.8) * 3.5;
       const shk = e.defeated ? (Math.random() - 0.5) * 6 : 0;
 
-      if (e.kind === 'leviathan') {
+      if (e.kind === 'starfish') {
+        seenShad.add(e.id);
+        const sh = this.ensureShadow(e);
+        sh.width = 180; sh.height = 180;
+        sh.position.set(e.x + 54, e.y + 62 + bob);
+        sh.rotation = e.turretAngle;
+
+        const rig = this.ensureRig(e);
+        rig.container.position.set(e.x + shk, e.y + bob + shk);
+        rig.container.rotation = e.turretAngle;
+        rig.hull.width = 196; rig.hull.height = 196;
+        rig.hull.tint = e.flash > 0.1 ? 0xffe8b0 : 0xffffff;
+        drawStarfishLocalFx(rig.underFx, rig.overFx, e, t);
+        drawStarfishWorldFx(pg, ag, e, bob, t);
+      } else if (e.kind === 'leviathan') {
         seenShad.add(e.id);
         const sh = this.ensureShadow(e);
         sh.width = 250; sh.height = 250;

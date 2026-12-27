@@ -131,7 +131,7 @@ export function updateWorldAndBannerHud(
   );
   const nearbyBoss = nearbyQueen ?? sim.enemyPool.items.find((e) =>
     e.active && !e.defeated &&
-    (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'colossus' || e.kind === 'hive_carrier') &&
+    (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'colossus' || e.kind === 'hive_carrier' || e.kind === 'starfish') &&
     Math.hypot(e.x - p.x, e.y - p.y) <= 1200
   );
   if (nearbyBoss) {

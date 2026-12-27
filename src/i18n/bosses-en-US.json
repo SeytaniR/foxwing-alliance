@@ -22,5 +22,8 @@
   "boss.armored_block": "ARMORED!",
   "boss.acid_sting": "ACID!",
   "gm.spawn_hive": "+ Hive",
-  "gm.spawn_bee_queen": "+ Queen Bee"
+  "gm.spawn_bee_queen": "+ Queen Bee",
+  "enemy.starfish": "Iron Starfish",
+  "boss.starfish_p2": "CANNONS DESTROYED · FLAMETHROWERS!",
+  "gm.spawn_starfish": "+ Starfish"
 }

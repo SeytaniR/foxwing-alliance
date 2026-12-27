@@ -1,4 +1,4 @@
-export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede' | 'leviathan' | 'wasp_queen' | 'colossus' | 'hive_carrier' | 'bee_worker' | 'bee_queen';
+export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede' | 'leviathan' | 'wasp_queen' | 'colossus' | 'hive_carrier' | 'bee_worker' | 'bee_queen' | 'starfish';
 
 export function isGroundEnemy(kind: EnemyKind): boolean {
   return kind === 'aa_turret' || kind === 'colossus';
@@ -133,5 +133,16 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
     drawSize: 184,
     speed: 185,
     xp: 260
+  },
+  starfish: {
+    kind: 'starfish',
+    nameKey: 'enemy.starfish',
+    isGround: false,
+    isBoss: true,
+    maxHp: 1850,
+    radius: 58,
+    drawSize: 196,
+    speed: 95,
+    xp: 290
   }
 };

@@ -22,5 +22,8 @@
   "boss.armored_block": "BLINDADA!",
   "boss.acid_sting": "ÁCIDO!",
   "gm.spawn_hive": "+ Colmeia",
-  "gm.spawn_bee_queen": "+ Rainha Abelha"
+  "gm.spawn_bee_queen": "+ Rainha Abelha",
+  "enemy.starfish": "Estrela-do-Mar de Ferro",
+  "boss.starfish_p2": "CANHÕES DESTRUÍDOS · LANÇA-CHAMAS!",
+  "gm.spawn_starfish": "+ Estrela do Mar"
 }

@@ -93,6 +93,7 @@ export function spawnEnemyFromPool(
   else if (kind === 'hive_carrier') { e.state = 0; e.timer = 0.8; e.abilityTimer = 3.0; e.shielded = false; }
   else if (kind === 'bee_queen') { e.state = 0; e.timer = 0.5; e.abilityTimer = 1.6; e.nextAbility = 0; e.phase = 0; }
   else if (kind === 'bee_worker') { e.state = 0; e.timer = 0; e.phase = Math.random() * 6.28; }
+  else if (kind === 'starfish') { e.state = 0; e.timer = 0.55; e.abilityTimer = 4.6; e.turretAngle = angle; e.phase = 1.65; e.recoil = 0; }
   else if (kind === 'centipede') {
     e.timer = 2.8; e.swoopBaseAngle = angle; e.coilTurnDir = Math.random() < 0.5 ? 1 : -1; e.zigDir = 1; e.speed = 215 * spdM;
     const backX = -Math.cos(angle); const backY = -Math.sin(angle);
@@ -199,7 +200,7 @@ export function triggerEnemyDeath(
 ): void {
   if (e.kind === 'crab') beginCrabDeath(e, cb);
   else if (e.kind === 'centipede') beginCentipedeDeath(e, cb);
-  else if (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'hive_carrier' || e.kind === 'bee_queen') beginGenericBossDeath(e, cb);
+  else if (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'hive_carrier' || e.kind === 'bee_queen' || e.kind === 'starfish') beginGenericBossDeath(e, cb);
   else if (e.kind === 'bee_worker') {
     cb.spawnExplosion(e.x, e.y, 0.58);
     spawnSparks(cb, e.x, e.y, 6, '#a6ff58', 50, 145);

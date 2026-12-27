@@ -104,10 +104,11 @@ function getWaveComposition(poi: WorldPoi, wave: number): EnemyKind[] {
     return poi.ring >= 2 ? ['wasp_queen', 'kamikaze', 'kamikaze'] : ['centipede', 'kamikaze', 'kamikaze'];
   }
   if (poi.kind === 'armored_convoy') {
+    if (poi.ring >= 3) return ['starfish', 'kamikaze', 'kamikaze'];
     return poi.ring >= 2 ? ['leviathan', 'kamikaze', 'kamikaze'] : ['crab', 'kamikaze'];
   }
   if (poi.kind === 'hive_lair' && poi.ring >= 4) {
-    return poi.ring >= 5 ? ['hive_carrier', 'leviathan'] : ['crab', 'colossus', 'kamikaze'];
+    return poi.ring >= 5 ? ['hive_carrier', 'leviathan'] : ['starfish', 'colossus', 'kamikaze'];
   }
   if (poi.kind === 'hive_lair') return poi.ring >= 3 ? ['hive_carrier', 'aa_turret'] : ['leviathan', 'aa_turret', 'kamikaze'];
   return ['crab', 'kamikaze'];

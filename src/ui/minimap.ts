@@ -134,6 +134,10 @@ export class Minimap {
       } else if (e.kind === 'bee_worker') {
         ctx.fillStyle = '#ffe252';
         ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 2.2, 0, Math.PI * 2); ctx.fill();
+      } else if (e.kind === 'starfish') {
+        ctx.fillStyle = e.phase2 ? '#ff5c18' : '#e8684c';
+        ctx.strokeStyle = '#ffe888'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 5.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else {
         ctx.fillStyle = e.kind === 'centipede' ? '#7eff42' : e.kind === 'crab' ? '#ff4438' : '#ff9236';
         ctx.beginPath(); ctx.arc(cx + dx, cy + dy, e.kind === 'crab' ? 3.8 : 2.6, 0, Math.PI * 2); ctx.fill();

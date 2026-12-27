@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.16.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **Estrela-do-Mar de Ferro (`starfish.png` + `starfish_p2.png` `256×256`, `bossStarfishSystem.ts`, `starfishVisuals.ts`, `tools/extract_starfish.py`):**
+  - Centralização radial exata no núcleo da turbina central para giro contínuo em 60 FPS **sem tremer**.
+  - **5 foguetes animados nas pontas** que intensificam as chamas durante o preparo, investida e Fase 2.
+  - **Fase 1 (Canhões):** gira constantemente disparando **espirais de 5 projéteis** com clarões de disparo nas pontas.
+  - **Investida Giratória:** para de atirar, acelera o giro com linha de mira telegrafada (`0.78s`) e se lança girando rapidamente (`540–600 px/s`, `18 rad/s`) com vórtice de fogo — **se acertar, empurra a nave do piloto para trás (`540` de knockback) e causa dano pesado**.
+  - **Fase 2 (<50% HP):** os **5 canhões explodem** e o sprite troca automaticamente para a versão avariada com núcleo rachado incandescente (`starfish_p2.png`), substituindo os tiros por **5 lança-chamas giratórios** (jatos de fogo contínuos + bolas de fogo duplas em espiral).
+- **Integração (`enemySystems.ts`, `simulation.ts`, `poiSystem.ts`, `hudBannerHelper.ts`, `minimap.ts`, `gmPanel.ts`, `entityLayer.ts`):** projéteis de fogo inimigos em 2 camadas, marcador próprio no minimapa, banner de HP/Fase 2, rotação nos Anéis 2–5 e ondas finais de POIs (`armored_convoy` Anel 3+ / `hive_lair` Anel 4), e botão `+ Estrela do Mar` no Painel GM (removido no build de produção).
+
 ## [0.15.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **Colmeia Voadora (`hive_carrier.png` `320×320`), Abelhas Operárias (`bee_worker*.png` `128×128`) e nova Rainha do Enxame (`bee_queen*.png` `256×256`):**

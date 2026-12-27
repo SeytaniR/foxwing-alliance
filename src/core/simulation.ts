@@ -271,7 +271,7 @@ export class GameSimulation {
     if (!z.isSafe && !this.pois.activePoiId && !this.ascension.active && this.spawnTimer <= 0 && this.enemyPool.activeCount < rDef.maxActiveEnemies && p.hp > 0) {
       this.spawnTimer = rDef.spawnInterval; const roll = Math.random();
       if (roll < 0.34) this.spawnAaTurret(420); else if (roll < 1 - rDef.bossChance) this.spawnKind('kamikaze');
-      else { const pool: PooledEnemy['kind'][] = z.ring <= 1 ? ['crab', 'centipede'] : ['crab', 'centipede', 'leviathan', 'wasp_queen', 'colossus', 'hive_carrier']; this.spawnKind(pool[Math.floor(Math.random() * pool.length)]); }
+      else { const pool: PooledEnemy['kind'][] = z.ring <= 1 ? ['crab', 'centipede'] : ['crab', 'centipede', 'leviathan', 'wasp_queen', 'colossus', 'hive_carrier', 'starfish']; this.spawnKind(pool[Math.floor(Math.random() * pool.length)]); }
     }
     const sCtx = this.skillCtx(); const mods = getSkillModifiers(this.skills);
     updateSkillSystems(dt, sCtx); updateUltimateSystems(dt, sCtx);

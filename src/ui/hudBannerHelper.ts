@@ -4,6 +4,9 @@ import { getZoneAt, POIS_FOR_ASCENSION, toRomanTier } from '../data/worldZones';
 import { HAZARD_WEATHERS, TIME_ICONS, WEATHER_COLORS, WEATHER_ICONS } from '../data/weather';
 import { getActivePoiSnapshot } from '../core/poiSystem';
 import { getActiveSupremeBoss } from '../core/ascensionSystem';
+import { getHeroDef } from '../data/heroes';
+import { isSameClan, MAX_SQUAD_SIZE } from '../core/encounterTypes';
+import { getAlliedPilots, getInteractableEncounter } from '../core/encounterActions';
 
 export interface WorldBannerEls {
   zoneBtn: HTMLButtonElement;
@@ -155,5 +158,59 @@ export function updateWorldAndBannerHud(
   if (st.lastPoiKey !== 'none') {
     st.lastPoiKey = 'none';
     els.poiBanner.className = 'fw-poi-banner';
+  }
+}
+
+export interface EncounterHudState {
+  lastPromptKey: string;
+  lastSquadKey: string;
+  activeGroupId: number;
+}
+
+/** Updates contextual encounter interaction pill & compact top-left active squad strip. */
+export function updateEncounterHud(
+  sim: GameSimulation,
+  promptBtn: HTMLButtonElement,
+  squadStrip: HTMLElement,
+  st: EncounterHudState
+): void {
+  const enc = sim.player.hp > 0 ? getInteractableEncounter(sim.encounters, sim.player.x, sim.player.y) : null;
+  if (enc) {
+    const pSp = getHeroDef(sim.heroId).species;
+    const same = isSameClan(pSp, enc.leader.species);
+    const key = `${enc.leader.groupId}:${enc.group.length}:${same}:${getLocale()}`;
+    st.activeGroupId = enc.leader.groupId;
+    if (st.lastPromptKey !== key) {
+      st.lastPromptKey = key;
+      const h = getHeroDef(enc.leader.heroId);
+      const label = enc.group.length > 1
+        ? t('enc.interact_multi', { name: t(h.nameKey), n: enc.group.length - 1 })
+        : t('enc.interact_btn', { name: t(h.nameKey) });
+      promptBtn.className = `fw-enc-prompt visible${same ? '' : ' rival'}`;
+      promptBtn.innerHTML = `<img src="${h.portrait}" alt="${t(h.nameKey)}" /><span>${label}</span><span class="fw-enc-prompt-tag">${t(same ? 'enc.same_clan' : 'enc.enemy_clan')}</span>`;
+    }
+  } else if (st.lastPromptKey !== 'none') {
+    st.lastPromptKey = 'none';
+    st.activeGroupId = 0;
+    promptBtn.className = 'fw-enc-prompt';
+  }
+
+  const allies = getAlliedPilots(sim.encounters);
+  if (allies.length > 0) {
+    const sKey = `${allies.map((a) => `${a.id}:${Math.round((a.hp / Math.max(1, a.maxHp)) * 20)}`).join(',')}:${getLocale()}`;
+    if (st.lastSquadKey !== sKey) {
+      st.lastSquadKey = sKey;
+      squadStrip.className = 'fw-squad-strip visible';
+      const matesHtml = allies.map((a) => {
+        const h = getHeroDef(a.heroId);
+        const pct = Math.max(0, Math.min(100, Math.round((a.hp / Math.max(1, a.maxHp)) * 100)));
+        return `<div class="fw-squad-mate" title="${t(h.nameKey)}"><img src="${h.portrait}" alt="${t(h.nameKey)}" /><div class="fw-squad-hp"><i style="width:${pct}%"></i></div></div>`;
+      }).join('');
+      squadStrip.innerHTML = `<span class="fw-squad-pill">${t('enc.squad_hud', { cur: 1 + allies.length, max: MAX_SQUAD_SIZE })}</span>${matesHtml}`;
+    }
+  } else if (st.lastSquadKey !== 'none') {
+    st.lastSquadKey = 'none';
+    squadStrip.className = 'fw-squad-strip';
+    squadStrip.innerHTML = '';
   }
 }

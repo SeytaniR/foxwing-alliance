@@ -16,12 +16,14 @@ import dockPtBR from './dock-pt-BR.json';
 import dockEnUS from './dock-en-US.json';
 import bossesPtBR from './bosses-pt-BR.json';
 import bossesEnUS from './bosses-en-US.json';
+import encountersPtBR from './encounters-pt-BR.json';
+import encountersEnUS from './encounters-en-US.json';
 
 export type LocaleId = 'pt-BR' | 'en-US';
 
 const DICTS: Record<LocaleId, Record<string, string>> = {
-  'pt-BR': { ...ptBR, ...heroesPtBR, ...skillsPtBR, ...ultimatesPtBR, ...talentsPtBR, ...worldPtBR, ...weatherPtBR, ...dockPtBR, ...bossesPtBR },
-  'en-US': { ...enUS, ...heroesEnUS, ...skillsEnUS, ...ultimatesEnUS, ...talentsEnUS, ...worldEnUS, ...weatherEnUS, ...dockEnUS, ...bossesEnUS }
+  'pt-BR': { ...ptBR, ...heroesPtBR, ...skillsPtBR, ...ultimatesPtBR, ...talentsPtBR, ...worldPtBR, ...weatherPtBR, ...dockPtBR, ...bossesPtBR, ...encountersPtBR },
+  'en-US': { ...enUS, ...heroesEnUS, ...skillsEnUS, ...ultimatesEnUS, ...talentsEnUS, ...worldEnUS, ...weatherEnUS, ...dockEnUS, ...bossesEnUS, ...encountersEnUS }
 };
 
 let currentLocale: LocaleId = 'pt-BR';

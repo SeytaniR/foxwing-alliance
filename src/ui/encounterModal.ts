@@ -1,0 +1,94 @@
+import { t } from '../i18n';
+import { getHeroDef } from '../data/heroes';
+import type { GameSimulation } from '../core/simulation';
+import { CLAN_META, isSameClan, MAX_SQUAD_SIZE } from '../core/encounterTypes';
+import { getAlliedPilots, resolveDismiss, resolveOfferTeam, resolveThreaten } from '../core/encounterActions';
+
+/**
+ * Radio Comms & Diplomacy Modal for encountered clan or rival pilot patrols.
+ * - Same Clan: recruit into squad (up to 4 total) or keep flying.
+ * - Enemy Clan: offer alliance (chance to accept OR refuse & attack!), threaten, or keep flying.
+ */
+export function createEncounterModal(sim: GameSimulation, groupId: number, onClose: () => void): HTMLElement {
+  const bg = document.createElement('div');
+  bg.className = 'fw-modal-bg';
+  const box = document.createElement('div');
+  bg.appendChild(box);
+
+  const renderOffer = () => {
+    const group = sim.encounters.pilots.filter((n) => n.groupId === groupId && n.stance === 'neutral');
+    if (group.length === 0) { onClose(); return; }
+    const playerSp = getHeroDef(sim.heroId).species;
+    const sameClan = isSameClan(playerSp, group[0].species);
+    const clanMeta = CLAN_META[group[0].species];
+    const squadCur = 1 + getAlliedPilots(sim.encounters).length;
+    const squadFull = squadCur >= MAX_SQUAD_SIZE;
+
+    box.className = `fw-panel fw-modal fw-enc-modal${sameClan ? '' : ' rival'}`;
+    const portraitsHtml = group.map((n) => {
+      const h = getHeroDef(n.heroId);
+      return `<div class="fw-enc-card"><div class="fw-enc-ava"><img src="${h.portrait}" alt="${t(h.nameKey)}" /></div><div class="fw-enc-name">${t(h.nameKey)}</div></div>`;
+    }).join('');
+    const greetText = sameClan
+      ? t('enc.greet_same')
+      : (group.length > 1 ? t('enc.greet_rival_multi', { n: group.length }) : t('enc.greet_rival'));
+
+    const actionsHtml = sameClan
+      ? `<button type="button" class="fw-btn primary" id="fw-enc-team"${squadFull ? ' disabled' : ''}>${squadFull ? t('enc.squad_full') : t('enc.btn_team')}</button>
+         <button type="button" class="fw-btn" id="fw-enc-skip">${t('enc.btn_dismiss')}</button>`
+      : `<button type="button" class="fw-btn primary" id="fw-enc-ally"${squadFull ? ' disabled' : ''}>${squadFull ? t('enc.squad_full') : t('enc.btn_ally')}</button>
+         <button type="button" class="fw-btn danger" id="fw-enc-threat">${t('enc.btn_threaten')}</button>
+         <button type="button" class="fw-btn" id="fw-enc-skip">${t('enc.btn_dismiss')}</button>`;
+
+    box.innerHTML = `<div class="fw-modal-title" style="margin:0">${t(sameClan ? 'enc.title_same' : 'enc.title_rival')}</div>
+      <div class="fw-enc-badges">
+        <span class="fw-enc-badge ${sameClan ? 'same' : 'enemy'}">${t(sameClan ? 'enc.same_clan' : 'enc.enemy_clan')} · ${t(clanMeta.nameKey)}</span>
+        ${group.length > 1 ? `<span class="fw-enc-badge">${t('enc.patrol_count', { n: group.length })}</span>` : ''}
+        <span class="fw-enc-badge">${t('enc.squad_count', { cur: squadCur, max: MAX_SQUAD_SIZE })}</span>
+      </div>
+      <div class="fw-enc-portraits">${portraitsHtml}</div>
+      <div class="fw-enc-quote">${greetText}</div>
+      <div class="fw-enc-actions">${actionsHtml}</div>`;
+
+    box.querySelector('#fw-enc-team')?.addEventListener('click', () => {
+      const res = resolveOfferTeam(sim.encounters, groupId, sim.heroId, sim.player);
+      if (res.outcome === 'joined') {
+        sim.events.push({ type: 'skill_fx', fx: 'heal' });
+        sim.floats.push({ x: sim.player.x, y: sim.player.y - 42, vy: -34, text: t('enc.ally_joined', { name: t(getHeroDef(group[0].heroId).nameKey) }), color: '#7affdf', life: 0, maxLife: 0.75 });
+      }
+      onClose();
+    });
+    box.querySelector('#fw-enc-ally')?.addEventListener('click', () => {
+      const res = resolveOfferTeam(sim.encounters, groupId, sim.heroId, sim.player);
+      if (res.outcome === 'full') { onClose(); return; }
+      const joined = res.outcome === 'joined';
+      sim.events.push(joined ? { type: 'skill_fx', fx: 'heal' } : { type: 'turret_lock' });
+      renderResult(group.map((n) => n.heroId), joined ? 'ally' : 'hostile', t(joined ? 'enc.res_joined_rival' : 'enc.res_refused_attack'));
+    });
+    box.querySelector('#fw-enc-threat')?.addEventListener('click', () => {
+      resolveThreaten(sim.encounters, groupId, sim.player);
+      sim.events.push({ type: 'turret_lock' });
+      renderResult(group.map((n) => n.heroId), 'hostile', t('enc.res_threatened'));
+    });
+    box.querySelector('#fw-enc-skip')?.addEventListener('click', () => {
+      resolveDismiss(sim.encounters, groupId);
+      onClose();
+    });
+  };
+
+  const renderResult = (heroIds: string[], kind: 'ally' | 'hostile', text: string) => {
+    box.className = `fw-panel fw-modal fw-enc-modal${kind === 'hostile' ? ' hostile' : ''}`;
+    const portraitsHtml = heroIds.map((hid) => {
+      const h = getHeroDef(hid);
+      return `<div class="fw-enc-card"><div class="fw-enc-ava"><img src="${h.portrait}" alt="${t(h.nameKey)}" /></div><div class="fw-enc-name">${t(h.nameKey)}</div></div>`;
+    }).join('');
+    box.innerHTML = `<div class="fw-enc-badges"><span class="fw-enc-badge ${kind === 'ally' ? 'same' : 'hostile'}">${t(kind === 'ally' ? 'enc.same_clan' : 'enc.rival_hostile')}</span></div>
+      <div class="fw-enc-portraits">${portraitsHtml}</div>
+      <div class="fw-enc-quote">${text}</div>
+      <div class="fw-enc-actions"><button type="button" class="fw-btn ${kind === 'ally' ? 'primary' : 'danger'}" id="fw-enc-done">${t(kind === 'ally' ? 'enc.btn_fly_together' : 'enc.btn_fight')}</button></div>`;
+    box.querySelector('#fw-enc-done')?.addEventListener('click', onClose);
+  };
+
+  renderOffer();
+  return bg;
+}

@@ -20,6 +20,7 @@ import { clearWeatherHazards, createWeatherState, updateWeatherSystem, WeatherSt
 import { createRecallState, DockContext, getDockContext, interruptRecall, toggleRecall, updateRecall } from './dockingSystem';
 import { clearBossHazards, createBossHazardState, updateBossHazards } from './bossHazardPool';
 import { createSortieStats, recordSortieStep, resetSortieAtBase, triggerPilotLevelUpFx } from './sortieStats';
+import { createEncounterState, findNearestHostilePilot, onPlayerReturnToBase, resetEncounters, spawnPilotEncounter, updateEncounters } from './encounterSystem';
 import { isGroundEnemy } from '../data/enemies';
 import type { WeatherKind } from '../data/weather';
 import { t } from '../i18n';
@@ -27,7 +28,7 @@ import { t } from '../i18n';
 export class GameSimulation {
   readonly enemyPool: ObjectPool<PooledEnemy>; readonly projPool: ObjectPool<PooledProjectile>; readonly particlePool: ObjectPool<PooledParticle>;
   readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState; readonly recall = createRecallState(); readonly bossHazards = createBossHazardState();
-  readonly sortie = createSortieStats(); readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
+  readonly sortie = createSortieStats(); readonly encounters = createEncounterState(); readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
   heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; stats: ComputedStats; player: PlayerState;
   worldTier: number; pois: PoiSystemState; time = 0; lensFlashAlpha = 0;
   private nextEnemyId = 1; private spawnTimer = 0.9; private readonly cb: SimCallbacks;
@@ -108,15 +109,17 @@ export class GameSimulation {
 
   private skillCtx(): SkillContext { return { heroId: this.heroId, player: this.player, stats: this.stats, skills: this.skills, enemyPool: this.enemyPool, projPool: this.projPool, cb: this.cb, onKill: this.onKill }; }
   respawn(): void {
-    this.clearEnemies(); clearWeatherHazards(this.weather);
+    this.clearEnemies(); clearWeatherHazards(this.weather); resetEncounters(this.encounters);
     this.ascension.active = false; this.ascension.bossId = 0; this.ascension.phase2Summoned = false;
     this.recall.active = false; this.recall.timer = 0; resetSkillRuntimeState(this.skills);
     resetSortieAtBase(this.player, this.sortie, this.stats.cruiseSpeed, this.cb);
   }
+  spawnEncounter(clan: 'same' | 'enemy', count = 1): void { spawnPilotEncounter(this.encounters, this.heroId, this.player, this.worldTier, { forceClan: clan, count, dist: 270 }, this.cb); }
   getDockContext(): DockContext { return getDockContext(this.player, this.pois); }
   toggleRecall(): boolean { return toggleRecall(this.recall, this.player, this.cb); }
   teleportTo(x: number, y: number, label: string): void {
     this.clearEnemies(); const p = this.player; p.x = x; p.y = y; p.invuln = 1.6; p.kbVx = 0; p.kbVy = 0; p.hooked = false; p.honeySlowTimer = 0;
+    if (x === 0 && y === 0) onPlayerReturnToBase(this.encounters, this.cb, true);
     this.ascension.active = false; this.ascension.bossId = 0; this.recall.active = false; this.recall.timer = 0; clearWeatherHazards(this.weather); clearBossHazards(this.bossHazards);
     this.cb.spawnParticle('ring', x, y, 0, 0, 14, '#58ffd2', 0.45, 160);
     this.cb.spawnFloat(x, y - 38, t('world.warped', { name: label }), '#7affdf'); this.events.push({ type: 'dash' });
@@ -277,7 +280,8 @@ export class GameSimulation {
     updateSkillSystems(dt, sCtx); updateUltimateSystems(dt, sCtx);
     const fireStats = (mods.fireRateMult !== 1 || mods.dmgMult !== 1)
       ? { ...this.stats, fireRateMult: this.stats.fireRateMult * mods.fireRateMult, dmgMult: this.stats.dmgMult * mods.dmgMult } : this.stats;
-    firePlayerWeapons(dt, p, this.build, fireStats, this.enemyPool, this.projPool, this.cb);
+    firePlayerWeapons(dt, p, this.build, fireStats, this.enemyPool, this.projPool, this.cb, findNearestHostilePilot(this.encounters, p.x, p.y, 780));
+    updateEncounters(dt * mods.enemyTimeScale, this.encounters, this.heroId, p, this.worldTier, this.enemyPool, this.projPool, this.cb, this.onKill);
     updateBossHazards(dt * mods.enemyTimeScale, this.bossHazards, p, this.stats.hitboxRadius, this.cb);
     updateEnemies(dt * mods.enemyTimeScale, p, this.enemyPool, this.projPool, this.bossHazards, this.cb, this.onKill, this.stats.hitboxRadius, (k, x, y, pid) => this.spawnEnemyAt(k, x, y, pid));
     updateProjectiles(dt * mods.enemyTimeScale, p, this.stats.hitboxRadius, this.enemyPool, this.projPool, this.cb, this.onKill, this.skills.radarTargetId);

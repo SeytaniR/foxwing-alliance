@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.18.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **Sistema de Encontros de Pilotos, Esquadrão de Clã e Rivalidades (`src/core/encounterTypes.ts`, `encounterActions.ts`, `encounterSystem.ts`, `src/render/encounterLayer.ts`, `src/ui/encounterModal.ts`, `encounterStyles.css`):**
+  - Encontros naturais no mapa aberto (fora da Base Central) com pilotos e patrulhas de **todos os 16 heróis** montados com **aeronaves modulares reais** do `SpriteBank` (chassi, cabine, asas e armas exclusivas por piloto).
+  - **Botão contextual de interação** na tela quando um piloto entra no alcance de rádio (`640 px`), além de ícones de aliado/patrulha/rival no minimapa.
+  - **Mesmo Clã:** convite para **Formar Equipe** (100% de aceitação, **até 4 pilotos no total** — você + 3 aliados em formação em V). Os aliados disparam contra inimigos e pilotos rivais, têm barra de HP abaixo da nave e mini-card no canto superior esquerdo (`ESQUADRÃO X/4`), permanecendo até serem abatidos ou até você retornar à **Base Central**.
+  - **Clã Rival (patrulhas de 1 a 3 pilotos):** escolha entre **Oferecer Aliança** (42% de chance de trégua e união ao esquadrão; **58% de chance de recusar e toda a patrulha atacar!**), **Ameaçar e Atacar** (combate imediato) ou **Seguir Voo**.
+  - **Combate completo:** tiros automáticos do jogador e dos aliados miram também nos pilotos rivais hostis, com recompensas de XP/Rebites ao abatê-los e estatísticas de dano/abates integradas ao relatório da morte.
+- **Localização e QA (`src/i18n/encounters-pt-BR.json`, `encounters-en-US.json`, `src/gm/gmPanel.ts`):** traduções completas em PT-BR/EN-US e botões GM `+ Piloto Clã`, `+ Piloto Rival` e `+ Patrula Rival x2` (removidos no build de produção).
+
 ## [0.17.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **Relatório de Combate na Morte e Respawn na Base Central (`src/core/sortieStats.ts`, `src/ui/deathModal.ts`, `src/ui/dockStyles.css`, `src/core/simulation.ts`):**

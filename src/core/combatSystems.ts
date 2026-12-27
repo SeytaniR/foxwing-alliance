@@ -24,11 +24,13 @@ function findNearestAirEnemy(x: number, y: number, pool: ObjectPool<PooledEnemy>
 
 export function firePlayerWeapons(
   dt: number, player: PlayerState, build: AircraftBuild, stats: ComputedStats,
-  enemyPool: ObjectPool<PooledEnemy>, projPool: ObjectPool<PooledProjectile>, cb: SimCallbacks
+  enemyPool: ObjectPool<PooledEnemy>, projPool: ObjectPool<PooledProjectile>, cb: SimCallbacks,
+  extraTarget?: { px: number; py: number } | null
 ): void {
   if (player.hp <= 0) return;
 
-  const found = findNearestAirEnemy(player.x, player.y, enemyPool, 780);
+  const rawAir = findNearestAirEnemy(player.x, player.y, enemyPool, 780);
+  const found = !rawAir ? (extraTarget ?? null) : (!extraTarget ? rawAir : ((extraTarget.px - player.x) ** 2 + (extraTarget.py - player.y) ** 2 < (rawAir.px - player.x) ** 2 + (rawAir.py - player.y) ** 2 ? extraTarget : rawAir));
   const cosA = Math.cos(player.angle);
   const sinA = Math.sin(player.angle);
   const perpX = -sinA;

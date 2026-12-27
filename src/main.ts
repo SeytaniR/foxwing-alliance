@@ -3,6 +3,7 @@ import './ui/menuStyles.css';
 import './ui/pilotTreeStyles.css';
 import './ui/worldStyles.css';
 import './ui/dockStyles.css';
+import './ui/encounterStyles.css';
 import { setLocale } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
@@ -24,6 +25,7 @@ import { InventoryModal } from './ui/inventoryModal';
 import { PilotTreeModal } from './ui/pilotTreeModal';
 import { WorldThreatModal } from './ui/worldModal';
 import { createDeathModal } from './ui/deathModal';
+import { createEncounterModal } from './ui/encounterModal';
 import { SettingsModal } from './ui/settingsModal';
 import { ControlEditor } from './ui/controlEditor';
 
@@ -173,7 +175,7 @@ async function bootstrap(): Promise<void> {
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';
-    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onTriggerRecall: () => { sim?.toggleRecall(); } });
+    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal)); } });
     ui.appendChild(hud.el);
     paused = false;
     persistCurrent();

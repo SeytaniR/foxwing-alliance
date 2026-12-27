@@ -1,0 +1,110 @@
+/* Pilot Encounter Prompt, Active Squad Strip & Radio Diplomacy Modal */
+.fw-enc-prompt {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  pointer-events: auto;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  border: 2px solid #58ffd2;
+  background: linear-gradient(180deg, rgba(16, 48, 52, 0.94), rgba(8, 22, 28, 0.96));
+  color: #e6fff8;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.48), 0 0 14px rgba(88, 255, 210, 0.36);
+  animation: fw-enc-pulse 1.3s ease-in-out infinite;
+}
+.fw-enc-prompt.visible { display: inline-flex; }
+.fw-enc-prompt.rival {
+  border-color: #ffaa44;
+  background: linear-gradient(180deg, rgba(64, 34, 16, 0.94), rgba(30, 14, 8, 0.96));
+  color: #fff0d6;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.48), 0 0 14px rgba(255, 170, 68, 0.38);
+}
+.fw-enc-prompt img {
+  width: 26px; height: 26px; border-radius: 50%; object-fit: cover; object-position: top center;
+  border: 1.5px solid rgba(255, 255, 255, 0.72); flex-shrink: 0;
+}
+.fw-enc-prompt-tag {
+  font-size: 9px; font-weight: 900; padding: 1.5px 6px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14); text-transform: uppercase; letter-spacing: 0.04em;
+}
+@keyframes fw-enc-pulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.03); }
+}
+
+.fw-squad-strip {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: nowrap;
+  pointer-events: none;
+  margin-top: 2px;
+}
+.fw-squad-strip.visible { display: flex; }
+.fw-squad-pill {
+  font-size: 8.5px; font-weight: 900; letter-spacing: 0.05em; padding: 2px 6px;
+  border-radius: 999px; color: #a8ffe4;
+  background: rgba(12, 42, 38, 0.88); border: 1px solid rgba(88, 255, 210, 0.55);
+  white-space: nowrap;
+}
+.fw-squad-mate {
+  position: relative; width: 28px; height: 28px; border-radius: 8px; overflow: hidden;
+  border: 1.5px solid #58ffd2; background: #0c1820; flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+.fw-squad-mate img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.fw-squad-hp { position: absolute; left: 0; right: 0; bottom: 0; height: 3.5px; background: rgba(0, 0, 0, 0.72); }
+.fw-squad-hp i { display: block; height: 100%; background: #4dff98; }
+
+.fw-enc-modal {
+  width: min(460px, 94vw); max-height: 92vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 10px; text-align: center;
+  border-color: rgba(88, 255, 210, 0.65);
+}
+.fw-enc-modal.rival { border-color: rgba(255, 170, 68, 0.75); }
+.fw-enc-modal.hostile { border-color: rgba(255, 86, 72, 0.85); }
+.fw-enc-portraits { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.fw-enc-card {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; width: 88px;
+}
+.fw-enc-ava {
+  width: 66px; height: 66px; border-radius: 12px; overflow: hidden;
+  border: 2px solid #58ffd2; background: #101924; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+.fw-enc-modal.rival .fw-enc-ava { border-color: #ffaa44; }
+.fw-enc-modal.hostile .fw-enc-ava { border-color: #ff5648; }
+.fw-enc-ava img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.fw-enc-name { font-size: 10.5px; font-weight: 800; color: #fff5dc; line-height: 1.15; }
+.fw-enc-badges { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+.fw-enc-badge {
+  font-size: 9.5px; font-weight: 900; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(16, 26, 36, 0.85); color: #eef4fa;
+}
+.fw-enc-badge.same { border-color: #58ffd2; color: #a8ffe4; }
+.fw-enc-badge.enemy { border-color: #ffaa44; color: #ffd48a; }
+.fw-enc-badge.hostile { border-color: #ff5648; color: #ffaaa0; }
+.fw-enc-quote {
+  font-size: 12px; line-height: 1.4; color: #edf4fa; padding: 9px 12px; border-radius: 10px;
+  background: rgba(10, 18, 28, 0.9); border: 1px solid rgba(255, 218, 138, 0.22);
+}
+.fw-enc-actions { display: flex; flex-direction: column; gap: 6px; }
+.fw-enc-actions .fw-btn { width: 100%; padding: 9px 12px; font-size: 12.5px; }
+.fw-enc-actions .fw-btn.danger {
+  background: linear-gradient(180deg, rgba(168, 42, 34, 0.94), rgba(92, 18, 16, 0.96));
+  border-color: #ff7e70; color: #ffece9;
+}
+
+@media (max-width: 640px) {
+  .fw-enc-prompt { top: 170px; font-size: 10.5px; padding: 4px 10px 4px 5px; max-width: 92vw; }
+  .fw-enc-prompt img { width: 22px; height: 22px; }
+  .fw-squad-mate { width: 24px; height: 24px; }
+}

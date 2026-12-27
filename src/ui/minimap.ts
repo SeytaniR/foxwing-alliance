@@ -3,6 +3,8 @@ import type { TerrainLayer } from '../render/terrainLayer';
 import { WORLD_CONFIG } from '../data/balance';
 import { getRingDef } from '../data/worldZones';
 import { findNearestUnclearedPoi } from '../core/poiSystem';
+import { getHeroDef } from '../data/heroes';
+import { isSameClan } from '../core/encounterTypes';
 
 export class Minimap {
   readonly canvas: HTMLCanvasElement;
@@ -142,6 +144,31 @@ export class Minimap {
         ctx.fillStyle = e.kind === 'centipede' ? '#7eff42' : e.kind === 'crab' ? '#ff4438' : '#ff9236';
         ctx.beginPath(); ctx.arc(cx + dx, cy + dy, e.kind === 'crab' ? 3.8 : 2.6, 0, Math.PI * 2); ctx.fill();
       }
+    }
+
+    // NPC pilot encounter blips (ally / neutral patrol / hostile rival)
+    const pSp = getHeroDef(sim.heroId).species;
+    for (const n of sim.encounters.pilots) {
+      let dx = (n.x - p.x) * scale;
+      let dy = (n.y - p.y) * scale;
+      const d = Math.hypot(dx, dy);
+      const maxR = cx - 6;
+      if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+      ctx.save();
+      ctx.translate(cx + dx, cy + dy);
+      if (n.stance === 'ally') {
+        ctx.fillStyle = '#58ffd2'; ctx.strokeStyle = '#07241e'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, 0, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (n.stance === 'hostile') {
+        ctx.fillStyle = '#ff3848'; ctx.strokeStyle = '#fff0cc'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, 0, 4.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (!n.dismissed) {
+        ctx.rotate(Math.PI * 0.25);
+        ctx.fillStyle = isSameClan(pSp, n.species) ? '#58ffd2' : '#ffaa44';
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1;
+        ctx.fillRect(-3.2, -3.2, 6.4, 6.4); ctx.strokeRect(-3.2, -3.2, 6.4, 6.4);
+      }
+      ctx.restore();
     }
 
     // Player chevron

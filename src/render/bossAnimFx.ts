@@ -130,22 +130,30 @@ export function drawLeviathanWorldFx(afx: Graphics, ag: Graphics, e: PooledEnemy
   drawEnemyArcHp(ag, e.x, e.y + bob, 96, e.hp / Math.max(1, e.maxHp));
 }
 
-/** Local-space wingbeat air vortex, emerald stinger thruster & eye shimmer for Wasp Queen. */
+/** Local-space high-speed wingbeat motion-blur fans, air vortex, stinger thruster & eye shimmer. */
 export function drawWaspLocalFx(underFx: Graphics, overFx: Graphics, e: PooledEnemy, t: number): void {
   if (e.defeated) return;
-  const freq = e.state === 2 ? 44 : (e.phase2 ? 36 : 28);
+  const freq = e.state === 2 ? 158 : (e.phase2 ? 138 : 118);
   const flap = Math.sin(t * freq + e.id * 1.3);
-  const vCol = e.phase2 ? 0x8dff58 : 0x62ffe0;
-  // Subtle wingbeat wind-gust arcs underneath wings
-  if (flap > 0.15) {
-    const a = (flap - 0.15) * 0.28;
-    underFx.moveTo(-64, -22).quadraticCurveTo(-48, -42, -26, -28).stroke({ width: 3.5, color: vCol, alpha: a, cap: 'round' });
-    underFx.moveTo(64, -22).quadraticCurveTo(48, -42, 26, -28).stroke({ width: 3.5, color: vCol, alpha: a, cap: 'round' });
-  } else if (flap < -0.15) {
-    const a = (-flap - 0.15) * 0.26;
-    underFx.moveTo(-62, -2).quadraticCurveTo(-44, 16, -24, 6).stroke({ width: 3.5, color: vCol, alpha: a, cap: 'round' });
-    underFx.moveTo(62, -2).quadraticCurveTo(44, 16, 24, 6).stroke({ width: 3.5, color: vCol, alpha: a, cap: 'round' });
-  }
+  const sweep = Math.cos(t * freq + e.id * 1.3);
+  const vCol = e.phase2 ? 0x8dff58 : 0x98ffe8;
+  // Translucent high-speed wing-buzz motion-blur fans behind both wings
+  const blurA = 0.14 + 0.08 * Math.abs(sweep);
+  const fanY = -20 + flap * 6;
+  underFx.ellipse(-44, fanY, 34, 21 + Math.abs(sweep) * 5).fill({ color: vCol, alpha: blurA });
+  underFx.ellipse(44, fanY, 34, 21 + Math.abs(sweep) * 5).fill({ color: vCol, alpha: blurA });
+  underFx.ellipse(-42, fanY + 4, 28, 12).fill({ color: 0xeafff6, alpha: blurA * 0.65 });
+  underFx.ellipse(42, fanY + 4, 28, 12).fill({ color: 0xeafff6, alpha: blurA * 0.65 });
+  // Crisp wingbeat wind-gust arcs
+  const arcA = 0.22 + 0.18 * Math.abs(flap);
+  underFx.moveTo(-72, -16 + sweep * 12).quadraticCurveTo(-50, -38 - flap * 8, -24, -24)
+    .stroke({ width: 2.8, color: vCol, alpha: arcA, cap: 'round' });
+  underFx.moveTo(72, -16 + sweep * 12).quadraticCurveTo(50, -38 - flap * 8, 24, -24)
+    .stroke({ width: 2.8, color: vCol, alpha: arcA, cap: 'round' });
+  underFx.moveTo(-66, -2 - sweep * 10).quadraticCurveTo(-46, 18 + flap * 6, -22, 4)
+    .stroke({ width: 2.4, color: vCol, alpha: arcA * 0.82, cap: 'round' });
+  underFx.moveTo(66, -2 - sweep * 10).quadraticCurveTo(46, 18 + flap * 6, 22, 4)
+    .stroke({ width: 2.4, color: vCol, alpha: arcA * 0.82, cap: 'round' });
   // Glowing emerald crystal stinger & dash thruster jet
   const sp = 0.5 + 0.5 * Math.sin(t * 14);
   overFx.circle(0, 53, 8 + sp * 4).fill({ color: 0x6affdc, alpha: 0.28 + sp * 0.18 });

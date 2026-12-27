@@ -169,11 +169,11 @@ export class NewBossLayer {
         drawLeviathanWorldFx(afx, ag, e, bob, t);
       } else if (e.kind === 'wasp_queen') {
         seenShad.add(e.id);
-        const freq = e.state === 2 ? 44 : (e.phase2 ? 36 : 28);
+        const freq = e.state === 2 ? 158 : (e.phase2 ? 138 : 118);
         const flap = Math.sin(t * freq + e.id * 1.3);
 
         const sh = this.ensureShadow(e);
-        sh.width = 144 + flap * 8; sh.height = 144 - flap * 4;
+        sh.width = 144 + flap * 10; sh.height = 144 - flap * 5;
         sh.position.set(e.x + 50, e.y + 58 + bob);
         sh.rotation = e.angle + Math.PI * 0.5;
 
@@ -185,12 +185,15 @@ export class NewBossLayer {
         rig.hull.tint = tint;
         if (rig.wingL && rig.wingR) {
           const baseScale = 156 / 256;
-          const sy = 0.62 + 0.38 * (0.5 + 0.5 * flap);
-          const sx = 0.94 + 0.08 * (0.5 + 0.5 * flap);
+          const sy = 0.5 + 0.5 * (0.5 + 0.5 * flap);
+          const sx = 0.92 + 0.1 * (0.5 + 0.5 * flap);
+          const wa = 0.8 + 0.2 * Math.abs(flap);
           rig.wingL.scale.set(baseScale * sx, baseScale * sy);
           rig.wingR.scale.set(baseScale * sx, baseScale * sy);
-          rig.wingL.rotation = -flap * 0.38;
-          rig.wingR.rotation = flap * 0.38;
+          rig.wingL.rotation = -flap * 0.44;
+          rig.wingR.rotation = flap * 0.44;
+          rig.wingL.alpha = wa;
+          rig.wingR.alpha = wa;
           rig.wingL.tint = tint;
           rig.wingR.tint = tint;
         }

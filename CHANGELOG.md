@@ -2,6 +2,10 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.14.2-alpha] - 2026-12-27
+### Melhorado
+- **Imperatriz da Colmeia (`newBossLayer.ts`, `bossAnimFx.ts`):** batimento de asas acelerado para zumbido ultra-rápido de inseto (`118 / 138 / 158 rad/s` — calibrado logo abaixo do limite de aliasing em 60 FPS para evitar o efeito "roda de carroça" em câmera lenta), com maior amplitude (`scaleY` `0.50–1.0`, `±0.44 rad`), leve cintilação de opacidade e leques translúcidos de *motion blur* atrás das asas.
+
 ## [0.14.1-alpha] - 2026-12-27
 ### Melhorado e Animado
 - **Imperatriz da Colmeia (`tools/extract_bosses.py`, `wasp_queen_body/wing_l/wing_r.png`, `newBossLayer.ts`, `bossAnimFx.ts`):** asas pintadas separadas do corpo para bater em 60 FPS (`28–44 Hz`, mais rápido na Fase 2 e durante a investida) com rotação e perspectiva (`scaleY`), pulsação da sombra, arcos de ventos translúcidos, brilho esmeralda nos olhos e jato propulsor no ferrão.

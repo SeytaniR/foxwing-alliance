@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.14.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **3 novos chefes pintados à mão + VFX vetoriais (`tools/extract_bosses.py`, `public/assets/bosses/`, `newBossLayer.ts`, `bossHazardPool.ts`):**
+  - **Leviatã de Ferro (`leviathan.png` `384×384`):** zepelim couraçado aéreo com sombra projetada abaixo das nuvens, espiral dupla de energia, zonas de morteiro incendiário telegrafadas, enxame de drones kamikaze e **Fase 2 (<50% HP — Caldeira em Sobrecarga)** com onda de choque e raio térmico varredor em 3 camadas.
+  - **Imperatriz da Colmeia (`wasp_queen.png` `256×256`):** vespa-rainha mecânica veloz em voo em figura-8 com **3 placas de escudo hexagonal giratórias** (defletem projéteis!), leques de 5/7 ferrões, investida real telegrafada e **Fase 2** com nuvens tóxicas aéreas e trio de investidas encadeadas.
+  - **Colosso Antiaéreo (`colossus.png` `288×288`):** fortaleza terrestre gigante que trafega **abaixo das nuvens** (com barcaça metálica no mar), dispara barragens de flak 3D ascendente (salva tripla cruzada na Fase 2 + holofotes vermelhos varredores), alterna janelas de **Escotilha Aberta** para bombardeio e usa barra segmentada de **6 blocos** (escala até 8 blocos em níveis altos).
+- **Pool terrestre unificada (`isGroundEnemy`):** atualizado o código de combate, habilidades, ultimates, POIs e simulação para reconhecer `aa_turret` e `colossus` como inimigos terrestres de forma consistente (evitando dano aéreo indevido e liberando bombas/skills de solo).
+- **Audio, HUD, Minimapa e QA (`audioEngine.ts`, `hudBannerHelper.ts`, `minimap.ts`, `poiSystem.ts`, `simulation.ts`, `gmPanel.ts`, `bosses-*.json`):** novos efeitos sonoros (`boss_roar`, `boss_beam`, `boss_mortar`, `boss_shield`), barra de HP de chefe no topo (com contador de blocos para o Colosso), marcadores dedicados no minimapa, aparição natural nos Anéis 2–5 e ondas finais de POIs, e botões `+ Leviatã`, `+ Vespa-Rainha` e `+ Colosso` no Painel GM (removidos no build de produção).
+
 ## [0.13.1-alpha] - 2026-12-27
 ### Alterado e Melhorado
 - **Loja de Rebites enxuta (`workshop.ts`, `baseHubModal.ts`, `dockStyles.css`, `dock-*.json`):** removidos o **`Manual Tático (+120 XP)`** e a **`Caixa de Peças (+1 Nv.)`**, mantendo apenas a **`Sobrecarga de Núcleo`** (15 Rebites) centralizada no card da loja.

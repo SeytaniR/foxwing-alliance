@@ -1,7 +1,7 @@
 import { clamp } from './math';
 import { ObjectPool } from './pool';
 import { FiniteWorldMap } from './worldGen';
-import { ENEMY_ARCHETYPES, EnemyKind } from '../data/enemies';
+import { ENEMY_ARCHETYPES, EnemyKind, isGroundEnemy } from '../data/enemies';
 import { COMBAT_BALANCE } from '../data/balance';
 import type { EnemyScaleOpts } from '../data/worldZones';
 import type { GroundRuin, PlayerState, PooledEnemy, PooledParticle, PooledProjectile, PooledSegment, SimEvent } from './simTypes';
@@ -45,7 +45,8 @@ export function createEmptyEnemy(): PooledEnemy {
     hookX: 0, hookY: 0, hookVx: 0, hookVy: 0, hookAngle: 0, hookCaught: false,
     phase: 0, swoopBaseAngle: 0, zigDir: 1, coilTurnDir: 1,
     sx: 0, sy: 0, cx: 0, cy: 0, segments,
-    level: 1, dmgMult: 1, xpValue: 25, rivetValue: 1, poiId: '', isSupreme: false, phase2: false
+    level: 1, dmgMult: 1, xpValue: 25, rivetValue: 1, poiId: '', isSupreme: false, phase2: false,
+    beamTimer: 0, beamAngle: 0
   };
 }
 
@@ -54,6 +55,7 @@ export function resetEnemy(e: PooledEnemy): void {
   e.hookCaught = false; e.turretLockTimer = 0; e.turretLockBeeped = false; e.state = 0; e.hoverPhase = 0;
   e.smokeTimer = 0; e.dripTimer = 0; e.recoil = 0; e.bombCooldown = 0; e.vx = 0; e.vy = 0;
   e.level = 1; e.dmgMult = 1; e.xpValue = 25; e.rivetValue = 1; e.poiId = ''; e.isSupreme = false; e.phase2 = false;
+  e.beamTimer = 0; e.beamAngle = 0;
   for (let i = 0; i < e.segments.length; i++) e.segments[i].flash = 0;
 }
 
@@ -64,46 +66,38 @@ export function spawnEnemyFromPool(
   const e = pool.acquire();
   if (!e) return null;
   const arch = ENEMY_ARCHETYPES[kind];
-  const hpM = scale?.hpMult ?? 1;
-  const spdM = scale?.speedMult ?? 1;
-  const pips = kind === 'aa_turret' ? (scale?.aaPips ?? arch.maxPips ?? 2) : 0;
-  const scaledHp = kind === 'aa_turret' ? pips : Math.max(1, Math.round(arch.maxHp * hpM));
+  const hpM = scale?.hpMult ?? 1; const spdM = scale?.speedMult ?? 1;
+  const isG = isGroundEnemy(kind);
+  const pips = kind === 'colossus'
+    ? Math.min(8, (arch.maxPips ?? 6) + Math.floor((scale?.level ?? 1) / 35))
+    : isG ? (scale?.aaPips ?? arch.maxPips ?? 2) : 0;
+  const scaledHp = isG ? pips : Math.max(1, Math.round(arch.maxHp * hpM));
   e.id = id; e.kind = kind; e.x = x; e.y = y; e.angle = angle; e.turretAngle = angle; e.speed = arch.speed * spdM;
   e.hp = scaledHp; e.maxHp = scaledHp; e.pips = pips; e.maxPips = pips; e.radius = arch.radius;
   e.level = scale?.level ?? 1; e.dmgMult = scale?.dmgMult ?? 1;
   e.xpValue = Math.max(1, Math.round(arch.xp * (scale?.xpMult ?? 1)));
-  e.rivetValue = Math.max(1, Math.round((arch.isBoss ? 6 : 1) * (scale?.rivetBase ?? 1)));
-  e.poiId = scale?.poiId ?? '';
-  e.isSupreme = !!scale?.isSupreme;
-  e.phase2 = false;
+  e.rivetValue = Math.max(1, Math.round((arch.isBoss ? (kind === 'crab' || kind === 'centipede' ? 6 : 10) : 1) * (scale?.rivetBase ?? 1)));
+  e.poiId = scale?.poiId ?? ''; e.isSupreme = !!scale?.isSupreme; e.phase2 = false; e.beamTimer = 0; e.beamAngle = 0;
   if (e.isSupreme) {
-    e.radius = Math.round(arch.radius * 1.28);
-    e.maxHp = Math.round(e.maxHp * 2.2);
-    e.hp = e.maxHp;
-    e.xpValue = Math.round(e.xpValue * 2.5);
-    e.rivetValue = Math.round(e.rivetValue * 3.5);
+    e.radius = Math.round(arch.radius * 1.28); e.maxHp = Math.round(e.maxHp * 2.2); e.hp = e.maxHp;
+    e.xpValue = Math.round(e.xpValue * 2.5); e.rivetValue = Math.round(e.rivetValue * 3.5);
   }
   e.seaPlatform = seaPlatform; e.lockX = x; e.lockY = y; e.sx = x; e.sy = y; e.cx = ambushX; e.cy = ambushY;
 
-  if (kind === 'aa_turret') {
-    e.timer = 1.4 + Math.random() * 1.4;
-  } else if (kind === 'crab') {
-    e.abilityTimer = 3.4; e.nextAbility = 0; e.turretCooldown = 2.0; e.timer = 1.6;
-    e.hookX = x; e.hookY = y;
-  } else if (kind === 'centipede') {
+  if (kind === 'aa_turret') { e.timer = 1.4 + Math.random() * 1.4; }
+  else if (kind === 'colossus') { e.state = 0; e.timer = 1.2; e.abilityTimer = 3.8; e.aimTimer = 0; e.bombCooldown = 0; }
+  else if (kind === 'crab') { e.abilityTimer = 3.4; e.nextAbility = 0; e.turretCooldown = 2.0; e.timer = 1.6; e.hookX = x; e.hookY = y; }
+  else if (kind === 'leviathan') { e.abilityTimer = 2.0; e.timer = 1.5; e.nextAbility = 0; e.state = 0; }
+  else if (kind === 'wasp_queen') { e.abilityTimer = 2.2; e.timer = 0.9; e.phase = 0; e.turretAngle = 0; e.state = 0; e.nextAbility = 0; }
+  else if (kind === 'centipede') {
     e.timer = 2.8; e.swoopBaseAngle = angle; e.coilTurnDir = Math.random() < 0.5 ? 1 : -1; e.zigDir = 1; e.speed = 215 * spdM;
     const backX = -Math.cos(angle); const backY = -Math.sin(angle);
     for (let i = 0; i < CENTIPEDE_SEG_COUNT; i++) {
       const s = e.segments[i];
-      s.x = x + backX * i * CENTIPEDE_SEG_SPACING;
-      s.y = y + backY * i * CENTIPEDE_SEG_SPACING;
-      s.angle = angle;
-      s.radius = i === 0 ? 27 : (i === CENTIPEDE_SEG_COUNT - 1 ? 15 : 21);
-      s.flash = 0;
+      s.x = x + backX * i * CENTIPEDE_SEG_SPACING; s.y = y + backY * i * CENTIPEDE_SEG_SPACING;
+      s.angle = angle; s.radius = i === 0 ? 27 : (i === CENTIPEDE_SEG_COUNT - 1 ? 15 : 21); s.flash = 0;
     }
-  } else {
-    e.timer = 0; e.phase = 0.92;
-  }
+  } else { e.timer = 0; e.phase = 0.92; }
   return e;
 }
 
@@ -115,7 +109,7 @@ export function findLandSpawn(
     const m2 = minD * minD;
     for (let i = 0; i < enemyPool.items.length; i++) {
       const o = enemyPool.items[i];
-      if (!o.active || o.kind !== 'aa_turret') continue;
+      if (!o.active || !isGroundEnemy(o.kind)) continue;
       if ((o.x - wx) ** 2 + (o.y - wy) ** 2 < m2) return true;
     }
     for (let i = 0; i < ruins.length; i++) {
@@ -168,14 +162,50 @@ export function beginCentipedeDeath(e: PooledEnemy, cb: SimCallbacks): void {
   spawnSparks(cb, e.segments[0].x, e.segments[0].y, 16, '#8eff4e', 90, 260);
 }
 
+export function beginGenericBossDeath(e: PooledEnemy, cb: SimCallbacks): void {
+  if (e.defeated) return;
+  e.defeated = true; e.state = 0; e.deathTimer = 1.25; e.deathStep = 0; e.beamTimer = 0;
+  cb.emitEvent({ type: 'shake', mag: 12, dur: 0.65 });
+  cb.spawnExplosion(e.x, e.y, 1.45);
+}
+
+export function updateGenericBossDeath(
+  dt: number, e: PooledEnemy, enemyPool: ObjectPool<PooledEnemy>, cb: SimCallbacks, groundRuin = false
+): boolean {
+  if (!e.defeated) return false;
+  e.deathTimer -= dt;
+  e.deathStep += dt;
+  if (e.deathStep >= 0.22) {
+    e.deathStep = 0;
+    const ox = e.x + (Math.random() - 0.5) * e.radius * 1.4;
+    const oy = e.y + (Math.random() - 0.5) * e.radius * 1.4;
+    cb.spawnExplosion(ox, oy, 1.1 + Math.random() * 0.45, groundRuin);
+  }
+  if (e.deathTimer <= 0) {
+    cb.spawnExplosion(e.x, e.y, 1.85, groundRuin);
+    if (groundRuin) cb.spawnRuin(e.x, e.y, e.seaPlatform);
+    enemyPool.release(e);
+  }
+  return true;
+}
+
+export function triggerEnemyDeath(
+  e: PooledEnemy, player: PlayerState, enemyPool: ObjectPool<PooledEnemy>,
+  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number) => void
+): void {
+  if (e.kind === 'crab') beginCrabDeath(e, cb);
+  else if (e.kind === 'centipede') beginCentipedeDeath(e, cb);
+  else if (e.kind === 'leviathan' || e.kind === 'wasp_queen') beginGenericBossDeath(e, cb);
+  else detonateKamikaze(e, player, enemyPool, cb, onKill, false);
+}
+
 export function detonateKamikaze(
   drone: PooledEnemy, player: PlayerState, enemyPool: ObjectPool<PooledEnemy>,
   cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number) => void, direct = false
 ): void {
   if (!drone.active || drone.defeated) return;
   drone.defeated = true;
-  const ex = drone.x; const ey = drone.y;
-  const dmgScale = drone.dmgMult || 1;
+  const ex = drone.x; const ey = drone.y; const dmgScale = drone.dmgMult || 1;
   enemyPool.release(drone);
 
   const falloff = (d: number): number => {
@@ -183,59 +213,38 @@ export function detonateKamikaze(
     if (d <= KAMIKAZE_CORE_RADIUS) return 1.0;
     return clamp(1.0 - ((d - KAMIKAZE_CORE_RADIUS) / (KAMIKAZE_BLAST_RADIUS - KAMIKAZE_CORE_RADIUS)) * 0.76, 0.24, 1.0);
   };
-
   cb.spawnExplosion(ex, ey, 1.15);
   cb.spawnParticle('ring', ex, ey, 0, 0, 14, '#ff8a36', 0.48, KAMIKAZE_BLAST_RADIUS);
   cb.spawnParticle('ring', ex, ey, 0, 0, 8, '#fff2b0', 0.28, KAMIKAZE_CORE_RADIUS * 1.45);
-  cb.emitEvent({ type: 'kamikaze_boom' });
-  cb.emitEvent({ type: 'shake', mag: 9.5, dur: 0.3 });
+  cb.emitEvent({ type: 'kamikaze_boom' }); cb.emitEvent({ type: 'shake', mag: 9.5, dur: 0.3 });
 
   if (player.hp > 0) {
-    const pdx = player.x - ex; const pdy = player.y - ey;
-    const pDist = Math.hypot(pdx, pdy);
+    const pdx = player.x - ex; const pdy = player.y - ey; const pDist = Math.hypot(pdx, pdy);
     const f = falloff(Math.max(0, pDist - 6));
     if (f > 0) {
       const dmg = Math.max(6, Math.round(COMBAT_BALANCE.droneBlastDamage * dmgScale * f));
-      const dealt = cb.damagePlayer(dmg);
-      if (dealt) {
+      if (cb.damagePlayer(dmg)) {
         cb.spawnFloat(player.x, player.y - 24, direct || f >= 0.85 ? `-${dmg}` : `ÁREA -${dmg}`, '#ff9452');
-        const nd = pDist || 1;
-        cb.applyKnockback((pdx / nd) * (200 + 220 * f), (pdy / nd) * (200 + 220 * f));
+        const nd = pDist || 1; cb.applyKnockback((pdx / nd) * (200 + 220 * f), (pdy / nd) * (200 + 220 * f));
       }
     }
   }
-
   const chain: PooledEnemy[] = [];
   for (let i = 0; i < enemyPool.items.length; i++) {
     const o = enemyPool.items[i];
-    if (!o.active || o.defeated || o === drone || o.kind === 'aa_turret') continue;
-    const pt = getEnemyClosestPoint(o, ex, ey);
-    const bDist = Math.hypot(pt.x - ex, pt.y - ey);
-    if (o.kind === 'crab' || o.kind === 'centipede') {
+    if (!o.active || o.defeated || o === drone || isGroundEnemy(o.kind)) continue;
+    const pt = getEnemyClosestPoint(o, ex, ey); const bDist = Math.hypot(pt.x - ex, pt.y - ey);
+    if (o.kind !== 'kamikaze') {
       const f = falloff(Math.max(0, bDist - o.radius * 0.8));
       if (f > 0) {
-        const dmg = Math.round(135 * f);
-        o.hp = Math.max(0, o.hp - dmg);
-        o.flash = 0.85;
-        if (o.kind === 'centipede') {
-          for (const seg of o.segments) {
-            if (Math.hypot(seg.x - ex, seg.y - ey) <= KAMIKAZE_BLAST_RADIUS + seg.radius) seg.flash = 0.9;
-          }
-        }
+        const dmg = Math.round(135 * f); o.hp = Math.max(0, o.hp - dmg); o.flash = 0.85;
+        if (o.kind === 'centipede') for (const seg of o.segments) if (Math.hypot(seg.x - ex, seg.y - ey) <= KAMIKAZE_BLAST_RADIUS + seg.radius) seg.flash = 0.9;
         cb.spawnFloat(pt.x, pt.y - 24, `-${dmg}`, '#ffd966');
-        if (o.hp <= 0) {
-          onKill(pt.x, pt.y, o.xpValue, o.rivetValue);
-          if (o.kind === 'crab') beginCrabDeath(o, cb);
-          else beginCentipedeDeath(o, cb);
-        }
+        if (o.hp <= 0) { onKill(pt.x, pt.y, o.xpValue, o.rivetValue); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
       }
-    } else if (o.kind === 'kamikaze') {
+    } else {
       const f = falloff(bDist);
-      if (f > 0) {
-        o.hp -= Math.round(68 * f);
-        o.flash = 0.9;
-        if (o.hp <= 0) chain.push(o);
-      }
+      if (f > 0) { o.hp -= Math.round(68 * f); o.flash = 0.9; if (o.hp <= 0) chain.push(o); }
     }
   }
   for (let i = 0; i < chain.length; i++) {

@@ -1,10 +1,15 @@
 import { angleDiff, clamp } from './math';
 import { ObjectPool } from './pool';
 import { COMBAT_BALANCE } from '../data/balance';
+import type { EnemyKind } from '../data/enemies';
 import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import { detonateKamikaze, SimCallbacks, spawnSparks } from './enemyHelpers';
+import type { BossHazardState } from './bossHazardPool';
 import { updateCrabBoss } from './bossCrabSystem';
 import { updateCentipedeBoss } from './bossCentipedeSystem';
+import { updateLeviathanBoss } from './bossLeviathanSystem';
+import { updateWaspQueenBoss } from './bossWaspSystem';
+import { updateColossusBoss } from './bossColossusSystem';
 
 export { createEmptyEnemy, findLandSpawn, getEnemyClosestPoint, resetEnemy, spawnEnemyFromPool } from './enemyHelpers';
 export type { SimCallbacks } from './enemyHelpers';
@@ -29,8 +34,9 @@ function buildKamikazeCurve(e: PooledEnemy, player: PlayerState): void {
 
 export function updateEnemies(
   dt: number, player: PlayerState, enemyPool: ObjectPool<PooledEnemy>,
-  projPool: ObjectPool<PooledProjectile>, cb: SimCallbacks,
-  onKill: (x: number, y: number, xp: number, rivets?: number) => void, hitboxR: number
+  projPool: ObjectPool<PooledProjectile>, bossHazards: BossHazardState, cb: SimCallbacks,
+  onKill: (x: number, y: number, xp: number, rivets?: number) => void, hitboxR: number,
+  spawnMinion: (kind: EnemyKind, x: number, y: number, poiId: string) => void
 ): void {
   const alive = player.hp > 0;
   const items = enemyPool.items;
@@ -40,14 +46,11 @@ export function updateEnemies(
     if (!e.active) continue;
     e.flash = Math.max(0, e.flash - dt * 5);
 
-    if (e.kind === 'crab') {
-      updateCrabBoss(dt, e, player, enemyPool, projPool, cb, hitboxR);
-      continue;
-    }
-    if (e.kind === 'centipede') {
-      updateCentipedeBoss(dt, e, player, enemyPool, cb, hitboxR);
-      continue;
-    }
+    if (e.kind === 'crab') { updateCrabBoss(dt, e, player, enemyPool, projPool, cb, hitboxR); continue; }
+    if (e.kind === 'centipede') { updateCentipedeBoss(dt, e, player, enemyPool, cb, hitboxR); continue; }
+    if (e.kind === 'leviathan') { updateLeviathanBoss(dt, e, player, enemyPool, projPool, bossHazards, cb, hitboxR, spawnMinion); continue; }
+    if (e.kind === 'wasp_queen') { updateWaspQueenBoss(dt, e, player, enemyPool, projPool, bossHazards, cb, hitboxR); continue; }
+    if (e.kind === 'colossus') { updateColossusBoss(dt, e, player, enemyPool, projPool, cb); continue; }
 
     const dx = player.x - e.x;
     const dy = player.y - e.y;

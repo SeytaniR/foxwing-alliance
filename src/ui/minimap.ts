@@ -108,8 +108,21 @@ export class Minimap {
         ctx.strokeStyle = '#fff5cc';
         ctx.lineWidth = 1.3;
         ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (e.kind === 'colossus') {
+        ctx.fillStyle = e.phase2 ? '#ff4e32' : '#ff9e38';
+        ctx.strokeStyle = '#fff0b8'; ctx.lineWidth = 1.2;
+        ctx.fillRect(cx + dx - 5, cy + dy - 5, 10, 10);
+        ctx.strokeRect(cx + dx - 5, cy + dy - 5, 10, 10);
       } else if (e.kind === 'aa_turret') {
         ctx.fillStyle = '#ffc048'; ctx.fillRect(cx + dx - 3, cy + dy - 3, 6, 6);
+      } else if (e.kind === 'leviathan') {
+        ctx.fillStyle = e.phase2 ? '#ff5228' : '#e0863a';
+        ctx.strokeStyle = '#ffe8a4'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 5.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (e.kind === 'wasp_queen') {
+        ctx.fillStyle = e.phase2 ? '#9dff5a' : '#4ef5b8';
+        ctx.strokeStyle = '#ffe878'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else {
         ctx.fillStyle = e.kind === 'centipede' ? '#7eff42' : e.kind === 'crab' ? '#ff4438' : '#ff9236';
         ctx.beginPath(); ctx.arc(cx + dx, cy + dy, e.kind === 'crab' ? 3.8 : 2.6, 0, Math.PI * 2); ctx.fill();

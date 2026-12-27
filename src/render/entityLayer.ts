@@ -9,6 +9,7 @@ import { drawAaGroundExtras, drawCentipedeTelegraph, drawCrabTelegraphsAndChain,
 import { drawSkillVisuals } from './skillVisuals';
 import { drawUltimateVisuals } from './ultimateVisuals';
 import { drawPoiVisuals } from './poiVisuals';
+import { NewBossLayer } from './newBossLayer';
 import { clamp } from '../core/math';
 
 export class EntityLayer {
@@ -18,6 +19,7 @@ export class EntityLayer {
   readonly projGraphics = new Graphics();
   readonly arcGraphics = new Graphics();
   readonly flybyGraphics = new Graphics();
+  private readonly newBossLayer = new NewBossLayer();
 
   private readonly playerShadow = new Sprite();
   private readonly playerSprite = new Sprite();
@@ -46,13 +48,12 @@ export class EntityLayer {
   private lastBuildSig = '';
 
   constructor(private readonly sprites: SpriteBank) {
-    this.groundContainer.addChild(this.groundGraphics);
+    this.groundContainer.addChild(this.groundGraphics, this.newBossLayer.groundContainer);
     // Player shadow lives on groundContainer BELOW mid-altitude clouds!
     this.playerShadow.anchor.set(0.5); this.playerShadow.alpha = 0.36;
     this.groundContainer.addChild(this.playerShadow);
 
-    this.airContainer.addChild(this.projGraphics);
-    this.airContainer.addChild(this.arcGraphics);
+    this.airContainer.addChild(this.projGraphics, this.newBossLayer.airContainer, this.arcGraphics);
     this.playerSprite.anchor.set(0.5);
     this.overlayCanvas.width = 220; this.overlayCanvas.height = 220;
     this.overlayCtx = this.overlayCanvas.getContext('2d')!;
@@ -224,6 +225,7 @@ export class EntityLayer {
       }
     }
 
+    this.newBossLayer.render(sim, gg, pg, ag);
     this.cleanupMap(this.enemySprites, seen); this.cleanupMap(this.enemyShadows, seen);
     this.cleanupMap(this.turretSprites, seenTurret); this.cleanupMap(this.hookSprites, seenHook);
     for (const [id, arr] of this.segSprites) { if (!seenSeg.has(id)) { arr.forEach((s) => { s.parent?.removeChild(s); s.destroy(); }); this.segSprites.delete(id); } }

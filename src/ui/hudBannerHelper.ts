@@ -116,12 +116,40 @@ export function updateWorldAndBannerHud(
   }
 
   const poiSnap = getActivePoiSnapshot(sim.pois, sim.enemyPool);
-  const poiKey = poiSnap ? `poi:${poiSnap.poi.id}:${poiSnap.poi.wave}:${poiSnap.remaining}:${getLocale()}` : 'none';
-  if (st.lastPoiKey !== poiKey) {
-    st.lastPoiKey = poiKey;
-    els.poiBanner.className = poiSnap ? 'fw-poi-banner visible' : 'fw-poi-banner';
-    if (poiSnap) {
+  if (poiSnap) {
+    const poiKey = `poi:${poiSnap.poi.id}:${poiSnap.poi.wave}:${poiSnap.remaining}:${getLocale()}`;
+    if (st.lastPoiKey !== poiKey) {
+      st.lastPoiKey = poiKey;
+      els.poiBanner.className = 'fw-poi-banner visible';
       els.poiBanner.innerHTML = `<div class="fw-poi-title">${t('world.wave_hud', { name: t(`poi.${poiSnap.poi.kind}`), w: poiSnap.poi.wave, max: poiSnap.poi.maxWaves })}</div><div class="fw-poi-sub">${t('world.enemies_left', { n: poiSnap.remaining })}</div>`;
     }
+    return;
+  }
+
+  const nearbyBoss = sim.enemyPool.items.find((e) =>
+    e.active && !e.defeated &&
+    (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'colossus') &&
+    Math.hypot(e.x - p.x, e.y - p.y) <= 1100
+  );
+  if (nearbyBoss) {
+    const isCol = nearbyBoss.kind === 'colossus';
+    const cur = isCol ? nearbyBoss.pips : Math.ceil(nearbyBoss.hp);
+    const max = isCol ? Math.max(1, nearbyBoss.maxPips) : Math.max(1, Math.ceil(nearbyBoss.maxHp));
+    const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
+    const p2 = nearbyBoss.phase2 ? 1 : 0;
+    const bKey = `nb:${nearbyBoss.id}:${cur}:${p2}:${getLocale()}`;
+    if (st.lastPoiKey !== bKey) {
+      st.lastPoiKey = bKey;
+      els.poiBanner.className = 'fw-poi-banner supreme visible';
+      const title = `${t('enemy.' + nearbyBoss.kind)}${nearbyBoss.phase2 ? ' · ' + t('world.boss_phase2') : ''}`;
+      const sub = isCol ? t('boss.blocks_hud', { cur, max }) : `${cur} / ${max} HP (${pct}%)`;
+      els.poiBanner.innerHTML = `<div class="fw-poi-title">${title}</div><div class="fw-boss-bar"><div class="fw-boss-fill" style="width:${pct}%"></div></div><div class="fw-poi-sub">${sub}</div>`;
+    }
+    return;
+  }
+
+  if (st.lastPoiKey !== 'none') {
+    st.lastPoiKey = 'none';
+    els.poiBanner.className = 'fw-poi-banner';
   }
 }

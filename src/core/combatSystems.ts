@@ -1,8 +1,11 @@
 import { angleDiff, clamp } from './math';
 import { ObjectPool } from './pool';
 import { AircraftBuild, ComputedStats, HULL_SOCKETS } from '../data/modules';
+import { isGroundEnemy } from '../data/enemies';
 import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
-import { beginCentipedeDeath, beginCrabDeath, detonateKamikaze, getEnemyClosestPoint, SimCallbacks, spawnSparks } from './enemyHelpers';
+import { getEnemyClosestPoint, SimCallbacks, spawnSparks, triggerEnemyDeath } from './enemyHelpers';
+import { isBlockedByWaspShield } from './bossWaspSystem';
+import { applyColossusBombHit } from './bossColossusSystem';
 
 function findNearestAirEnemy(x: number, y: number, pool: ObjectPool<PooledEnemy>, maxRange = 760): { enemy: PooledEnemy; px: number; py: number } | null {
   let best: PooledEnemy | null = null;
@@ -10,7 +13,7 @@ function findNearestAirEnemy(x: number, y: number, pool: ObjectPool<PooledEnemy>
   let bestD2 = maxRange * maxRange;
   for (let i = 0; i < pool.items.length; i++) {
     const e = pool.items[i];
-    if (!e.active || e.defeated || e.kind === 'aa_turret' || e.hp <= 0) continue;
+    if (!e.active || e.defeated || isGroundEnemy(e.kind) || e.hp <= 0) continue;
     const pt = getEnemyClosestPoint(e, x, y);
     const d2 = (pt.x - x) ** 2 + (pt.y - y) ** 2;
     if (d2 < bestD2) { bestD2 = d2; best = e; bx = pt.x; by = pt.y; }
@@ -153,27 +156,17 @@ function applyEnemyHit(
   if (p.kind === 'lightning') {
     cb.spawnParticle('arc', hitX, hitY, 0, 0, 2, '#78f4ff', 0.2, 0, e.x, e.y);
     for (const o of enemyPool.items) {
-      if (!o.active || o.defeated || o === e || o.kind === 'aa_turret' || o.hp <= 0) continue;
+      if (!o.active || o.defeated || o === e || isGroundEnemy(o.kind) || o.hp <= 0) continue;
       const opt = getEnemyClosestPoint(o, hitX, hitY);
       if (Math.hypot(opt.x - hitX, opt.y - hitY) < 220) {
         o.hp = Math.max(0, o.hp - Math.round(dmg * 0.6)); o.flash = 0.8;
         cb.spawnParticle('arc', hitX, hitY, 0, 0, 2, '#78f4ff', 0.2, 0, opt.x, opt.y);
-        if (o.hp <= 0) {
-          onKill(opt.x, opt.y, o.xpValue, o.rivetValue);
-          if (o.kind === 'crab') beginCrabDeath(o, cb);
-          else if (o.kind === 'centipede') beginCentipedeDeath(o, cb);
-          else detonateKamikaze(o, player, enemyPool, cb, onKill, false);
-        }
+        if (o.hp <= 0) { onKill(opt.x, opt.y, o.xpValue, o.rivetValue); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
         break;
       }
     }
   }
-  if (e.hp <= 0) {
-    onKill(hitX, hitY, e.xpValue, e.rivetValue);
-    if (e.kind === 'crab') beginCrabDeath(e, cb);
-    else if (e.kind === 'centipede') beginCentipedeDeath(e, cb);
-    else detonateKamikaze(e, player, enemyPool, cb, onKill, false);
-  }
+  if (e.hp <= 0) { onKill(hitX, hitY, e.xpValue, e.rivetValue); triggerEnemyDeath(e, player, enemyPool, cb, onKill); }
 }
 
 export function updateProjectiles(
@@ -188,25 +181,22 @@ export function updateProjectiles(
     p.life += dt;
 
     if (p.kind === 'bomb') {
-      const u = clamp(p.life / p.maxLife, 0, 1);
-      p.z = 1 - u * u;
-      p.x = p.x0 + (p.tx - p.x0) * u;
-      p.y = p.y0 + (p.ty - p.y0) * u;
+      const u = clamp(p.life / p.maxLife, 0, 1); p.z = 1 - u * u;
+      p.x = p.x0 + (p.tx - p.x0) * u; p.y = p.y0 + (p.ty - p.y0) * u;
       if (u >= 1) {
         cb.spawnExplosion(p.tx, p.ty, 1.08, true);
         cb.emitEvent({ type: 'shake', mag: 6.2, dur: 0.25 });
         for (const e of enemyPool.items) {
-          if (e.active && e.kind === 'aa_turret' && (e.id === p.targetId || Math.hypot(e.x - p.tx, e.y - p.ty) < 58)) {
+          if (!e.active || e.defeated || !isGroundEnemy(e.kind)) continue;
+          const hitR = e.kind === 'colossus' ? 92 : 58;
+          if (e.id === p.targetId || Math.hypot(e.x - p.tx, e.y - p.ty) < hitR) {
+            if (e.kind === 'colossus') { applyColossusBombHit(e, cb, onKill); break; }
             e.pips -= 1; e.hp = e.pips; e.flash = 1;
             if (e.pips <= 0) {
-              cb.spawnRuin(e.x, e.y, e.seaPlatform);
-              cb.spawnExplosion(e.x, e.y, 1.5, true);
+              cb.spawnRuin(e.x, e.y, e.seaPlatform); cb.spawnExplosion(e.x, e.y, 1.5, true);
               cb.spawnFloat(e.x, e.y - 30, 'TORRE DESTRUÍDA!', '#ffbe55');
-              onKill(e.x, e.y, e.xpValue, e.rivetValue);
-              enemyPool.release(e);
-            } else {
-              cb.spawnFloat(e.x, e.y - 26, `-1 (${e.pips}/${e.maxPips})`, '#ffd86b');
-            }
+              onKill(e.x, e.y, e.xpValue, e.rivetValue); enemyPool.release(e);
+            } else cb.spawnFloat(e.x, e.y - 26, `-1 (${e.pips}/${e.maxPips})`, '#ffd86b');
             break;
           }
         }
@@ -222,33 +212,26 @@ export function updateProjectiles(
       p.y = p.y0 + (p.ty - p.y0) * p.z;
       if (!p.hitChecked && p.z >= 0.9 && p.z <= 1.08 && player.hp > 0) {
         if (Math.hypot(p.x - player.x, p.y - player.y) <= hitboxR + 15) {
-          p.hitChecked = true;
-          cb.damagePlayer(p.damage);
-          cb.spawnExplosion(p.x, p.y, 0.72);
-          projPool.release(p);
-          continue;
+          p.hitChecked = true; cb.damagePlayer(p.damage); cb.spawnExplosion(p.x, p.y, 0.72);
+          projPool.release(p); continue;
         }
       }
       if (p.z >= 1.0 && p.targetId === 0) {
-        p.targetId = 1;
-        cb.spawnParticle('ring', p.tx, p.ty, 0, 0, 10, '#ffb862', 0.28, 34);
+        p.targetId = 1; cb.spawnParticle('ring', p.tx, p.ty, 0, 0, 10, '#ffb862', 0.28, 34);
         for (let k = 0; k < 4; k++) {
           const a = (k * Math.PI) / 2 + Math.random() * 0.6;
           cb.spawnParticle('smoke', p.tx, p.ty, Math.cos(a) * 28, Math.sin(a) * 28, 8, '#26282e', 0.48);
         }
       }
       if (p.z >= 1.42 && !p.flybyDone) {
-        p.flybyDone = true;
-        cb.addLensFlash(0.28);
-        cb.emitEvent({ type: 'aa_flyby' });
-        cb.emitEvent({ type: 'shake', mag: 2.4, dur: 0.12 });
+        p.flybyDone = true; cb.addLensFlash(0.28);
+        cb.emitEvent({ type: 'aa_flyby' }); cb.emitEvent({ type: 'shake', mag: 2.4, dur: 0.12 });
       }
       if (p.z >= 2.55) projPool.release(p);
       continue;
     }
 
     if (p.life >= p.maxLife) { projPool.release(p); continue; }
-
     if (p.kind === 'missile') {
       const f = findNearestAirEnemy(p.x, p.y, enemyPool, 720);
       if (f) {
@@ -264,34 +247,33 @@ export function updateProjectiles(
 
     if (p.fromPlayer) {
       for (const e of enemyPool.items) {
-        if (!e.active || e.defeated || e.kind === 'aa_turret' || e.hp <= 0) continue;
+        if (!e.active || e.defeated || isGroundEnemy(e.kind) || e.hp <= 0) continue;
         if (e.kind === 'centipede') {
           let hit = false;
           for (let sIdx = 0; sIdx < e.segments.length; sIdx++) {
             const seg = e.segments[sIdx];
             const hr = seg.radius + p.radius + (p.kind === 'mine' ? 32 : 0);
             if ((seg.x - p.x) ** 2 + (seg.y - p.y) ** 2 <= hr * hr) {
-              seg.flash = 0.85;
-              applyEnemyHit(e, sIdx === 0, p.x, p.y, p, player, enemyPool, cb, onKill, radarTargetId);
-              hit = true;
-              break;
+              seg.flash = 0.85; applyEnemyHit(e, sIdx === 0, p.x, p.y, p, player, enemyPool, cb, onKill, radarTargetId);
+              hit = true; break;
             }
           }
           if (hit) { projPool.release(p); break; }
         } else {
           const hitR = e.radius + p.radius + (p.kind === 'mine' ? 32 : 0);
           if ((e.x - p.x) ** 2 + (e.y - p.y) ** 2 <= hitR * hitR) {
+            if (e.kind === 'wasp_queen' && isBlockedByWaspShield(e, p.x, p.y)) {
+              spawnSparks(cb, p.x, p.y, 4, '#ffe688', 70, 170);
+              cb.emitEvent({ type: 'boss_shield' }); projPool.release(p); break;
+            }
             applyEnemyHit(e, false, p.x, p.y, p, player, enemyPool, cb, onKill, radarTargetId);
-            projPool.release(p);
-            break;
+            projPool.release(p); break;
           }
         }
       }
     } else if (player.hp > 0) {
       if ((p.x - player.x) ** 2 + (p.y - player.y) ** 2 <= (hitboxR + p.radius * 0.8) ** 2) {
-        cb.damagePlayer(p.damage);
-        cb.spawnExplosion(p.x, p.y, 0.45);
-        projPool.release(p);
+        cb.damagePlayer(p.damage); cb.spawnExplosion(p.x, p.y, 0.45); projPool.release(p);
       }
     }
   }

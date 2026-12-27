@@ -1,4 +1,5 @@
 import { angleDiff, clamp } from './math';
+import { isGroundEnemy } from '../data/enemies';
 import type { PlayerState } from './simTypes';
 import type { SkillRuntimeState } from './skillTypes';
 import { getSkillModifiers } from './skillTypes';
@@ -92,7 +93,7 @@ export function updateSkillSystems(dt: number, ctx: SkillContext): void {
       if (s.ramHitTick <= 0) {
         s.ramHitTick = 0.14;
         for (const e of ctx.enemyPool.items) {
-          if (!e.active || e.defeated || e.kind === 'aa_turret') continue;
+          if (!e.active || e.defeated || isGroundEnemy(e.kind)) continue;
           const pt = getEnemyClosestPoint(e, p.x, p.y);
           if (Math.hypot(pt.x - p.x, pt.y - p.y) < e.radius + 34) {
             dealSkillDamage(e, (s.ramTimer > 0 ? 48 : 34) * dmgM, pt.x, pt.y, ctx, '#ffbe55');
@@ -231,7 +232,7 @@ export function updateSkillSystems(dt: number, ctx: SkillContext): void {
       ctx.cb.spawnExplosion(z.x, z.y, 1.15);
       ctx.cb.spawnParticle('ring', z.x, z.y, 0, 0, 20, '#ffd478', 0.38, z.radius);
       for (const e of ctx.enemyPool.items) {
-        if (!e.active || e.defeated || e.kind === 'aa_turret') continue;
+        if (!e.active || e.defeated || isGroundEnemy(e.kind)) continue;
         const pt = getEnemyClosestPoint(e, z.x, z.y);
         if (Math.hypot(pt.x - z.x, pt.y - z.y) < z.radius) dealSkillDamage(e, z.damage, pt.x, pt.y, ctx, '#ffd478');
       }

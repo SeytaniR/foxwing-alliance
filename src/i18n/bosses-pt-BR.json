@@ -1,0 +1,15 @@
+{
+  "enemy.leviathan": "Leviatã de Ferro",
+  "enemy.wasp_queen": "Imperatriz da Colmeia",
+  "enemy.colossus": "Colosso Antiaéreo",
+  "boss.leviathan_p2": "CALDEIRA EM SOBRECARGA!",
+  "boss.wasp_p2": "FÚRIA DA IMPERATRIZ!",
+  "boss.colossus_p2": "HOLOFOTES ATIVADOS!",
+  "boss.hatch_open": "ESCOTILHA ABERTA · BOMBARDEIE!",
+  "boss.colossus_down": "COLOSSO DESTRUÍDO!",
+  "boss.shield_block": "ESCUDO!",
+  "boss.blocks_hud": "{cur} / {max} Blocos",
+  "gm.spawn_leviathan": "+ Leviatã",
+  "gm.spawn_wasp": "+ Vespa-Rainha",
+  "gm.spawn_colossus": "+ Colosso"
+}

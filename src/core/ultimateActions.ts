@@ -1,5 +1,6 @@
 import { COMBAT_BALANCE } from '../data/balance';
 import { getUltimateDef } from '../data/ultimates';
+import { isGroundEnemy } from '../data/enemies';
 import { t } from '../i18n';
 import { getEnemyClosestPoint } from './enemyHelpers';
 import {
@@ -14,7 +15,7 @@ export function emitRepulsorWave(ctx: SkillContext): void {
   ctx.cb.spawnParticle('ring', p.x, p.y, 0, 0, 22, '#ffe89c', 0.48, 330);
   ctx.cb.emitEvent({ type: 'shake', mag: 7.5, dur: 0.28 });
   for (const e of ctx.enemyPool.items) {
-    if (!e.active || e.defeated || e.kind === 'aa_turret') continue;
+    if (!e.active || e.defeated || isGroundEnemy(e.kind)) continue;
     const pt = getEnemyClosestPoint(e, p.x, p.y);
     if (Math.hypot(pt.x - p.x, pt.y - p.y) < 310) {
       dealSkillDamage(e, 75 * dmgM, pt.x, pt.y, ctx, '#ffe28a');
@@ -57,7 +58,7 @@ export function activateUltimate(ultimateId: string | undefined, ctx: SkillConte
         const dist = 80 + (i % 3) * 85;
         const bx = p.x + cos * dist - sin * spread;
         const by = p.y + sin * dist + cos * spread;
-        const aa = ctx.enemyPool.items.find((e) => e.active && e.kind === 'aa_turret' && Math.hypot(e.x - bx, e.y - by) < 240);
+        const aa = ctx.enemyPool.items.find((e) => e.active && isGroundEnemy(e.kind) && Math.hypot(e.x - bx, e.y - by) < 240);
         dropBombAt(ctx, aa ? aa.x : bx, aa ? aa.y : by, aa ? aa.id : 0);
       }
       ctx.cb.emitEvent({ type: 'bomb_drop' });

@@ -3,10 +3,9 @@ import type { HeroId } from '../data/heroes';
 import type { ComputedStats } from '../data/modules';
 import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import type { SkillRuntimeState } from './skillTypes';
-import {
-  beginCentipedeDeath, beginCrabDeath, detonateKamikaze,
-  getEnemyClosestPoint, SimCallbacks, spawnSparks
-} from './enemyHelpers';
+import { isGroundEnemy } from '../data/enemies';
+import { getEnemyClosestPoint, SimCallbacks, spawnSparks, triggerEnemyDeath } from './enemyHelpers';
+import { applyColossusBombHit } from './bossColossusSystem';
 
 export interface SkillContext {
   heroId: HeroId;
@@ -42,7 +41,7 @@ export function findNearestSkillTarget(
   let bestD2 = maxRange * maxRange;
   for (let i = 0; i < pool.items.length; i++) {
     const e = pool.items[i];
-    if (!e.active || e.defeated || (!includeGround && e.kind === 'aa_turret') || e.hp <= 0) continue;
+    if (!e.active || e.defeated || (!includeGround && isGroundEnemy(e.kind)) || e.hp <= 0) continue;
     const pt = getEnemyClosestPoint(e, x, y);
     const d2 = (pt.x - x) ** 2 + (pt.y - y) ** 2;
     if (d2 < bestD2) { bestD2 = d2; best = e; bx = pt.x; by = pt.y; }
@@ -54,6 +53,10 @@ export function dealSkillDamage(
   e: PooledEnemy, rawDmg: number, hitX: number, hitY: number, ctx: SkillContext, color = '#ffe89c'
 ): void {
   if (!e.active || e.defeated) return;
+  if (e.kind === 'colossus') {
+    applyColossusBombHit(e, ctx.cb, ctx.onKill);
+    return;
+  }
   if (e.kind === 'aa_turret') {
     e.pips -= 1; e.hp = e.pips; e.flash = 1;
     if (e.pips <= 0) {
@@ -75,9 +78,7 @@ export function dealSkillDamage(
   ctx.cb.spawnFloat(hitX, hitY - 14, amp > 1 ? `-${dmg}!` : `-${dmg}`, color);
   if (e.hp <= 0) {
     ctx.onKill(hitX, hitY, e.xpValue, e.rivetValue);
-    if (e.kind === 'crab') beginCrabDeath(e, ctx.cb);
-    else if (e.kind === 'centipede') beginCentipedeDeath(e, ctx.cb);
-    else detonateKamikaze(e, ctx.player, ctx.enemyPool, ctx.cb, ctx.onKill, false);
+    triggerEnemyDeath(e, ctx.player, ctx.enemyPool, ctx.cb, ctx.onKill);
   }
 }
 

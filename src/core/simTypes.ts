@@ -83,6 +83,8 @@ export interface PooledEnemy extends Poolable {
   poiId: string;
   isSupreme: boolean;
   phase2: boolean;
+  beamTimer: number;
+  beamAngle: number;
 }
 
 export type ProjectileKind =
@@ -168,7 +170,11 @@ export type SimEvent =
   | { type: 'weather_solar_warn' }
   | { type: 'weather_solar_fire' }
   | { type: 'weather_geiger' }
-  | { type: 'weather_rad_hit' };
+  | { type: 'weather_rad_hit' }
+  | { type: 'boss_roar' }
+  | { type: 'boss_beam' }
+  | { type: 'boss_mortar' }
+  | { type: 'boss_shield' };
 
 export interface PlayerState {
   id: number;

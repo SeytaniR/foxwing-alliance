@@ -96,9 +96,19 @@ function getWaveComposition(poi: WorldPoi, wave: number): EnemyKind[] {
     return ['aa_turret', 'aa_turret', 'kamikaze', 'kamikaze', 'kamikaze'];
   }
   // Wave 3: Guaranteed Boss (+ escort on higher rings)
-  if (poi.kind === 'wasp_nest') return ['centipede', 'kamikaze', 'kamikaze'];
-  if (poi.kind === 'hive_lair' && poi.ring >= 4) return ['crab', 'centipede', 'kamikaze'];
-  if (poi.kind === 'hive_lair') return ['crab', 'aa_turret', 'kamikaze'];
+  if (poi.kind === 'aa_battery') {
+    return poi.ring >= 2 ? ['colossus', 'aa_turret', 'kamikaze'] : ['crab', 'kamikaze'];
+  }
+  if (poi.kind === 'wasp_nest') {
+    return poi.ring >= 2 ? ['wasp_queen', 'kamikaze', 'kamikaze'] : ['centipede', 'kamikaze', 'kamikaze'];
+  }
+  if (poi.kind === 'armored_convoy') {
+    return poi.ring >= 2 ? ['leviathan', 'kamikaze', 'kamikaze'] : ['crab', 'kamikaze'];
+  }
+  if (poi.kind === 'hive_lair' && poi.ring >= 4) {
+    return poi.ring >= 5 ? ['leviathan', 'wasp_queen', 'kamikaze'] : ['crab', 'colossus', 'kamikaze'];
+  }
+  if (poi.kind === 'hive_lair') return ['leviathan', 'aa_turret', 'kamikaze'];
   return ['crab', 'kamikaze'];
 }
 
@@ -118,7 +128,7 @@ function spawnWaveForPoi(
   const kinds = getWaveComposition(poi, wave);
   for (let i = 0; i < kinds.length; i++) {
     const ang = (i / Math.max(1, kinds.length)) * Math.PI * 2 + wave * 0.5;
-    const rad = kinds[i] === 'aa_turret' ? 140 + (i % 2) * 85 : 230 + (i % 3) * 45;
+    const rad = (kinds[i] === 'aa_turret' || kinds[i] === 'colossus') ? 140 + (i % 2) * 85 : 230 + (i % 3) * 45;
     spawnPoiEnemy(kinds[i], poi.x + Math.cos(ang) * rad, poi.y + Math.sin(ang) * rad, poi.id);
   }
 }

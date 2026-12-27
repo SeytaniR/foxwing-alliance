@@ -1,3 +1,4 @@
+import { isGroundEnemy } from '../data/enemies';
 import { getEnemyClosestPoint } from './enemyHelpers';
 import {
   dealSkillDamage, findNearestSkillTarget, SkillContext, spawnSkillProj
@@ -23,7 +24,7 @@ export function updateUltimateSystems(dt: number, ctx: SkillContext): void {
         s.ultTick = 0.14;
         ctx.cb.spawnParticle('fire', p.x - cos * 18, p.y - sin * 18, (Math.random() - 0.5) * 40, (Math.random() - 0.5) * 40, 14, '#ffae38', 0.36);
         for (const e of ctx.enemyPool.items) {
-          if (!e.active || e.defeated || e.kind === 'aa_turret') continue;
+          if (!e.active || e.defeated || isGroundEnemy(e.kind)) continue;
           const pt = getEnemyClosestPoint(e, p.x, p.y);
           if (Math.hypot(pt.x - p.x, pt.y - p.y) < 118) dealSkillDamage(e, 24 * dmgM, pt.x, pt.y, ctx, '#ffba42');
         }
@@ -64,7 +65,7 @@ export function updateUltimateSystems(dt: number, ctx: SkillContext): void {
         s.ultTick = 0.1;
         spawnSkillProj(ctx, 'flame', p.x - cos * 24, p.y - sin * 24, p.angle + Math.PI, 120, 26 * dmgM, 18, 0.38);
         for (const e of ctx.enemyPool.items) {
-          if (!e.active || e.defeated || e.kind === 'aa_turret') continue;
+          if (!e.active || e.defeated || isGroundEnemy(e.kind)) continue;
           const pt = getEnemyClosestPoint(e, p.x, p.y);
           if (Math.hypot(pt.x - p.x, pt.y - p.y) < e.radius + 52) dealSkillDamage(e, 58 * dmgM, pt.x, pt.y, ctx, '#ff9836');
         }
@@ -79,7 +80,7 @@ export function updateUltimateSystems(dt: number, ctx: SkillContext): void {
     case 'zeus_tempest':
       if (s.ultTick <= 0) {
         s.ultTick = 0.42;
-        const targets = ctx.enemyPool.items.filter((e) => e.active && !e.defeated && e.kind !== 'aa_turret' && Math.hypot(e.x - p.x, e.y - p.y) < 560).slice(0, 3);
+        const targets = ctx.enemyPool.items.filter((e) => e.active && !e.defeated && !isGroundEnemy(e.kind) && Math.hypot(e.x - p.x, e.y - p.y) < 560).slice(0, 3);
         for (const e of targets) {
           const pt = getEnemyClosestPoint(e, p.x, p.y);
           ctx.cb.spawnParticle('arc', pt.x + (Math.random() - 0.5) * 60, pt.y - 280, 0, 0, 4, '#88f6ff', 0.28, 0, pt.x, pt.y);

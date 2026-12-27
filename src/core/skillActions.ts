@@ -1,4 +1,5 @@
 import { getHeroSkills } from '../data/skills';
+import { isGroundEnemy } from '../data/enemies';
 import { t } from '../i18n';
 import { getEnemyClosestPoint } from './enemyHelpers';
 import {
@@ -102,7 +103,7 @@ export function activatePilotSkill(slot: 1 | 2, ctx: SkillContext): boolean {
       ctx.cb.spawnParticle('ring', p.x, p.y, 0, 0, 18, '#ffb84a', 0.5, 255);
       ctx.cb.emitEvent({ type: 'shake', mag: 8.5, dur: 0.32 });
       for (const e of ctx.enemyPool.items) {
-        if (!e.active || e.defeated || e.kind === 'aa_turret') continue;
+        if (!e.active || e.defeated || isGroundEnemy(e.kind)) continue;
         const pt = getEnemyClosestPoint(e, p.x, p.y);
         const d = Math.hypot(pt.x - p.x, pt.y - p.y);
         if (d < 250) {
@@ -134,7 +135,7 @@ export function activatePilotSkill(slot: 1 | 2, ctx: SkillContext): boolean {
       ctx.cb.spawnParticle('arc', p.x, p.y, 0, 0, 5, '#ffd878', 0.35, 0, ex, ey);
       ctx.cb.emitEvent({ type: 'shake', mag: 6, dur: 0.2 });
       for (const e of ctx.enemyPool.items) {
-        if (!e.active || e.defeated || e.kind === 'aa_turret') continue;
+        if (!e.active || e.defeated || isGroundEnemy(e.kind)) continue;
         const pt = getEnemyClosestPoint(e, p.x, p.y);
         if (distToSegment(pt.x, pt.y, p.x, p.y, ex, ey) < e.radius + 26) {
           dealSkillDamage(e, 95 * dmgM, pt.x, pt.y, ctx, '#ffd878');
@@ -145,7 +146,7 @@ export function activatePilotSkill(slot: 1 | 2, ctx: SkillContext): boolean {
     case 'carpet_bomb':
       for (let i = 0; i < 3; i++) {
         const bx = p.x + cos * (65 + i * 75); const by = p.y + sin * (65 + i * 75);
-        const aa = ctx.enemyPool.items.find((e) => e.active && e.kind === 'aa_turret' && Math.hypot(e.x - bx, e.y - by) < 220);
+        const aa = ctx.enemyPool.items.find((e) => e.active && isGroundEnemy(e.kind) && Math.hypot(e.x - bx, e.y - by) < 220);
         dropBombAt(ctx, aa ? aa.x : bx, aa ? aa.y : by, aa ? aa.id : 0);
       }
       ctx.cb.emitEvent({ type: 'bomb_drop' }); emit('attack'); break;
@@ -168,7 +169,7 @@ export function activatePilotSkill(slot: 1 | 2, ctx: SkillContext): boolean {
       clearEnemyBulletsInRadius(ctx, p.x, p.y, 280);
       ctx.cb.spawnParticle('ring', p.x, p.y, 0, 0, 16, '#62f2ff', 0.5, 275);
       for (const e of ctx.enemyPool.items) {
-        if (!e.active || e.defeated || e.kind === 'aa_turret') continue;
+        if (!e.active || e.defeated || isGroundEnemy(e.kind)) continue;
         const pt = getEnemyClosestPoint(e, p.x, p.y);
         if (Math.hypot(pt.x - p.x, pt.y - p.y) < 270) {
           ctx.cb.spawnParticle('arc', p.x, p.y, 0, 0, 3, '#62f2ff', 0.3, 0, pt.x, pt.y);

@@ -1,0 +1,140 @@
+import { angleDiff, clamp } from './math';
+import { ObjectPool } from './pool';
+import { t } from '../i18n';
+import { COMBAT_BALANCE } from '../data/balance';
+import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
+import { SimCallbacks, spawnSparks, updateGenericBossDeath } from './enemyHelpers';
+
+/**
+ * Applies a bomb hit to the ground AA Colossus fortress, reducing its
+ * segmented block health by 1 pip and activating Phase 2 at <= 50% blocks.
+ */
+export function applyColossusBombHit(
+  e: PooledEnemy,
+  cb: SimCallbacks,
+  onKill: (x: number, y: number, xp: number, rivets?: number) => void
+): void {
+  if (!e.active || e.defeated) return;
+  e.pips = Math.max(0, e.pips - 1);
+  e.hp = e.pips;
+  e.flash = 1;
+  if (e.pips > 0 && e.pips <= Math.ceil(e.maxPips * 0.5) && !e.phase2) {
+    e.phase2 = true;
+    cb.emitEvent({ type: 'boss_roar' });
+    cb.emitEvent({ type: 'shake', mag: 9, dur: 0.35 });
+    cb.spawnFloat(e.x, e.y - 54, t('boss.colossus_p2'), '#ff6e52');
+  }
+  if (e.pips <= 0) {
+    e.defeated = true;
+    e.deathTimer = 1.4;
+    e.deathStep = 0;
+    cb.spawnFloat(e.x, e.y - 44, t('boss.colossus_down'), '#ffd866');
+    onKill(e.x, e.y, e.xpValue, e.rivetValue);
+  } else {
+    cb.spawnFloat(e.x, e.y - 42, `-1 (${e.pips}/${e.maxPips})`, '#ffe078');
+  }
+}
+
+function fireFlakAt(projPool: ObjectPool<PooledProjectile>, e: PooledEnemy, tx: number, ty: number, angle: number): void {
+  const p = projPool.acquire();
+  if (!p) return;
+  p.fromPlayer = false; p.kind = 'flak';
+  p.x = e.x; p.y = e.y; p.x0 = e.x; p.y0 = e.y;
+  p.tx = tx; p.ty = ty; p.vx = 0; p.vy = 0; p.angle = angle;
+  p.speed = 0; p.damage = Math.round(COMBAT_BALANCE.aaFlakDamage * 1.15 * e.dmgMult);
+  p.radius = 16; p.life = 0; p.maxLife = 3.0; p.z = 0; p.vz = 0.92;
+  p.targetId = 0; p.hitChecked = false; p.flybyDone = false;
+}
+
+/**
+ * AA Colossus ("Fortaleza Terrestre Gigante"):
+ * - Colossal tracked land-dreadnought moving below the clouds.
+ * - Alternates between Flak Barrage (state 0, hatch closed) and Reactor Hatch Open
+ *   (state 1, fly overhead to drop bombs!).
+ * - Segmented 6-block health bar damaged ONLY by player bombs & ground-strike skills.
+ * - Phase 2 (<= 50% blocks): crimson searchlights + triple cross 3D flak salvos.
+ */
+export function updateColossusBoss(
+  dt: number,
+  e: PooledEnemy,
+  player: PlayerState,
+  enemyPool: ObjectPool<PooledEnemy>,
+  projPool: ObjectPool<PooledProjectile>,
+  cb: SimCallbacks
+): void {
+  if (updateGenericBossDeath(dt, e, enemyPool, cb, true)) return;
+
+  e.recoil = Math.max(0, e.recoil - dt * 3.8);
+  e.bombCooldown = Math.max(0, e.bombCooldown - dt);
+  e.hoverPhase += dt;
+
+  const dx = player.x - e.x;
+  const dy = player.y - e.y;
+  const dist = Math.hypot(dx, dy) || 1;
+  if (!e.poiId && dist > 2600) { enemyPool.release(e); return; }
+  const toPlayer = Math.atan2(dy, dx);
+
+  // Slow dreadnought crawl toward player
+  e.turretAngle += clamp(angleDiff(e.turretAngle, toPlayer) * 2.4, -1.6 * dt, 1.6 * dt);
+  if (dist > 140 && player.hp > 0) {
+    e.angle += clamp(angleDiff(e.angle, toPlayer) * 1.1, -0.55 * dt, 0.55 * dt);
+    e.x += Math.cos(e.angle) * e.speed * dt;
+    e.y += Math.sin(e.angle) * e.speed * dt;
+    e.smokeTimer -= dt;
+    if (e.smokeTimer <= 0) {
+      e.smokeTimer = 0.3;
+      const rx = -Math.sin(e.angle) * 44;
+      const ry = Math.cos(e.angle) * 44;
+      cb.spawnParticle('smoke', e.x + rx, e.y + ry, 0, -14, 9, '#343638', 0.8);
+      cb.spawnParticle('smoke', e.x - rx, e.y - ry, 0, -14, 9, '#343638', 0.8);
+    }
+  }
+
+  // Allow bombing whenever reactor hatch is open (state === 1)
+  if (e.state === 1 && player.hp > 0 && dist <= 112 && e.bombCooldown <= 0) {
+    e.bombCooldown = 1.15;
+    const b = projPool.acquire();
+    if (b) {
+      b.fromPlayer = true; b.kind = 'bomb';
+      b.x = player.x; b.y = player.y; b.x0 = player.x; b.y0 = player.y;
+      b.tx = e.x; b.ty = e.y; b.vx = 0; b.vy = 0; b.angle = player.angle;
+      b.speed = 0; b.damage = 1; b.radius = 14; b.life = 0; b.maxLife = 0.56;
+      b.z = 1; b.vz = 0; b.targetId = e.id; b.hitChecked = false; b.flybyDone = false;
+    }
+    cb.spawnFloat(player.x, player.y - 26, 'BOMBA!', '#ffe27a');
+    cb.emitEvent({ type: 'bomb_drop' });
+  }
+
+  // Cycle between Flak Barrage (hatch closed) and Hatch Open
+  e.abilityTimer -= dt;
+  if (e.state === 0) {
+    e.timer -= dt;
+    if (e.timer <= 0 && dist < 860 && player.hp > 0) {
+      e.timer = e.phase2 ? 0.95 : 1.25;
+      const lx = player.x + Math.cos(player.angle) * player.speed * 0.32;
+      const ly = player.y + Math.sin(player.angle) * player.speed * 0.32;
+      if (e.phase2) {
+        const px = -Math.sin(player.angle) * 95;
+        const py = Math.cos(player.angle) * 95;
+        fireFlakAt(projPool, e, lx, ly, e.turretAngle);
+        fireFlakAt(projPool, e, lx + px, ly + py, e.turretAngle + 0.14);
+        fireFlakAt(projPool, e, lx - px, ly - py, e.turretAngle - 0.14);
+      } else {
+        fireFlakAt(projPool, e, lx, ly, e.turretAngle);
+      }
+      e.recoil = 1;
+      cb.emitEvent({ type: 'aa_fire' });
+      spawnSparks(cb, e.x, e.y, 6, '#ffd278', 45, 120);
+    }
+    if (e.abilityTimer <= 0) {
+      e.state = 1;
+      e.abilityTimer = 4.6;
+      cb.spawnFloat(e.x, e.y - 46, t('boss.hatch_open'), '#ffda66');
+      cb.spawnParticle('ring', e.x, e.y, 0, 0, 22, '#ffae42', 0.4, 96);
+    }
+  } else if (e.abilityTimer <= 0) {
+    e.state = 0;
+    e.abilityTimer = e.phase2 ? 3.4 : 4.0;
+    e.timer = 0.4;
+  }
+}

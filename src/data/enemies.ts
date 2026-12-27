@@ -1,4 +1,8 @@
-export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede';
+export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede' | 'leviathan' | 'wasp_queen' | 'colossus';
+
+export function isGroundEnemy(kind: EnemyKind): boolean {
+  return kind === 'aa_turret' || kind === 'colossus';
+}
 
 export interface EnemyArchetype {
   kind: EnemyKind;
@@ -62,5 +66,39 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
     drawSize: 86,
     speed: 225,
     xp: 190
+  },
+  leviathan: {
+    kind: 'leviathan',
+    nameKey: 'enemy.leviathan',
+    isGround: false,
+    isBoss: true,
+    maxHp: 2100,
+    radius: 74,
+    drawSize: 272,
+    speed: 62,
+    xp: 280
+  },
+  wasp_queen: {
+    kind: 'wasp_queen',
+    nameKey: 'enemy.wasp_queen',
+    isGround: false,
+    isBoss: true,
+    maxHp: 1450,
+    radius: 44,
+    drawSize: 156,
+    speed: 235,
+    xp: 250
+  },
+  colossus: {
+    kind: 'colossus',
+    nameKey: 'enemy.colossus',
+    isGround: true,
+    isBoss: true,
+    maxHp: 6,
+    maxPips: 6,
+    radius: 74,
+    drawSize: 224,
+    speed: 38,
+    xp: 270
   }
 };

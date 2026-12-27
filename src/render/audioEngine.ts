@@ -139,6 +139,18 @@ export class AudioEngine {
         case 'weather_rad_hit':
           this.noise('bandpass', 1600, 500, 0.3, 0.2); this.tone('sawtooth', 290, 95, 0.24, 0.18);
           break;
+        case 'boss_roar':
+          this.tone('sawtooth', 120, 48, 0.65, 0.26); this.noise('lowpass', 520, 110, 0.7, 0.24);
+          break;
+        case 'boss_beam':
+          this.tone('sawtooth', 420, 190, 0.55, 0.2); this.noise('bandpass', 1600, 620, 0.55, 0.18);
+          break;
+        case 'boss_mortar':
+          this.tone('triangle', 140, 38, 0.32, 0.24); this.noise('lowpass', 620, 130, 0.3, 0.2);
+          break;
+        case 'boss_shield':
+          this.tone('sine', 1480, 980, 0.08, 0.09); this.tone('triangle', 1920, 1320, 0.06, 0.05);
+          break;
       }
     }
   }

@@ -18,12 +18,14 @@ import { createPoiState, PoiSystemState, updatePoiSystem } from './poiSystem';
 import { createAscensionState, updateAscensionAndBeacons } from './ascensionSystem';
 import { clearWeatherHazards, createWeatherState, updateWeatherSystem, WeatherState } from './weatherSystem';
 import { createRecallState, DockContext, getDockContext, interruptRecall, toggleRecall, updateRecall } from './dockingSystem';
+import { clearBossHazards, createBossHazardState, updateBossHazards } from './bossHazardPool';
+import { isGroundEnemy } from '../data/enemies';
 import type { WeatherKind } from '../data/weather';
 import { t } from '../i18n';
 
 export class GameSimulation {
   readonly enemyPool: ObjectPool<PooledEnemy>; readonly projPool: ObjectPool<PooledProjectile>; readonly particlePool: ObjectPool<PooledParticle>;
-  readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState; readonly recall = createRecallState();
+  readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState; readonly recall = createRecallState(); readonly bossHazards = createBossHazardState();
   readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
   heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; stats: ComputedStats; player: PlayerState;
   worldTier: number; pois: PoiSystemState; time = 0; lensFlashAlpha = 0;
@@ -107,13 +109,13 @@ export class GameSimulation {
     const p = this.player; p.hp = p.maxHp; p.shield = p.maxShield; p.invuln = 1.4; p.poisonTimer = 0; p.boostFuel = 1;
     p.hooked = false; p.kbVx = 0; p.kbVy = 0; p.skill1Cd = 0; p.skill2Cd = 0;
     this.ascension.active = false; this.ascension.bossId = 0; this.ascension.phase2Summoned = false;
-    this.recall.active = false; this.recall.timer = 0; resetSkillRuntimeState(this.skills); clearWeatherHazards(this.weather); this.projPool.releaseAll();
+    this.recall.active = false; this.recall.timer = 0; resetSkillRuntimeState(this.skills); clearWeatherHazards(this.weather); clearBossHazards(this.bossHazards); this.projPool.releaseAll();
   }
   getDockContext(): DockContext { return getDockContext(this.player, this.pois); }
   toggleRecall(): boolean { return toggleRecall(this.recall, this.player, this.cb); }
   teleportTo(x: number, y: number, label: string): void {
     this.clearEnemies(); const p = this.player; p.x = x; p.y = y; p.invuln = 1.6; p.kbVx = 0; p.kbVy = 0; p.hooked = false;
-    this.ascension.active = false; this.ascension.bossId = 0; this.recall.active = false; this.recall.timer = 0; clearWeatherHazards(this.weather);
+    this.ascension.active = false; this.ascension.bossId = 0; this.recall.active = false; this.recall.timer = 0; clearWeatherHazards(this.weather); clearBossHazards(this.bossHazards);
     this.cb.spawnParticle('ring', x, y, 0, 0, 14, '#58ffd2', 0.45, 160);
     this.cb.spawnFloat(x, y - 38, t('world.warped', { name: label }), '#7affdf'); this.events.push({ type: 'dash' });
   }
@@ -133,7 +135,6 @@ export class GameSimulation {
     this.cb.spawnFloat(this.player.x, this.player.y - 44, t('world.ascended_toast', { t: toRomanTier(this.worldTier) }), '#ffe066');
     this.events.push({ type: 'special' }, { type: 'shake', mag: 7, dur: 0.3 });
   }
-
   spawnInitialWave(): void {
     const a = this.player.angle;
     this.spawnEnemyAt('aa_turret', Math.cos(a) * 1080, Math.sin(a) * 1080, '');
@@ -141,22 +142,24 @@ export class GameSimulation {
   }
   spawnEnemyAt(kind: PooledEnemy['kind'], x: number, y: number, poiId = ''): void {
     const sc = computeEnemyScaling(x, y, this.worldTier, poiId);
-    const sea = kind === 'aa_turret' ? this.world.sample(x, y).elevation <= 0.505 : false;
+    const sea = isGroundEnemy(kind) ? this.world.sample(x, y).elevation <= 0.505 : false;
     const ang = Math.atan2(this.player.y - y, this.player.x - x); const ad = kind === 'kamikaze' ? 190 : 0;
     spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, kind, x, y, ang, sea, x + Math.cos(ang) * ad, y + Math.sin(ang) * ad, sc);
   }
-  spawnAaTurret(dist = 340): void {
+  spawnGroundUnit(kind: 'aa_turret' | 'colossus', dist = 340): void {
     const spot = findLandSpawn(this.world, this.player.x, this.player.y, this.player.angle + (Math.random() - 0.5) * 1.4, this.enemyPool, this.ruins, dist);
-    spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, 'aa_turret', spot.x, spot.y, 0, spot.sea, spot.x, spot.y, computeEnemyScaling(spot.x, spot.y, this.worldTier));
+    spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, kind, spot.x, spot.y, 0, spot.sea, spot.x, spot.y, computeEnemyScaling(spot.x, spot.y, this.worldTier));
   }
+  spawnAaTurret(dist = 340): void { this.spawnGroundUnit('aa_turret', dist); }
   spawnKind(kind: PooledEnemy['kind']): void {
-    if (kind === 'aa_turret') { this.spawnAaTurret(300); return; }
-    const a = this.player.angle + (Math.random() - 0.5) * 1.6; const d = kind === 'crab' || kind === 'centipede' ? 420 : 480;
+    if (isGroundEnemy(kind)) { this.spawnGroundUnit(kind as 'aa_turret' | 'colossus', kind === 'colossus' ? 380 : 300); return; }
+    const a = this.player.angle + (Math.random() - 0.5) * 1.6;
+    const d = kind === 'kamikaze' ? 480 : (kind === 'leviathan' ? 460 : 440);
     const sx = this.player.x + Math.cos(a) * d; const sy = this.player.y + Math.sin(a) * d; const ad = 270 + Math.random() * 80;
     spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, kind, sx, sy, a + Math.PI, false, this.player.x + Math.cos(a) * ad, this.player.y + Math.sin(a) * ad, computeEnemyScaling(sx, sy, this.worldTier));
   }
   clearEnemies(): void {
-    this.enemyPool.releaseAll(); this.projPool.releaseAll();
+    this.enemyPool.releaseAll(); this.projPool.releaseAll(); clearBossHazards(this.bossHazards);
     this.ruins.length = 0; this.skills.zones.length = 0; this.skills.radarTargetId = 0;
     this.player.hooked = false; this.lensFlashAlpha = 0;
     if (this.pois?.activePoiId) {
@@ -266,15 +269,16 @@ export class GameSimulation {
     updateRecall(dt, this.recall, p, this.cb, () => this.teleportTo(0, 0, t('zone.safe')));
     if (!z.isSafe && !this.pois.activePoiId && !this.ascension.active && this.spawnTimer <= 0 && this.enemyPool.activeCount < rDef.maxActiveEnemies && p.hp > 0) {
       this.spawnTimer = rDef.spawnInterval; const roll = Math.random();
-      if (roll < 0.34) this.spawnAaTurret(420); else if (roll < 1 - rDef.bossChance) this.spawnKind('kamikaze'); else this.spawnKind(Math.random() < 0.5 ? 'crab' : 'centipede');
+      if (roll < 0.34) this.spawnAaTurret(420); else if (roll < 1 - rDef.bossChance) this.spawnKind('kamikaze');
+      else { const pool: PooledEnemy['kind'][] = z.ring <= 1 ? ['crab', 'centipede'] : ['crab', 'centipede', 'leviathan', 'wasp_queen', 'colossus']; this.spawnKind(pool[Math.floor(Math.random() * pool.length)]); }
     }
-
     const sCtx = this.skillCtx(); const mods = getSkillModifiers(this.skills);
     updateSkillSystems(dt, sCtx); updateUltimateSystems(dt, sCtx);
     const fireStats = (mods.fireRateMult !== 1 || mods.dmgMult !== 1)
       ? { ...this.stats, fireRateMult: this.stats.fireRateMult * mods.fireRateMult, dmgMult: this.stats.dmgMult * mods.dmgMult } : this.stats;
     firePlayerWeapons(dt, p, this.build, fireStats, this.enemyPool, this.projPool, this.cb);
-    updateEnemies(dt * mods.enemyTimeScale, p, this.enemyPool, this.projPool, this.cb, this.onKill, this.stats.hitboxRadius);
+    updateBossHazards(dt * mods.enemyTimeScale, this.bossHazards, p, this.stats.hitboxRadius, this.cb);
+    updateEnemies(dt * mods.enemyTimeScale, p, this.enemyPool, this.projPool, this.bossHazards, this.cb, this.onKill, this.stats.hitboxRadius, (k, x, y, pid) => this.spawnEnemyAt(k, x, y, pid));
     updateProjectiles(dt * mods.enemyTimeScale, p, this.stats.hitboxRadius, this.enemyPool, this.projPool, this.cb, this.onKill, this.skills.radarTargetId);
 
     for (let i = this.ruins.length - 1; i >= 0; i--) {

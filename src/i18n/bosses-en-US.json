@@ -1,0 +1,15 @@
+{
+  "enemy.leviathan": "Iron Leviathan",
+  "enemy.wasp_queen": "Hive Empress",
+  "enemy.colossus": "AA Colossus",
+  "boss.leviathan_p2": "BOILER OVERLOAD!",
+  "boss.wasp_p2": "EMPRESS FURY!",
+  "boss.colossus_p2": "SEARCHLIGHTS ACTIVE!",
+  "boss.hatch_open": "HATCH OPEN · DROP BOMB!",
+  "boss.colossus_down": "COLOSSUS DESTROYED!",
+  "boss.shield_block": "BLOCKED!",
+  "boss.blocks_hud": "{cur} / {max} Blocks",
+  "gm.spawn_leviathan": "+ Leviathan",
+  "gm.spawn_wasp": "+ Wasp Queen",
+  "gm.spawn_colossus": "+ Colossus"
+}

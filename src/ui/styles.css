@@ -102,11 +102,20 @@ html, body {
   display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: auto;
 }
 .fw-pilot-hud {
+  position: relative; overflow: visible;
   display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 5px;
   border-radius: 12px; cursor: pointer; text-align: left; color: var(--text);
   max-width: min(236px, calc(100vw - 122px)); transition: border-color 0.12s ease;
 }
 .fw-pilot-hud:hover { border-color: #ffe294; }
+.fw-pilot-alert {
+  position: absolute; top: -7px; right: -7px; width: 21px; height: 21px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #ffda58, #d47a14); border: 2px solid #fff6c8;
+  color: #1c1004; font-size: 13px; font-weight: 900; line-height: 1; z-index: 4;
+  box-shadow: 0 0 12px rgba(255, 206, 72, 0.85); animation: fw-pulse-alert 1.15s ease-in-out infinite;
+}
+@keyframes fw-pulse-alert { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.16); } }
 .fw-pilot-hud-avatar {
   width: 44px; height: 48px; flex-shrink: 0; border-radius: 8px; overflow: hidden;
   border: 1.5px solid var(--brass); background: linear-gradient(180deg, #223548, #0e1824);

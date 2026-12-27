@@ -16,14 +16,15 @@ export function activatePilotSkill(slot: 1 | 2, ctx: SkillContext): boolean {
   const s = ctx.skills;
   if (p.hp <= 0) return false;
   const def = getHeroSkills(ctx.heroId)[slot - 1];
+  const cd = def.cooldownSec * ctx.stats.skillCdMult;
   if (slot === 1) {
     if (p.skill1Cd > 0) return false;
-    p.skill1Cd = def.cooldownSec;
-    s.skill1MaxCd = def.cooldownSec;
+    p.skill1Cd = cd;
+    s.skill1MaxCd = cd;
   } else {
     if (p.skill2Cd > 0) return false;
-    p.skill2Cd = def.cooldownSec;
-    s.skill2MaxCd = def.cooldownSec;
+    p.skill2Cd = cd;
+    s.skill2MaxCd = cd;
   }
 
   const dmgM = ctx.stats.dmgMult;

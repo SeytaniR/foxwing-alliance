@@ -2,6 +2,7 @@ import { clamp } from '../core/math';
 import { RarityId, moduleLevelMultiplier } from './balance';
 import type { HeroDef } from './heroes';
 import { DEFAULT_ULTIMATE_ID, ULTIMATE_MODULE_DEFS } from './ultimates';
+import { computeTalentBonuses } from './pilotTree';
 
 export type SlotId = 'hull' | 'cabin' | 'lift' | 'prop' | 'front' | 'side' | 'rear' | 'ultimate';
 
@@ -130,10 +131,12 @@ export interface ComputedStats {
   turnRate: number; fireRateMult: number; dmgMult: number; projSpeedMult: number;
   hitboxRadius: number; poisonResist: number; kbResist: number; shockOnHit: boolean;
   boostDrain: number; boostRegen: number; totalWeight: number;
+  dashCdMult: number; skillCdMult: number; xpMult: number;
+  specialGainMult: number; hpRegenPerSec: number; shieldRegenMult: number;
   speedPct: number; maneuverPct: number; armorPct: number; firepowerPct: number;
 }
 
-export function computeAircraftStats(build: AircraftBuild, hero?: HeroDef): ComputedStats {
+export function computeAircraftStats(build: AircraftBuild, hero?: HeroDef, talents?: Record<string, number>): ComputedStats {
   const get = (slot: SlotId) => {
     const def = findModule(slot, build.slots[slot]);
     const st = getModuleState(build, slot, def.id);
@@ -141,23 +144,31 @@ export function computeAircraftStats(build: AircraftBuild, hero?: HeroDef): Comp
   };
   const h = get('hull'), c = get('cabin'), l = get('lift'), p = get('prop');
   const f = get('front'), s = get('side'), r = get('rear'), u = get('ultimate');
+  const tb = computeTalentBonuses(talents);
 
-  const maxHp = Math.round(((h.def.maxHp ?? 90) * h.mult) + ((c.def.maxHp ?? 0) * c.mult) + (hero?.bonusHp ?? 0));
-  const maxShield = Math.round((r.def.maxShield ?? 0) * r.mult);
-  const cruiseSpeed = clamp(190 + (h.def.speed ?? 0) + (c.def.speed ?? 0) + (l.def.speed ?? 0) + (p.def.speed ?? 0) + (s.def.speed ?? 0) + (r.def.speed ?? 0) + (hero?.bonusSpeed ?? 0), 130, 325);
-  const boostSpeed = clamp(370 + (l.def.boost ?? 0) + (p.def.boost ?? 0) + (h.def.speed ?? 0) * 0.5, 290, 520);
-  const turnRate = clamp(3.55 + (h.def.turn ?? 0) + (l.def.turn ?? 0) + (r.def.turn ?? 0), 2.3, 6.5);
-  const fireRateMult = (c.def.fireRate ?? 1.0) + (hero?.bonusFireRate ?? 0);
-  const dmgMult = (h.def.dmgMult ?? 1.0) * (hero?.bonusDmg ?? 1.0) * (0.5 + 0.5 * f.mult);
+  const maxHp = Math.round(((h.def.maxHp ?? 90) * h.mult) + ((c.def.maxHp ?? 0) * c.mult) + (hero?.bonusHp ?? 0) + tb.maxHpFlat);
+  const maxShield = Math.round((r.def.maxShield ?? 0) * r.mult + tb.maxShieldFlat);
+  const baseCruise = clamp(190 + (h.def.speed ?? 0) + (c.def.speed ?? 0) + (l.def.speed ?? 0) + (p.def.speed ?? 0) + (s.def.speed ?? 0) + (r.def.speed ?? 0) + (hero?.bonusSpeed ?? 0), 130, 325);
+  const cruiseSpeed = Math.round(baseCruise * tb.cruiseSpeedMult);
+  const boostSpeed = Math.round(clamp(370 + (l.def.boost ?? 0) + (p.def.boost ?? 0) + (h.def.speed ?? 0) * 0.5, 290, 520) * tb.boostSpeedMult);
+  const turnRate = clamp(3.55 + (h.def.turn ?? 0) + (l.def.turn ?? 0) + (r.def.turn ?? 0), 2.3, 6.5) * tb.turnMult;
+  const fireRateMult = ((c.def.fireRate ?? 1.0) + (hero?.bonusFireRate ?? 0)) + tb.fireRateAdd;
+  const dmgMult = (h.def.dmgMult ?? 1.0) * (hero?.bonusDmg ?? 1.0) * (0.5 + 0.5 * f.mult) * tb.dmgMult;
   const totalWeight = h.def.weight + c.def.weight + l.def.weight + p.def.weight + f.def.weight + s.def.weight + r.def.weight + u.def.weight;
-  const fpRaw = (((f.def.firepower ?? 0) * f.mult * fireRateMult) + ((s.def.firepower ?? 0) * s.mult) + ((r.def.firepower ?? 0) * r.mult) + ((u.def.firepower ?? 0) * 0.45 * u.mult)) * (h.def.dmgMult ?? 1);
+  const fpRaw = (((f.def.firepower ?? 0) * f.mult * fireRateMult) + ((s.def.firepower ?? 0) * s.mult) + ((r.def.firepower ?? 0) * r.mult) + ((u.def.firepower ?? 0) * 0.45 * u.mult)) * (h.def.dmgMult ?? 1) * tb.dmgMult;
 
   return {
     maxHp, maxShield, cruiseSpeed, boostSpeed, minSpeed: l.def.minSpd ?? 90,
-    turnRate, fireRateMult, dmgMult, projSpeedMult: c.def.projSpeedMult ?? 1,
-    hitboxRadius: h.def.hitbox ?? 10.5, poisonResist: c.def.poisonResist ?? 0, kbResist: h.def.kbResist ?? 0,
-    shockOnHit: !!c.def.shockOnHit, boostDrain: p.def.boostDrain ?? 0.3,
-    boostRegen: (p.def.boostRegen ?? 0.3) + (c.def.boostRegen ?? 0), totalWeight,
+    turnRate, fireRateMult, dmgMult, projSpeedMult: (c.def.projSpeedMult ?? 1) * tb.projSpeedMult,
+    hitboxRadius: h.def.hitbox ?? 10.5,
+    poisonResist: clamp((c.def.poisonResist ?? 0) + tb.poisonResistAdd, 0, 0.9),
+    kbResist: clamp((h.def.kbResist ?? 0) + tb.kbResistAdd, 0, 0.9),
+    shockOnHit: !!c.def.shockOnHit,
+    boostDrain: (p.def.boostDrain ?? 0.3) * tb.boostDrainMult,
+    boostRegen: ((p.def.boostRegen ?? 0.3) + (c.def.boostRegen ?? 0)) * tb.boostRegenMult,
+    totalWeight,
+    dashCdMult: tb.dashCdMult, skillCdMult: tb.skillCdMult, xpMult: tb.xpMult,
+    specialGainMult: tb.specialGainMult, hpRegenPerSec: tb.hpRegenPerSec, shieldRegenMult: tb.shieldRegenMult,
     speedPct: clamp(Math.round(((cruiseSpeed - 125) / 195) * 100), 12, 100),
     maneuverPct: clamp(Math.round(((turnRate - 2.1) / 4.2) * 100), 12, 100),
     armorPct: clamp(Math.round(((maxHp + maxShield * 0.9 - 70) / 170) * 100), 15, 100),

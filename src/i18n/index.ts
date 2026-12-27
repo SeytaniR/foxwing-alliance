@@ -6,12 +6,14 @@ import skillsPtBR from './skills-pt-BR.json';
 import skillsEnUS from './skills-en-US.json';
 import ultimatesPtBR from './ultimates-pt-BR.json';
 import ultimatesEnUS from './ultimates-en-US.json';
+import talentsPtBR from './talents-pt-BR.json';
+import talentsEnUS from './talents-en-US.json';
 
 export type LocaleId = 'pt-BR' | 'en-US';
 
 const DICTS: Record<LocaleId, Record<string, string>> = {
-  'pt-BR': { ...ptBR, ...heroesPtBR, ...skillsPtBR, ...ultimatesPtBR },
-  'en-US': { ...enUS, ...heroesEnUS, ...skillsEnUS, ...ultimatesEnUS }
+  'pt-BR': { ...ptBR, ...heroesPtBR, ...skillsPtBR, ...ultimatesPtBR, ...talentsPtBR },
+  'en-US': { ...enUS, ...heroesEnUS, ...skillsEnUS, ...ultimatesEnUS, ...talentsEnUS }
 };
 
 let currentLocale: LocaleId = 'pt-BR';

@@ -23,15 +23,16 @@ export class GameSimulation {
   readonly floats: FloatTextItem[] = [];
   readonly events: SimEvent[] = [];
   readonly world: FiniteWorldMap;
-  heroId: HeroId; build: AircraftBuild; stats: ComputedStats; player: PlayerState;
+  heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; stats: ComputedStats; player: PlayerState;
   time = 0; lensFlashAlpha = 0;
   private nextEnemyId = 1; private spawnTimer = 0.6; private readonly cb: SimCallbacks;
 
-  constructor(world: FiniteWorldMap, heroId: HeroId, build: AircraftBuild, posX = 0, posY = 0, pilotLevel = 1, pilotXp = 0, kills = 0, playTimeSec = 0, rivets = 0) {
+  constructor(world: FiniteWorldMap, heroId: HeroId, build: AircraftBuild, posX = 0, posY = 0, pilotLevel = 1, pilotXp = 0, kills = 0, playTimeSec = 0, rivets = 0, talents: Record<string, number> = {}) {
     this.world = world;
     this.heroId = heroId;
     this.build = build;
-    this.stats = computeAircraftStats(build, getHeroDef(heroId));
+    this.talents = { ...talents };
+    this.stats = computeAircraftStats(build, getHeroDef(heroId), this.talents);
 
     this.enemyPool = new ObjectPool<PooledEnemy>(12, WORLD_CONFIG.maxActiveEnemies, createEmptyEnemy, resetEnemy);
     this.projPool = new ObjectPool<PooledProjectile>(96, WORLD_CONFIG.maxActiveProjectiles, () => ({
@@ -92,10 +93,21 @@ export class GameSimulation {
     this.spawnInitialWave();
   }
 
+  recomputeStats(healDelta = true): void {
+    const p = this.player;
+    const oldMaxHp = p.maxHp;
+    const oldMaxSh = p.maxShield;
+    this.stats = computeAircraftStats(this.build, getHeroDef(this.heroId), this.talents);
+    p.maxHp = this.stats.maxHp;
+    p.maxShield = this.stats.maxShield;
+    p.hp = clamp(healDelta ? p.hp + Math.max(0, p.maxHp - oldMaxHp) : p.hp, p.hp > 0 ? 1 : 0, p.maxHp);
+    p.shield = clamp(healDelta ? p.shield + Math.max(0, p.maxShield - oldMaxSh) : p.shield, 0, p.maxShield);
+  }
+
   applyBuild(build: AircraftBuild, heroId: HeroId = this.heroId): void {
     this.heroId = heroId;
     this.build = build;
-    this.stats = computeAircraftStats(build, getHeroDef(heroId));
+    this.stats = computeAircraftStats(build, getHeroDef(heroId), this.talents);
     this.player.maxHp = this.stats.maxHp;
     this.player.hp = this.stats.maxHp;
     this.player.maxShield = this.stats.maxShield;
@@ -165,11 +177,15 @@ export class GameSimulation {
 
   private onKill = (x: number, y: number, xp: number): void => {
     const p = this.player;
-    p.kills++; p.pilotXp += xp;
-    p.special = Math.min(COMBAT_BALANCE.specialMax, p.special + COMBAT_BALANCE.specialGainKill);
-    const req = 100 + (p.pilotLevel - 1) * 65;
-    if (p.pilotXp >= req) { p.pilotXp -= req; p.pilotLevel++; }
-    this.cb.spawnFloat(x, y - 22, `+${xp} XP`, '#a6ff8c');
+    const gain = Math.max(1, Math.round(xp * this.stats.xpMult));
+    p.kills++; p.pilotXp += gain;
+    p.special = Math.min(COMBAT_BALANCE.specialMax, p.special + COMBAT_BALANCE.specialGainKill * this.stats.specialGainMult);
+    while (p.pilotXp >= 100 + (p.pilotLevel - 1) * 65) {
+      p.pilotXp -= 100 + (p.pilotLevel - 1) * 65;
+      p.pilotLevel++;
+      this.cb.spawnFloat(p.x, p.y - 46, `NV. ${p.pilotLevel}! +1 PT`, '#ffe066');
+    }
+    this.cb.spawnFloat(x, y - 22, `+${gain} XP`, '#a6ff8c');
   };
 
   step(dt: number, cmd: InputCommand): void {
@@ -186,9 +202,10 @@ export class GameSimulation {
     p.skill2Cd = Math.max(0, p.skill2Cd - dt);
 
     if (p.hp > 0) {
+      if (this.stats.hpRegenPerSec > 0 && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + this.stats.hpRegenPerSec * dt);
       if (p.maxShield > 0) {
         if (p.shieldDelay > 0) p.shieldDelay = Math.max(0, p.shieldDelay - dt);
-        else p.shield = Math.min(p.maxShield, p.shield + dt * 10);
+        else p.shield = Math.min(p.maxShield, p.shield + dt * 10 * this.stats.shieldRegenMult);
       }
       if (p.poisonTimer > 0) {
         p.poisonTimer = Math.max(0, p.poisonTimer - dt);
@@ -196,7 +213,7 @@ export class GameSimulation {
         if (p.poisonTick <= 0 && !p.godMode) { p.poisonTick = 1; p.hp = Math.max(0, p.hp - p.poisonDps); }
       }
       if (cmd.dash && p.dashCooldown <= 0 && !p.hooked) {
-        p.dashTimer = COMBAT_BALANCE.dashDuration; p.dashCooldown = COMBAT_BALANCE.dashCooldown;
+        p.dashTimer = COMBAT_BALANCE.dashDuration; p.dashCooldown = COMBAT_BALANCE.dashCooldown * this.stats.dashCdMult;
         p.invuln = Math.max(p.invuln, COMBAT_BALANCE.dashInvuln);
         this.cb.spawnParticle('ring', p.x, p.y, 0, 0, 12, '#fff0b2', 0.25, 44);
         this.events.push({ type: 'dash' });
@@ -233,7 +250,7 @@ export class GameSimulation {
       if (Math.abs(p.x) > limit || Math.abs(p.y) > limit) {
         p.x = clamp(p.x, -limit, limit); p.y = clamp(p.y, -limit, limit); p.angle = Math.atan2(-p.y, -p.x);
       }
-      p.special = Math.min(COMBAT_BALANCE.specialMax, p.special + dt * 2.4);
+      p.special = Math.min(COMBAT_BALANCE.specialMax, p.special + dt * 2.4 * this.stats.specialGainMult);
     }
 
     this.spawnTimer -= dt;

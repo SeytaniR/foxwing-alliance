@@ -33,6 +33,7 @@ export interface SaveSlotData {
   pilotLevel: number;
   pilotXp: number;
   rivets?: number;
+  talents?: Record<string, number>;
   playTimeSec: number;
   kills: number;
   posX: number;

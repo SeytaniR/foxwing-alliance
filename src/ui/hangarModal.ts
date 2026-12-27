@@ -8,6 +8,7 @@ import type { SpriteBank } from '../render/spriteBaker';
 export interface HangarOptions {
   mode: 'setup' | 'ingame';
   onBack?: () => void;
+  talents?: Record<string, number>;
 }
 
 function getModuleSpriteKey(slot: SlotId, id: string): string | null {
@@ -140,7 +141,7 @@ export class HangarModal {
     ultTag.addEventListener('click', () => { this.activeSlot = 'ultimate'; this.render(); this.startLoop(); });
     stageBox.append(pilotTag, ultTag);
 
-    const st = computeAircraftStats(this.draft, this.hero);
+    const st = computeAircraftStats(this.draft, this.hero, this.opts.talents);
     const stats = document.createElement('div');
     stats.className = 'fw-stats';
     const addStat = (label: string, pct: number, val: string | number) => {

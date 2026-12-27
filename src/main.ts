@@ -1,12 +1,10 @@
 import './ui/styles.css';
 import './ui/menuStyles.css';
+import './ui/pilotTreeStyles.css';
 import { setLocale, t } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
 import { getHeroDef, HeroId } from './data/heroes';
-import { getHeroSkills } from './data/skills';
-import { getUltimateDef } from './data/ultimates';
-import { PILOT_TREE } from './data/pilotTree';
 import { FiniteWorldMap } from './core/worldGen';
 import { GameSimulation } from './core/simulation';
 import { LocalTransport } from './core/netAdapter';
@@ -19,6 +17,7 @@ import { MainMenu } from './ui/mainMenu';
 import { LoadingScreen } from './ui/loadingScreen';
 import { DEFAULT_ARC_LAYOUT, HudView } from './ui/hud';
 import { HangarModal } from './ui/hangarModal';
+import { PilotTreeModal } from './ui/pilotTreeModal';
 import { SettingsModal } from './ui/settingsModal';
 import { ControlEditor } from './ui/controlEditor';
 
@@ -73,7 +72,7 @@ async function bootstrap(): Promise<void> {
     const data: SaveSlotData = {
       slot: activeSlot, schemaVersion: SAVE_SCHEMA_VERSION,
       heroId: sim.heroId, pilotLevel: sim.player.pilotLevel, pilotXp: sim.player.pilotXp,
-      rivets: sim.player.rivets, playTimeSec: sim.player.playTimeSec, kills: sim.player.kills,
+      rivets: sim.player.rivets, talents: sim.talents, playTimeSec: sim.player.playTimeSec, kills: sim.player.kills,
       posX: sim.player.x, posY: sim.player.y, worldSeed: sim.world.seed,
       build: sim.build, updatedAt: Date.now()
     };
@@ -105,37 +104,12 @@ async function bootstrap(): Promise<void> {
       sim?.applyBuild(nextBuild);
       persistCurrent();
       closeModal();
-    }, closeModal, { mode: 'ingame' }).el);
+    }, closeModal, { mode: 'ingame', talents: sim.talents }).el);
   };
 
   const openPilot = () => {
     if (!sim) return;
-    const hero = getHeroDef(sim.heroId);
-    const bg = document.createElement('div');
-    bg.className = 'fw-modal-bg';
-    const card = document.createElement('div');
-    card.className = 'fw-panel fw-modal';
-    const [sk1, sk2] = getHeroSkills(sim.heroId);
-    const eqUlt = getUltimateDef(sim.build.slots.ultimate);
-    const renderSk = (lbl: string, sk: typeof sk1) => `<div class="fw-modal-skill-card"><img src="${sk.icon}" alt="${t(sk.nameKey)}" />
-      <div class="fw-skill-body"><div class="fw-skill-head"><span class="fw-skill-key">${lbl}</span><span class="fw-skill-name">${t(sk.nameKey)}</span><span class="fw-skill-cd">${t(sk.tagKey)} · ${sk.cooldownSec}s</span></div>
-      <div class="fw-skill-desc" style="-webkit-line-clamp:3">${t(sk.descKey)}</div></div></div>`;
-    card.style.maxWidth = '560px';
-    card.innerHTML = `<div class="fw-modal-head"><div class="fw-modal-title">${t('pilot.title')}</div><button type="button" class="fw-btn small" id="fw-p-close">${t('settings.close')}</button></div>
-      <div style="display:flex;gap:12px;align-items:center"><div class="fw-pilot-modal-portrait"><img src="${hero.portrait}" alt="${t(hero.nameKey)}" /></div>
-      <div><strong style="font-size:15px">${t(hero.nameKey)}</strong> · <span style="color:#ffd97a">${t(hero.roleKey)}</span>
-      <div class="fw-subtitle" style="margin:2px 0">${t(hero.loreKey)}</div>
-      <div style="font-size:11px;color:#9eff92">${t('pilot.level', { n: sim.player.pilotLevel })} · ${t('pilot.xp', { cur: sim.player.pilotXp, max: 100 + (sim.player.pilotLevel - 1) * 65 })}</div></div></div>
-      <div class="fw-modal-skills-title">${t('pilot.skills_heading')}</div>
-      <div class="fw-modal-skills">${renderSk('H1', sk1)}${renderSk('H2', sk2)}</div>
-      <div class="fw-modal-skills-title">${t('pilot.ult_heading')}</div>
-      <div class="fw-modal-skill-card"><img src="${eqUlt.icon}" alt="${t(eqUlt.nameKey)}" /><div class="fw-skill-body"><div class="fw-skill-head"><span class="fw-skill-key">${t('hud.special')}</span><span class="fw-skill-name">${t(eqUlt.nameKey)}</span><span class="fw-skill-cd">${t(eqUlt.tagKey)}</span></div><div class="fw-skill-desc" style="-webkit-line-clamp:3">${t(eqUlt.descKey)}</div></div></div>
-      <div class="fw-subtitle" style="margin:0 0 2px">${t('pilot.skills_note')}</div>
-      <div class="fw-slot-grid">${PILOT_TREE.map((n) => `<div class="fw-chip" style="border-color:#d6ae60"><div class="fw-chip-top"><span>${t(n.nameKey)}</span><span>0/${n.maxRank}</span></div><span class="fw-chip-tag">${t(n.descKey)}</span></div>`).join('')}</div>
-      <div class="fw-subtitle" style="margin:2px 0 0">${t('pilot.soon')}</div>`;
-    card.querySelector('#fw-p-close')?.addEventListener('click', closeModal);
-    bg.appendChild(card);
-    openModal(bg);
+    openModal(new PilotTreeModal(sim, () => persistCurrent(), closeModal).el);
   };
 
   const launchGame = async (slot: number, heroId: HeroId, existing?: SaveSlotData, initialBuild?: AircraftBuild) => {
@@ -163,7 +137,7 @@ async function bootstrap(): Promise<void> {
     sim = new GameSimulation(
       world, heroId, existing?.build ?? initialBuild ?? createDefaultBuild(),
       existing?.posX ?? 0, existing?.posY ?? 0,
-      existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0, existing?.rivets ?? 0
+      existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0, existing?.rivets ?? 0, existing?.talents ?? {}
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';

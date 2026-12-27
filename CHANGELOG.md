@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.9.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **Árvore de Upgrade do Piloto com 20 nós (`tools/extract_talents.py`, `public/assets/talents/`, `pilotTree.ts`, `talents-*.json`):** extraídos os 20 ícones transparentes (`128×128` RGBA) da folha `1798372801979.jpg` via vales de projeção (preservando ondas de rádio, projéteis, raios, estrelas, lua, engrenagens e batimentos), com nome, descrição e efeito real em combate (`pt-BR` e `en-US`).
+- **Pontos por nível e evolução de raridade a cada 20 níveis (`pilotTreeModal.ts`, `pilotTreeStyles.css`, `modules.ts`, `simulation.ts`, `skillActions.ts`, `saveDb.ts`):** cada level-up do piloto concede **+1 ponto** persistido no IndexedDB (com bônus de XP, dano, cadência, velocidade de projéteis, velocidade/manobra/turbo, HP/escudo, regeneração de HP, recarga de escudo, resistência a veneno/empurrão, redução de recarga de Dash/H1/H2 e carga Especial). A borda de cada upgrade evolui a cada 20 níveis: **Verde (0–19) → Azul (20–39) → Roxo (40–59) → Laranja (60–79) → Vermelho (80+)**. Inclui destaque selecionado, botões `+1`, `+5`, `+` rápido nos cards, `Redistribuir` e aba **Habilidades & Perfil**.
+- **Alerta `!` na HUD do piloto (`hud.ts`, `styles.css`):** o card do piloto no canto superior esquerdo agora exibe um emblema `!` dourado pulsante sempre que houver pontos não distribuídos; clicar abre diretamente a Árvore de Upgrades.
+- **Atalhos QA no Painel GM (`gmPanel.ts`):** adicionados **+1 Nv. Piloto** e **+20 Nv. Piloto** (exclusivos do build QA).
+
 ## [0.8.1-alpha] - 2026-12-27
 ### Melhorado e Adicionado
 - **Informações visíveis de todas as 20 Ultimates no Hangar (`hangarModal.ts`, `menuStyles.css`, `pt-BR.json`, `en-US.json`):**

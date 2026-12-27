@@ -6,6 +6,7 @@ import type { ControlPosition, KeyBinds } from '../storage/saveDb';
 import { getHeroDef, type HeroId } from '../data/heroes';
 import { getHeroSkills } from '../data/skills';
 import { DEFAULT_ULTIMATE_ID, getUltimateDef } from '../data/ultimates';
+import { getAvailableTalentPoints } from '../data/pilotTree';
 import { Minimap } from './minimap';
 
 declare const __APP_VERSION__: string;
@@ -215,12 +216,14 @@ export class HudView {
       this.activeUltimateId = ultId;
       this.refreshLabels();
     }
-    const chipKey = `${hero.id}:${p.pilotLevel}:${p.pilotXp}:${p.rivets}:${getLocale()}`;
+    const availPts = getAvailableTalentPoints(p.pilotLevel, sim.talents);
+    const chipKey = `${hero.id}:${p.pilotLevel}:${p.pilotXp}:${p.rivets}:${availPts}:${getLocale()}`;
     if (this.lastChipKey !== chipKey) {
       this.lastChipKey = chipKey;
       const xpReq = 100 + (p.pilotLevel - 1) * 65;
       const xpPct = Math.max(0, Math.min(100, (p.pilotXp / xpReq) * 100));
-      this.pilotChip.innerHTML = `<div class="fw-pilot-hud-avatar"><img src="${hero.portrait}" alt="${t(hero.nameKey)}" /></div>
+      const alertHtml = availPts > 0 ? `<span class="fw-pilot-alert" title="${t('tree.alert_tip', { n: availPts })}">!</span>` : '';
+      this.pilotChip.innerHTML = `${alertHtml}<div class="fw-pilot-hud-avatar"><img src="${hero.portrait}" alt="${t(hero.nameKey)}" /></div>
         <div class="fw-pilot-hud-info">
           <div class="fw-pilot-hud-top"><span class="fw-pilot-hud-name">${t(hero.nameKey)}</span><span class="fw-pilot-hud-lvl">${t('hud.lvl_short', { n: p.pilotLevel })}</span></div>
           <div class="fw-xp-row"><div class="fw-xp-track"><div class="fw-xp-fill" style="width:${xpPct.toFixed(1)}%"></div></div><span class="fw-xp-txt">${p.pilotXp}/${xpReq}</span></div>

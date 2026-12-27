@@ -49,6 +49,7 @@ export interface EnemyScaleOpts {
   rivetBase: number;
   aaPips: number;
   poiId?: string;
+  isSupreme?: boolean;
 }
 
 export function getRingDef(ringId: number): DangerRingDef {

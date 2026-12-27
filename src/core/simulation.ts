@@ -15,6 +15,7 @@ import { activateUltimate } from './ultimateActions';
 import { updateUltimateSystems } from './ultimateSystems';
 import { computeEnemyScaling, getRingDef, getZoneAt, toRomanTier } from '../data/worldZones';
 import { createPoiState, PoiSystemState, updatePoiSystem } from './poiSystem';
+import { createAscensionState, updateAscensionAndBeacons } from './ascensionSystem';
 import { t } from '../i18n';
 
 export class GameSimulation {
@@ -22,6 +23,7 @@ export class GameSimulation {
   readonly projPool: ObjectPool<PooledProjectile>;
   readonly particlePool: ObjectPool<PooledParticle>;
   readonly skills = createSkillRuntimeState();
+  readonly ascension = createAscensionState();
   readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = [];
   readonly world: FiniteWorldMap;
   heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; stats: ComputedStats; player: PlayerState;
@@ -100,21 +102,32 @@ export class GameSimulation {
     this.player.maxShield = this.stats.maxShield; this.player.shield = this.stats.maxShield;
   }
 
-  private skillCtx(): SkillContext {
-    return { heroId: this.heroId, player: this.player, stats: this.stats, skills: this.skills, enemyPool: this.enemyPool, projPool: this.projPool, cb: this.cb, onKill: this.onKill };
-  }
-
+  private skillCtx(): SkillContext { return { heroId: this.heroId, player: this.player, stats: this.stats, skills: this.skills, enemyPool: this.enemyPool, projPool: this.projPool, cb: this.cb, onKill: this.onKill }; }
   respawn(): void {
-    const p = this.player;
-    p.hp = p.maxHp; p.shield = p.maxShield; p.invuln = 1.4; p.poisonTimer = 0; p.boostFuel = 1;
+    const p = this.player; p.hp = p.maxHp; p.shield = p.maxShield; p.invuln = 1.4; p.poisonTimer = 0; p.boostFuel = 1;
     p.hooked = false; p.kbVx = 0; p.kbVy = 0; p.skill1Cd = 0; p.skill2Cd = 0;
+    this.ascension.active = false; this.ascension.bossId = 0; this.ascension.phase2Summoned = false;
     resetSkillRuntimeState(this.skills); this.projPool.releaseAll();
   }
-
+  teleportTo(x: number, y: number, label: string): void {
+    this.clearEnemies(); const p = this.player; p.x = x; p.y = y; p.invuln = 1.6; p.kbVx = 0; p.kbVy = 0; p.hooked = false;
+    this.ascension.active = false; this.ascension.bossId = 0;
+    this.cb.spawnParticle('ring', x, y, 0, 0, 14, '#58ffd2', 0.45, 160);
+    this.cb.spawnFloat(x, y - 38, t('world.warped', { name: label }), '#7affdf'); this.events.push({ type: 'dash' });
+  }
+  startAscensionTrial(): boolean {
+    if (this.ascension.active || this.player.hp <= 0) return false;
+    this.clearEnemies(); const p = this.player;
+    const sx = p.x + Math.cos(p.angle) * 520; const sy = p.y + Math.sin(p.angle) * 520;
+    const sc = computeEnemyScaling(sx, sy, this.worldTier, ''); sc.isSupreme = true;
+    const boss = spawnEnemyFromPool(this.enemyPool, this.nextEnemyId++, 'crab', sx, sy, p.angle + Math.PI, false, sx, sy, sc);
+    if (!boss) return false;
+    this.ascension.active = true; this.ascension.bossId = boss.id; this.ascension.phase2Summoned = false;
+    this.cb.spawnFloat(p.x, p.y - 44, t('world.boss_name'), '#ffd84c');
+    this.events.push({ type: 'special' }, { type: 'shake', mag: 8, dur: 0.35 }); return true;
+  }
   ascendWorldTier(): void {
-    this.worldTier += 1;
-    this.clearEnemies();
-    this.pois = createPoiState(this.world.seed, this.worldTier, []);
+    this.worldTier += 1; this.clearEnemies(); this.pois = createPoiState(this.world.seed, this.worldTier, []);
     this.cb.spawnFloat(this.player.x, this.player.y - 44, t('world.ascended_toast', { t: toRomanTier(this.worldTier) }), '#ffe066');
     this.events.push({ type: 'special' }, { type: 'shake', mag: 7, dur: 0.3 });
   }
@@ -244,20 +257,17 @@ export class GameSimulation {
 
     updatePoiSystem(dt, this.pois, p, this.enemyPool, (k, x, y, pid) => this.spawnEnemyAt(k, x, y, pid), (poi, xp, rivets) => {
       p.rivets += rivets; this.onKill(poi.x, poi.y, xp, 0);
-      this.cb.spawnExplosion(poi.x, poi.y, 1.6);
-      this.cb.spawnFloat(p.x, p.y - 44, t('world.sector_cleared', { rivets }), '#ffd966');
+      this.cb.spawnExplosion(poi.x, poi.y, 1.6); this.cb.spawnFloat(p.x, p.y - 44, t('world.sector_cleared', { rivets }), '#ffd966');
       this.events.push({ type: 'special' }, { type: 'shake', mag: 8, dur: 0.3 });
     });
-
-    const z = getZoneAt(p.x, p.y, this.worldTier);
-    const rDef = getRingDef(z.ring);
-    this.spawnTimer -= dt;
-    if (!z.isSafe && !this.pois.activePoiId && this.spawnTimer <= 0 && this.enemyPool.activeCount < rDef.maxActiveEnemies && p.hp > 0) {
-      this.spawnTimer = rDef.spawnInterval;
-      const roll = Math.random();
-      if (roll < 0.34) this.spawnAaTurret(420);
-      else if (roll < 1 - rDef.bossChance) this.spawnKind('kamikaze');
-      else this.spawnKind(Math.random() < 0.5 ? 'crab' : 'centipede');
+    updateAscensionAndBeacons(dt, this.ascension, this.pois, p, this.enemyPool, this.worldTier, this.cb,
+      (k, x, y) => this.spawnEnemyAt(k, x, y, ''),
+      (xp, rivets) => { p.rivets += rivets; this.onKill(p.x, p.y, xp, 0); this.cb.spawnFloat(p.x, p.y - 54, t('world.boss_defeated', { rivets }), '#ffd84c'); this.ascendWorldTier(); }
+    );
+    const z = getZoneAt(p.x, p.y, this.worldTier); const rDef = getRingDef(z.ring); this.spawnTimer -= dt;
+    if (!z.isSafe && !this.pois.activePoiId && !this.ascension.active && this.spawnTimer <= 0 && this.enemyPool.activeCount < rDef.maxActiveEnemies && p.hp > 0) {
+      this.spawnTimer = rDef.spawnInterval; const roll = Math.random();
+      if (roll < 0.34) this.spawnAaTurret(420); else if (roll < 1 - rDef.bossChance) this.spawnKind('kamikaze'); else this.spawnKind(Math.random() < 0.5 ? 'crab' : 'centipede');
     }
 
     const sCtx = this.skillCtx(); const mods = getSkillModifiers(this.skills);

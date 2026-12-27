@@ -58,8 +58,17 @@ export function updateCrabBoss(
     }
   }
 
+  // Supreme Sovereign Phase 2 Fury transition at 50% HP
+  if (e.isSupreme && !e.phase2 && e.hp < e.maxHp * 0.5) {
+    e.phase2 = true;
+    cb.spawnExplosion(e.x, e.y, 1.5);
+    cb.spawnParticle('ring', e.x, e.y, 0, 0, 26, '#ffd258', 0.55, 280);
+    cb.spawnFloat(e.x, e.y - 54, 'FASE 2 · FÚRIA!', '#ff6644');
+    cb.emitEvent({ type: 'shake', mag: 12, dur: 0.4 });
+  }
+
   // 1. Slow-rotating top artillery cannon + live guided laser trajectory
-  const turretSpd = e.state === CRAB_DASHING ? 0.22 : (e.turretLockTimer > 0 ? 0.28 : 0.62);
+  const turretSpd = e.state === CRAB_DASHING ? 0.22 : (e.turretLockTimer > 0 ? 0.28 : (e.isSupreme && e.phase2 ? 0.85 : 0.62));
   const tDiff = angleDiff(e.turretAngle, toPlayer);
   e.turretAngle += clamp(tDiff, -turretSpd * dt, turretSpd * dt);
 
@@ -79,11 +88,20 @@ export function updateCrabBoss(
       for (const off of [-0.34, -0.17, 0.17, 0.34]) {
         spawnEnemyBullet(projPool, mx, my, e.turretAngle + off, 285, Math.round(12 * e.dmgMult), 7.2, 'orb');
       }
+      if (e.isSupreme) {
+        const ringN = e.phase2 ? 14 : 10;
+        const orbDmg = Math.round(12 * e.dmgMult);
+        for (let i = 0; i < ringN; i++) {
+          const ang = (i / ringN) * Math.PI * 2 + e.hoverPhase * 0.6;
+          spawnEnemyBullet(projPool, e.x, e.y, ang, e.phase2 ? 270 : 235, orbDmg, 7.6, 'orb');
+        }
+      }
       spawnSparks(cb, mx, my, 8, '#ffd478', 80, 220);
       cb.spawnParticle('smoke', mx, my, Math.cos(e.turretAngle) * 35, Math.sin(e.turretAngle) * 35, 9, '#383838', 0.45);
       cb.emitEvent({ type: 'shake', mag: 4.2, dur: 0.16 });
       cb.emitEvent({ type: 'cannon_boom' });
-      e.turretCooldown = 2.65; e.turretLockTimer = 0; e.turretLockBeeped = false;
+      e.turretCooldown = e.isSupreme ? (e.phase2 ? 1.75 : 2.1) : 2.65;
+      e.turretLockTimer = 0; e.turretLockBeeped = false;
     }
   } else {
     e.turretLockTimer = 0; e.turretLockBeeped = false;

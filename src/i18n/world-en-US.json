@@ -31,6 +31,20 @@
   "world.enemies_left": "{n} left",
   "world.sector_cleared": "SECTOR CLEARED! +{rivets} Rivets",
   "world.enter_zone": "{name} · Lv. {min}–{max}",
+  "world.tab_threat": "Map & Ascension",
+  "world.tab_beacons": "Beacons ({n})",
+  "world.teleport": "Teleport ✦",
+  "world.beacon_hint": "Clear map sectors to unlock Fast-Travel & Repair Beacons.",
+  "world.beacon_heal": "BEACON REPAIR",
+  "world.warped": "WARP: {name}",
+  "world.challenge_boss": "⚔ Challenge Sovereign (World {t})",
+  "world.boss_active": "Sovereign active in combat!",
+  "world.boss_name": "Hive Sovereign",
+  "world.boss_phase2": "PHASE 2 · FURY",
+  "world.boss_hud": "👑 {name} · World {t}",
+  "world.boss_defeated": "SOVEREIGN SLAIN! +{rivets} Rivets",
   "gm.goto_poi": "Go to POI",
-  "gm.next_world": "+1 World"
+  "gm.next_world": "+1 World",
+  "gm.clear_3_pois": "Clear 3 POIs",
+  "gm.spawn_supreme": "Spawn Sovereign"
 }

@@ -139,13 +139,19 @@ export class EntityLayer {
       } else if (e.kind === 'crab') {
         seenTurret.add(e.id);
         drawCrabTelegraphsAndChain(pg, e);
+        const sup = e.isSupreme;
+        const hSz = sup ? 244 : 188; const shSz = sup ? 224 : 176; const tSz = sup ? 136 : 104;
         const frameIdx = (e.state === CRAB_HOOK_WINDUP || e.state === CRAB_HOOK_FLYING || e.state === CRAB_HOOK_REELING) ? 1 : (e.state === CRAB_CHARGE_DASH ? 2 : (e.state === CRAB_DASHING ? 3 : 0));
         const bob = Math.sin(e.hoverPhase * 3.2) * 3.5;
         const hKey = `crab_hull_${frameIdx}`;
+        if (sup && !e.defeated) {
+          const aCol = e.phase2 ? 0xff4c38 : 0xffcc48;
+          pg.circle(e.x, e.y + bob, 96 + Math.sin(sim.time * 5) * 6).stroke({ width: 3.2, color: aCol, alpha: 0.55 });
+        }
         let sh = this.enemyShadows.get(e.id);
         if (!sh) { sh = new Sprite(); sh.anchor.set(0.5); sh.alpha = 0.36; this.groundContainer.addChild(sh); this.enemyShadows.set(e.id, sh); }
         const shT = this.getShad(hKey); if (shT) sh.texture = shT;
-        sh.width = 176; sh.height = 176; sh.position.set(e.x + 54, e.y + 64 + bob); sh.rotation = e.angle + Math.PI * 0.5;
+        sh.width = shSz; sh.height = shSz; sh.position.set(e.x + 54, e.y + 64 + bob); sh.rotation = e.angle + Math.PI * 0.5;
 
         if (e.state === CRAB_HOOK_FLYING || e.state === CRAB_HOOK_REELING || e.state === CRAB_HOOK_RETRACT) {
           seenHook.add(e.id);
@@ -158,15 +164,16 @@ export class EntityLayer {
         let sp = this.enemySprites.get(e.id);
         if (!sp) { sp = new Sprite(); sp.anchor.set(0.5); this.airContainer.addChild(sp); this.enemySprites.set(e.id, sp); }
         const hTex = this.getTex(hKey); if (hTex) sp.texture = hTex;
-        sp.width = 188; sp.height = 188; sp.position.set(e.x, e.y + bob); sp.rotation = e.angle + Math.PI * 0.5;
-        sp.tint = e.flash > 0.1 ? 0xffe4b8 : 0xffffff;
+        const baseTint = sup ? (e.phase2 ? 0xff9878 : 0xffe2a4) : 0xffffff;
+        sp.width = hSz; sp.height = hSz; sp.position.set(e.x, e.y + bob); sp.rotation = e.angle + Math.PI * 0.5;
+        sp.tint = e.flash > 0.1 ? 0xffe4b8 : baseTint;
         let tsp = this.turretSprites.get(e.id);
         if (!tsp) { tsp = new Sprite(); tsp.anchor.set(0.5); this.airContainer.addChild(tsp); this.turretSprites.set(e.id, tsp); }
         const tt = this.getTex('crab_turret'); if (tt) tsp.texture = tt;
-        tsp.width = 104; tsp.height = 104; tsp.rotation = e.turretAngle + Math.PI * 0.5;
+        tsp.width = tSz; tsp.height = tSz; tsp.rotation = e.turretAngle + Math.PI * 0.5;
         tsp.position.set(e.x - Math.cos(e.turretAngle) * e.recoil, e.y + bob - Math.sin(e.turretAngle) * e.recoil);
-        tsp.tint = e.flash > 0.1 ? 0xffe4b8 : 0xffffff;
-        if (!e.defeated) drawEnemyArcHp(ag, e.x, e.y + bob, 66, e.hp / e.maxHp);
+        tsp.tint = e.flash > 0.1 ? 0xffe4b8 : baseTint;
+        if (!e.defeated) drawEnemyArcHp(ag, e.x, e.y + bob, sup ? 86 : 66, e.hp / e.maxHp);
       } else if (e.kind === 'centipede') {
         seenSeg.add(e.id);
         drawCentipedeTelegraph(pg, e);

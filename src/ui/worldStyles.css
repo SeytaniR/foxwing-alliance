@@ -19,6 +19,22 @@
   text-align: center; max-width: min(300px, calc(100vw - 24px));
 }
 .fw-poi-banner.visible { display: flex; }
+.fw-poi-banner.supreme {
+  min-width: min(290px, calc(100vw - 32px)); padding: 7px 14px; gap: 4px;
+  border-color: #ffd854;
+  background: linear-gradient(180deg, rgba(66, 22, 16, 0.94), rgba(20, 10, 12, 0.95));
+  box-shadow: 0 4px 20px rgba(255, 174, 48, 0.32), 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+.fw-poi-banner.supreme .fw-poi-title { color: #ffe680; font-size: 11.5px; }
+.fw-boss-bar {
+  width: 100%; height: 9px; border-radius: 999px; overflow: hidden;
+  background: rgba(10, 8, 12, 0.9); border: 1px solid rgba(255, 220, 108, 0.55);
+}
+.fw-boss-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #ff3d32, #ff9d2e, #ffe066);
+  transition: width 0.12s linear;
+}
 .fw-poi-title { font-size: 11px; font-weight: 900; color: #ffe8a8; letter-spacing: 0.04em; text-transform: uppercase; }
 .fw-poi-sub { font-size: 10px; font-weight: 800; color: #ffbe9e; font-variant-numeric: tabular-nums; }
 
@@ -51,12 +67,16 @@
   padding: 5px 10px; border-radius: 8px; background: rgba(255, 214, 92, 0.08);
   border: 1px solid rgba(255, 214, 92, 0.3);
 }
-.fw-ring-list { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; max-height: 44vh; touch-action: pan-y; }
-.fw-ring-row {
+.fw-ring-list, .fw-beacon-list { display: flex; flex-direction: column; gap: 5px; overflow-y: auto; max-height: 44vh; touch-action: pan-y; }
+.fw-ring-row, .fw-beacon-row {
   display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 10px;
   background: rgba(12, 20, 30, 0.88); border: 1.5px solid #3ecf6b;
 }
-.fw-ring-row.active { background: rgba(48, 40, 22, 0.65); box-shadow: inset 0 0 0 1px rgba(255, 244, 196, 0.4); }
+.fw-ring-row.active, .fw-beacon-row.active { background: rgba(48, 40, 22, 0.65); box-shadow: inset 0 0 0 1px rgba(255, 244, 196, 0.4); }
+.fw-beacon-hint {
+  font-size: 10px; color: #b7f5e1; text-align: center; padding: 6px 10px; border-radius: 8px;
+  background: rgba(56, 220, 178, 0.09); border: 1px solid rgba(88, 255, 210, 0.32); line-height: 1.3;
+}
 .fw-ring-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
 .fw-ring-info { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; text-align: left; }
 .fw-ring-info strong { font-size: 11px; color: #fff5d8; }
@@ -71,5 +91,6 @@
 @media (max-width: 640px) {
   .fw-zone-pill { font-size: 8.5px; padding: 2px 6px; }
   .fw-poi-banner { top: calc(134px + var(--safe-t)); padding: 5px 11px; }
+  .fw-poi-banner.supreme { top: calc(132px + var(--safe-t)); min-width: min(260px, calc(100vw - 24px)); }
   .fw-zone-toast { top: calc(134px + var(--safe-t)); font-size: 10px; }
 }

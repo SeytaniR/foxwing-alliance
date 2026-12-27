@@ -56,6 +56,12 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
     const q = s.pois.pois.find((x) => !x.cleared);
     if (q) { s.player.x = q.x - 160; s.player.y = q.y; s.player.angle = 0; }
   });
+  mk(t('gm.clear_3_pois'), (s) => {
+    for (let i = 0; i < Math.min(3, s.pois.pois.length); i++) s.pois.pois[i].cleared = true;
+    s.pois.clearedCount = s.pois.pois.filter((q) => q.cleared).length;
+    onBuildChange();
+  });
+  mk(t('gm.spawn_supreme'), (s) => { s.startAscensionTrial(); });
   mk(t('gm.next_world'), (s) => { s.ascendWorldTier(); onBuildChange(); });
   mk(t('gm.level_up'), (s) => {
     for (const sl of SLOT_ORDER) {

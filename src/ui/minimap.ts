@@ -64,12 +64,16 @@ export class Minimap {
       ctx.save();
       ctx.translate(cx + dx, cy + dy);
       ctx.rotate(Math.PI * 0.25);
-      ctx.fillStyle = poi.cleared ? '#3ecf6b' : poi.active ? '#ff4d4d' : getRingDef(poi.ring).color;
+      ctx.fillStyle = poi.cleared ? '#58ffd2' : poi.active ? '#ff4d4d' : getRingDef(poi.ring).color;
       ctx.strokeStyle = '#08121c';
       ctx.lineWidth = 1;
-      const sz = poi.cleared ? 3.5 : 5;
+      const sz = poi.cleared ? 4.4 : 5;
       ctx.fillRect(-sz * 0.5, -sz * 0.5, sz, sz);
       ctx.strokeRect(-sz * 0.5, -sz * 0.5, sz, sz);
+      if (poi.cleared) {
+        ctx.strokeStyle = '#58ffd2';
+        ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.moveTo(0, -4); ctx.lineTo(0, 4); ctx.stroke();
+      }
       ctx.restore();
     }
     if (nearest) {
@@ -99,7 +103,12 @@ export class Minimap {
       const d = Math.hypot(dx, dy);
       const maxR = cx - 6;
       if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
-      if (e.kind === 'aa_turret') {
+      if (e.isSupreme) {
+        ctx.fillStyle = e.phase2 ? '#ff3c38' : '#ffd84c';
+        ctx.strokeStyle = '#fff5cc';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (e.kind === 'aa_turret') {
         ctx.fillStyle = '#ffc048'; ctx.fillRect(cx + dx - 3, cy + dy - 3, 6, 6);
       } else {
         ctx.fillStyle = e.kind === 'centipede' ? '#7eff42' : e.kind === 'crab' ? '#ff4438' : '#ff9236';

@@ -31,6 +31,20 @@
   "world.enemies_left": "{n} restante(s)",
   "world.sector_cleared": "SETOR LIBERADO! +{rivets} Rebites",
   "world.enter_zone": "{name} · Nv. {min}–{max}",
+  "world.tab_threat": "Mapa & Ascensão",
+  "world.tab_beacons": "Sinalizadores ({n})",
+  "world.teleport": "Teleportar ✦",
+  "world.beacon_hint": "Libere setores no mapa para desbloquear Sinalizadores de teletransporte e reparo aéreo.",
+  "world.beacon_heal": "REPARO DE SINALIZADOR",
+  "world.warped": "SALTO: {name}",
+  "world.challenge_boss": "⚔ Desafiar Soberano (Mundo {t})",
+  "world.boss_active": "Soberano ativo em combate!",
+  "world.boss_name": "Soberano da Colmeia",
+  "world.boss_phase2": "FASE 2 · FÚRIA",
+  "world.boss_hud": "👑 {name} · Mundo {t}",
+  "world.boss_defeated": "SOBERANO ABATIDO! +{rivets} Rebites",
   "gm.goto_poi": "Ir p/ POI",
-  "gm.next_world": "+1 Mundo"
+  "gm.next_world": "+1 Mundo",
+  "gm.clear_3_pois": "Liberar 3 POIs",
+  "gm.spawn_supreme": "Invocar Soberano"
 }

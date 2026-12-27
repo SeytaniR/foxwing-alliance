@@ -7,9 +7,8 @@ import { getHeroDef, type HeroId } from '../data/heroes';
 import { getHeroSkills } from '../data/skills';
 import { DEFAULT_ULTIMATE_ID, getUltimateDef } from '../data/ultimates';
 import { getAvailableTalentPoints } from '../data/pilotTree';
-import { getZoneAt, POIS_FOR_ASCENSION } from '../data/worldZones';
-import { getActivePoiSnapshot } from '../core/poiSystem';
 import { Minimap } from './minimap';
+import { updateWorldAndBannerHud, type WorldBannerState } from './hudBannerHelper';
 
 declare const __APP_VERSION__: string;
 
@@ -46,10 +45,7 @@ export class HudView {
   private customLayout: Record<string, ControlPosition>;
   private keybinds: KeyBinds;
   private lastChipKey = '';
-  private lastZoneKey = '';
-  private lastPoiKey = '';
-  private lastRing = -1;
-  private toastTimer = 0;
+  private readonly wbState: WorldBannerState = { lastZoneKey: '', lastPoiKey: '', lastRing: -1, toastTimer: 0 };
   private activeHeroId: HeroId | null = null;
   private activeUltimateId: string | null = null;
 
@@ -187,7 +183,7 @@ export class HudView {
     this.borderWarn.textContent = t('hud.border_warn');
     this.hangarBtn.textContent = t('hud.hangar');
     this.gearBtn.setAttribute('aria-label', t('settings.title'));
-    this.lastChipKey = ''; this.lastZoneKey = ''; this.lastPoiKey = '';
+    this.lastChipKey = ''; this.wbState.lastZoneKey = ''; this.wbState.lastPoiKey = '';
   }
 
   private bindJoystick(): void {
@@ -223,34 +219,7 @@ export class HudView {
     const p = sim.player;
     this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
     this.borderWarn.classList.toggle('visible', p.borderWarn);
-    const z = getZoneAt(p.x, p.y, sim.worldTier);
-    const ascReady = sim.pois.clearedCount >= POIS_FOR_ASCENSION;
-    const zoneKey = `${z.ring}:${z.enemyLevel}:${z.worldTier}:${ascReady}:${getLocale()}`;
-    if (this.lastZoneKey !== zoneKey) {
-      this.lastZoneKey = zoneKey;
-      const tierTxt = t('world.tier_short', { t: z.worldTier });
-      this.zoneBtn.innerHTML = `<i class="fw-zone-dot" style="background:${z.color}"></i><span>${t(z.shortKey)}${z.isSafe ? '' : ` · ${t('hud.lvl_short', { n: z.enemyLevel })}`} · ${tierTxt}</span>${ascReady ? '<span class="fw-zone-up">↑</span>' : ''}`;
-      if (this.lastRing !== -1 && this.lastRing !== z.ring) {
-        this.zoneToast.textContent = z.isSafe ? t('zone.safe') : t('world.enter_zone', { name: t(z.nameKey), min: z.minLvl, max: z.maxLvl });
-        this.zoneToast.style.borderColor = z.color;
-        this.zoneToast.classList.add('visible');
-        this.toastTimer = 2.4;
-      }
-      this.lastRing = z.ring;
-    }
-    if (this.toastTimer > 0) {
-      this.toastTimer = Math.max(0, this.toastTimer - dt);
-      if (this.toastTimer === 0) this.zoneToast.classList.remove('visible');
-    }
-    const poiSnap = getActivePoiSnapshot(sim.pois, sim.enemyPool);
-    const poiKey = poiSnap ? `${poiSnap.poi.id}:${poiSnap.poi.wave}:${poiSnap.remaining}:${getLocale()}` : 'none';
-    if (this.lastPoiKey !== poiKey) {
-      this.lastPoiKey = poiKey;
-      this.poiBanner.classList.toggle('visible', !!poiSnap);
-      if (poiSnap) {
-        this.poiBanner.innerHTML = `<div class="fw-poi-title">${t('world.wave_hud', { name: t(`poi.${poiSnap.poi.kind}`), w: poiSnap.poi.wave, max: poiSnap.poi.maxWaves })}</div><div class="fw-poi-sub">${t('world.enemies_left', { n: poiSnap.remaining })}</div>`;
-      }
-    }
+    updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
     const hero = getHeroDef(sim.heroId);
     const ultId = sim.build.slots.ultimate ?? DEFAULT_ULTIMATE_ID;
     if (this.activeHeroId !== hero.id || this.activeUltimateId !== ultId) {

@@ -81,6 +81,8 @@ export interface PooledEnemy extends Poolable {
   xpValue: number;
   rivetValue: number;
   poiId: string;
+  isSupreme: boolean;
+  phase2: boolean;
 }
 
 export type ProjectileKind =

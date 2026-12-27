@@ -45,7 +45,7 @@ export function createEmptyEnemy(): PooledEnemy {
     hookX: 0, hookY: 0, hookVx: 0, hookVy: 0, hookAngle: 0, hookCaught: false,
     phase: 0, swoopBaseAngle: 0, zigDir: 1, coilTurnDir: 1,
     sx: 0, sy: 0, cx: 0, cy: 0, segments,
-    level: 1, dmgMult: 1, xpValue: 25, rivetValue: 1, poiId: ''
+    level: 1, dmgMult: 1, xpValue: 25, rivetValue: 1, poiId: '', isSupreme: false, phase2: false
   };
 }
 
@@ -53,7 +53,7 @@ export function resetEnemy(e: PooledEnemy): void {
   e.hp = 1; e.flash = 0; e.aimTimer = 0; e.defeated = false; e.deathTimer = 0; e.deathStep = 0; e.deathIdx = 0;
   e.hookCaught = false; e.turretLockTimer = 0; e.turretLockBeeped = false; e.state = 0; e.hoverPhase = 0;
   e.smokeTimer = 0; e.dripTimer = 0; e.recoil = 0; e.bombCooldown = 0; e.vx = 0; e.vy = 0;
-  e.level = 1; e.dmgMult = 1; e.xpValue = 25; e.rivetValue = 1; e.poiId = '';
+  e.level = 1; e.dmgMult = 1; e.xpValue = 25; e.rivetValue = 1; e.poiId = ''; e.isSupreme = false; e.phase2 = false;
   for (let i = 0; i < e.segments.length; i++) e.segments[i].flash = 0;
 }
 
@@ -74,6 +74,15 @@ export function spawnEnemyFromPool(
   e.xpValue = Math.max(1, Math.round(arch.xp * (scale?.xpMult ?? 1)));
   e.rivetValue = Math.max(1, Math.round((arch.isBoss ? 6 : 1) * (scale?.rivetBase ?? 1)));
   e.poiId = scale?.poiId ?? '';
+  e.isSupreme = !!scale?.isSupreme;
+  e.phase2 = false;
+  if (e.isSupreme) {
+    e.radius = Math.round(arch.radius * 1.28);
+    e.maxHp = Math.round(e.maxHp * 2.2);
+    e.hp = e.maxHp;
+    e.xpValue = Math.round(e.xpValue * 2.5);
+    e.rivetValue = Math.round(e.rivetValue * 3.5);
+  }
   e.seaPlatform = seaPlatform; e.lockX = x; e.lockY = y; e.sx = x; e.sy = y; e.cx = ambushX; e.cy = ambushY;
 
   if (kind === 'aa_turret') {

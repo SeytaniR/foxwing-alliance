@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.11.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **Sinalizadores Aliados & Teletransporte (`ascensionSystem.ts`, `poiVisuals.ts`, `minimap.ts`, `worldModal.ts`, `simulation.ts`):** a Base Segura (`0E 0N`) e todos os setores (POIs) liberados agora atuam como **Sinalizadores Aliados** com plataforma dupla verde-ciano no chão, ícone de cruz/losango no minimapa e reparo aéreo passivo (`+16 HP/s`, `+22 escudo/s` ao sobrevoar). A nova aba **Sinalizadores** no modal do mapa lista todos os destinos desbloqueados com distância e botão **Teleportar ✦**.
+- **Chefe Supremo de Ascensão — `Soberano da Colmeia` (`ascensionSystem.ts`, `bossCrabSystem.ts`, `enemyHelpers.ts`, `entityLayer.ts`, `hudBannerHelper.ts`):** liberar 3 POIs agora habilita o desafio **`⚔ Desafiar Soberano (Mundo X)`** em vez de ascender instantaneamente. O Soberano é uma variante gigante dourada/carmesim (`244×244`, `2.2× HP`, aura pulsante) com 2 fases: dispara anéis radiais de orbes (`10` na Fase 1, `14` na Fase 2 com cadência acelerada), entra em **Fúria** abaixo de 50% HP invocando escoltas e exibe barra de vida própria no topo da tela (`.fw-poi-banner.supreme`). Abatê-lo concede jackpot de XP e Rebites e desbloqueia automaticamente o próximo Mundo (`Mundo I → II → III... ∞`).
+- **Modularização e i18n (`hudBannerHelper.ts`, `hud.ts`, `worldStyles.css`, `world-*.json`, `gmPanel.ts`):** lógica da pílula de zona, toast de anel, banner de onda e barra de vida do Chefe Supremo extraída para `hudBannerHelper.ts` mantendo todos os arquivos em `src/` abaixo de `300` linhas. Adicionadas chaves `pt-BR`/`en-US` completas e atalhos QA **Liberar 3 POIs** e **Invocar Soberano** (exclusivos do build QA).
+
 ## [0.10.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **Progressão Híbrida em Mundo Aberto — 5 Anéis de Perigo + Base Segura (`worldZones.ts`, `world-*.json`, `simulation.ts`):** o centro (`0,0`, raio `900 px`) virou a **Base Segura da Aliança** (livre de inimigos errantes), cercada por 5 anéis concêntricos de perigo (**Esmeralda**, **Bronze**, **Cobalto**, **Cinzas** e **Colmeia**) com escalonamento real de HP, dano, velocidade, pips AA, XP e **Rebites** dos inimigos pela distância do centro (`enemyHelpers.ts`, `enemySystems.ts`, `combatSystems.ts`, `bossCrabSystem.ts`, `bossCentipedeSystem.ts`, `skillHelpers.ts`).

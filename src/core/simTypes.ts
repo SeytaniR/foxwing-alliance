@@ -179,7 +179,8 @@ export type SimEvent =
   | { type: 'boss_shield' }
   | { type: 'hive_shield_up' }
   | { type: 'hive_shield_break' }
-  | { type: 'bee_sting' };
+  | { type: 'bee_sting' }
+  | { type: 'level_up' };
 
 export interface PlayerState {
   id: number;
@@ -208,6 +209,7 @@ export interface PlayerState {
   poisonTick: number;
   poisonDps: number;
   honeySlowTimer: number;
+  levelUpTimer: number;
   hooked: boolean;
   kbVx: number;
   kbVy: number;

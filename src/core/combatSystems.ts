@@ -1,7 +1,7 @@
 import { angleDiff, clamp } from './math';
 import { ObjectPool } from './pool';
 import { AircraftBuild, ComputedStats, HULL_SOCKETS } from '../data/modules';
-import { isGroundEnemy } from '../data/enemies';
+import { ENEMY_ARCHETYPES, isGroundEnemy } from '../data/enemies';
 import { t } from '../i18n';
 import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import { getEnemyClosestPoint, SimCallbacks, spawnSparks, triggerEnemyDeath } from './enemyHelpers';
@@ -142,7 +142,7 @@ export function firePlayerWeapons(
 function applyEnemyHit(
   e: PooledEnemy, isHead: boolean, hitX: number, hitY: number, p: PooledProjectile,
   player: PlayerState, enemyPool: ObjectPool<PooledEnemy>, cb: SimCallbacks,
-  onKill: (x: number, y: number, xp: number, rivets?: number) => void, radarTargetId = 0
+  onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean) => void, radarTargetId = 0
 ): void {
   if (e.shielded) {
     cb.emitEvent({ type: 'boss_shield' }); spawnSparks(cb, hitX, hitY, 3, '#ffe478', 60, 150);
@@ -152,6 +152,7 @@ function applyEnemyHit(
   const amp = radarTargetId > 0 && e.id === radarTargetId ? 1.45 : 1;
   const dmg = Math.round((isHead ? p.damage * 1.25 : p.damage) * amp);
   e.hp = Math.max(0, e.hp - dmg);
+  cb.recordDamageDealt?.(dmg);
   if (e.kind === 'hive_carrier' && !e.phase2 && e.hp < Math.ceil(e.maxHp * 0.5)) e.hp = Math.ceil(e.maxHp * 0.5);
   e.flash = 0.85;
   cb.emitEvent({ type: 'armor_hit' });
@@ -166,22 +167,22 @@ function applyEnemyHit(
       if (!o.active || o.defeated || o.shielded || o === e || isGroundEnemy(o.kind) || o.hp <= 0) continue;
       const opt = getEnemyClosestPoint(o, hitX, hitY);
       if (Math.hypot(opt.x - hitX, opt.y - hitY) < 220) {
-        o.hp = Math.max(0, o.hp - Math.round(dmg * 0.6));
+        const arcDmg = Math.round(dmg * 0.6); o.hp = Math.max(0, o.hp - arcDmg); cb.recordDamageDealt?.(arcDmg);
         if (o.kind === 'hive_carrier' && !o.phase2 && o.hp < Math.ceil(o.maxHp * 0.5)) o.hp = Math.ceil(o.maxHp * 0.5);
         o.flash = 0.8;
         cb.spawnParticle('arc', hitX, hitY, 0, 0, 2, '#78f4ff', 0.2, 0, opt.x, opt.y);
-        if (o.hp <= 0) { onKill(opt.x, opt.y, o.xpValue, o.rivetValue); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
+        if (o.hp <= 0) { onKill(opt.x, opt.y, o.xpValue, o.rivetValue, ENEMY_ARCHETYPES[o.kind].isBoss); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
         break;
       }
     }
   }
-  if (e.hp <= 0) { onKill(hitX, hitY, e.xpValue, e.rivetValue); triggerEnemyDeath(e, player, enemyPool, cb, onKill); }
+  if (e.hp <= 0) { onKill(hitX, hitY, e.xpValue, e.rivetValue, ENEMY_ARCHETYPES[e.kind].isBoss); triggerEnemyDeath(e, player, enemyPool, cb, onKill); }
 }
 
 export function updateProjectiles(
   dt: number, player: PlayerState, hitboxR: number,
   enemyPool: ObjectPool<PooledEnemy>, projPool: ObjectPool<PooledProjectile>,
-  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number) => void, radarTargetId = 0
+  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean) => void, radarTargetId = 0
 ): void {
   const items = projPool.items;
   for (let i = 0; i < items.length; i++) {
@@ -200,11 +201,11 @@ export function updateProjectiles(
           const hitR = e.kind === 'colossus' ? 92 : 58;
           if (e.id === p.targetId || Math.hypot(e.x - p.tx, e.y - p.ty) < hitR) {
             if (e.kind === 'colossus') { applyColossusBombHit(e, cb, onKill); break; }
-            e.pips -= 1; e.hp = e.pips; e.flash = 1;
+            e.pips -= 1; e.hp = e.pips; e.flash = 1; cb.recordDamageDealt?.(100);
             if (e.pips <= 0) {
               cb.spawnRuin(e.x, e.y, e.seaPlatform); cb.spawnExplosion(e.x, e.y, 1.5, true);
               cb.spawnFloat(e.x, e.y - 30, 'TORRE DESTRUÍDA!', '#ffbe55');
-              onKill(e.x, e.y, e.xpValue, e.rivetValue); enemyPool.release(e);
+              onKill(e.x, e.y, e.xpValue, e.rivetValue, false); enemyPool.release(e);
             } else cb.spawnFloat(e.x, e.y - 26, `-1 (${e.pips}/${e.maxPips})`, '#ffd86b');
             break;
           }

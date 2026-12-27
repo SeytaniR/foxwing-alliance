@@ -2,7 +2,7 @@
 
 Bullet-hell roguelite dieselpunk de mundo aberto estrelado por aviadores (**Raposa, Lobo, Águia e Coruja**) contra a Colmeia Mecânica de Ferro.
 
-- **Versão atual:** `v0.16.0-alpha`
+- **Versão atual:** `v0.17.0-alpha`
 - **Stack:** TypeScript · ES6 Modules · ECS · PixiJS v8 (WebGL) · Vite · IndexedDB
 - **Build de produção (APK / sem Modo GM):** `npm run build`
 - **Build de teste QA (com Modo GM):** `npm run build:gm`

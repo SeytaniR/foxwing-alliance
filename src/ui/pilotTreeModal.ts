@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { RARITY_META } from '../data/balance';
+import { pilotXpForNextLevel, RARITY_META } from '../data/balance';
 import { getHeroDef } from '../data/heroes';
 import { getHeroSkills } from '../data/skills';
 import { getUltimateDef } from '../data/ultimates';
@@ -54,7 +54,7 @@ export class PilotTreeModal {
     const hero = getHeroDef(this.sim.heroId);
     const avail = getAvailableTalentPoints(p.pilotLevel, this.sim.talents);
     const spent = getSpentTalentPoints(this.sim.talents);
-    const xpReq = 100 + (p.pilotLevel - 1) * 65;
+    const xpReq = pilotXpForNextLevel(p.pilotLevel);
     const xpPct = Math.max(0, Math.min(100, (p.pilotXp / xpReq) * 100));
 
     const card = document.createElement('div');

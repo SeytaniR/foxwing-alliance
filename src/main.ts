@@ -3,7 +3,7 @@ import './ui/menuStyles.css';
 import './ui/pilotTreeStyles.css';
 import './ui/worldStyles.css';
 import './ui/dockStyles.css';
-import { setLocale, t } from './i18n';
+import { setLocale } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
 import { getHeroDef, HeroId } from './data/heroes';
@@ -23,6 +23,7 @@ import { BaseHubModal } from './ui/baseHubModal';
 import { InventoryModal } from './ui/inventoryModal';
 import { PilotTreeModal } from './ui/pilotTreeModal';
 import { WorldThreatModal } from './ui/worldModal';
+import { createDeathModal } from './ui/deathModal';
 import { SettingsModal } from './ui/settingsModal';
 import { ControlEditor } from './ui/controlEditor';
 
@@ -233,11 +234,7 @@ async function bootstrap(): Promise<void> {
       saveTimer += dt;
       if (saveTimer > 8) { saveTimer = 0; persistCurrent(); }
       if (sim.player.hp <= 0 && !modalEl) {
-        const bg = document.createElement('div');
-        bg.className = 'fw-modal-bg';
-        bg.innerHTML = `<div class="fw-panel fw-modal" style="max-width:320px;text-align:center"><div class="fw-modal-title">${t('hud.down')}</div><button type="button" class="fw-btn primary" id="fw-resp">${t('hud.respawn')}</button></div>`;
-        bg.querySelector('#fw-resp')?.addEventListener('click', () => { sim?.respawn(); closeModal(); });
-        openModal(bg);
+        openModal(createDeathModal(sim, () => { sim?.respawn(); persistCurrent(); closeModal(); }));
       }
     }
     requestAnimationFrame(loop);

@@ -194,5 +194,20 @@
   "gm.cycle_rarity": "Trocar Raridade",
   "gm.heal": "Curar Tudo",
   "gm.reset_skills": "Resetar Skills",
-  "gm.next_pilot": "Próximo Piloto"
+  "gm.next_pilot": "Próximo Piloto",
+  "gm.kill_player": "Testar Morte",
+  "hud.level_up_float": "NÍVEL {n}! +1 PT",
+  "hud.respawn_base": "Retornar à Base Central",
+  "death.subtitle": "Relatório de Combate · Desde a Última Queda",
+  "death.time": "Tempo de Voo",
+  "death.kills": "Abates",
+  "death.bosses": "Chefes Abatidos",
+  "death.dmg_dealt": "Dano Causado",
+  "death.dmg_taken": "Dano Sofrido",
+  "death.xp_gained": "XP Ganho",
+  "death.lvl_gain": "+{n} Nv.",
+  "death.rivets": "Rebites",
+  "death.max_dist": "Distância Máx.",
+  "death.base_note": "Sua aeronave será reconstruída na Base Central (0E 0N).",
+  "death.respawned_base": "RECONSTRUÍDO NA BASE CENTRAL"
 }

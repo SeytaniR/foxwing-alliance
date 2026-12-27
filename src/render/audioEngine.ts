@@ -161,6 +161,16 @@ export class AudioEngine {
         case 'bee_sting':
           this.tone('sawtooth', 1420, 320, 0.16, 0.14); this.noise('bandpass', 2400, 900, 0.14, 0.12);
           break;
+        case 'level_up': {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, idx) => {
+            setTimeout(() => {
+              this.tone('triangle', f, f * 1.015, idx === 3 ? 0.52 : 0.22, idx === 3 ? 0.22 : 0.16);
+              this.tone('sine', f * 2, f * 2, idx === 3 ? 0.44 : 0.16, idx === 3 ? 0.1 : 0.06);
+            }, idx * 80);
+          });
+          break;
+        }
       }
     }
   }

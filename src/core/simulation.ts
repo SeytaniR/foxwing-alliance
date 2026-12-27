@@ -1,7 +1,7 @@
 import { angleDiff, clamp, lerp } from './math';
 import { ObjectPool } from './pool';
 import { FiniteWorldMap } from './worldGen';
-import { COMBAT_BALANCE, WORLD_CONFIG } from '../data/balance';
+import { COMBAT_BALANCE, pilotXpForNextLevel, WORLD_CONFIG } from '../data/balance';
 import { AircraftBuild, ComputedStats, computeAircraftStats } from '../data/modules';
 import { getHeroDef, HeroId } from '../data/heroes';
 import type { InputCommand } from './netAdapter';
@@ -19,6 +19,7 @@ import { createAscensionState, updateAscensionAndBeacons } from './ascensionSyst
 import { clearWeatherHazards, createWeatherState, updateWeatherSystem, WeatherState } from './weatherSystem';
 import { createRecallState, DockContext, getDockContext, interruptRecall, toggleRecall, updateRecall } from './dockingSystem';
 import { clearBossHazards, createBossHazardState, updateBossHazards } from './bossHazardPool';
+import { createSortieStats, recordSortieStep, resetSortieAtBase, triggerPilotLevelUpFx } from './sortieStats';
 import { isGroundEnemy } from '../data/enemies';
 import type { WeatherKind } from '../data/weather';
 import { t } from '../i18n';
@@ -26,7 +27,7 @@ import { t } from '../i18n';
 export class GameSimulation {
   readonly enemyPool: ObjectPool<PooledEnemy>; readonly projPool: ObjectPool<PooledProjectile>; readonly particlePool: ObjectPool<PooledParticle>;
   readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState; readonly recall = createRecallState(); readonly bossHazards = createBossHazardState();
-  readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
+  readonly sortie = createSortieStats(); readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
   heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; stats: ComputedStats; player: PlayerState;
   worldTier: number; pois: PoiSystemState; time = 0; lensFlashAlpha = 0;
   private nextEnemyId = 1; private spawnTimer = 0.9; private readonly cb: SimCallbacks;
@@ -56,7 +57,7 @@ export class GameSimulation {
       hp: this.stats.maxHp, maxHp: this.stats.maxHp, shield: this.stats.maxShield, maxShield: this.stats.maxShield,
       shieldDelay: 0, boostFuel: 1, boosting: false, boostHeat: 0, dashTimer: 0, dashCooldown: 0,
       special: 25, specialActive: 0, skill1Cd: 0, skill2Cd: 0, invuln: 0.8, flash: 0,
-      poisonTimer: 0, poisonTick: 0, poisonDps: 4, honeySlowTimer: 0, hooked: false, kbVx: 0, kbVy: 0,
+      poisonTimer: 0, poisonTick: 0, poisonDps: 4, honeySlowTimer: 0, levelUpTimer: 0, hooked: false, kbVx: 0, kbVy: 0,
       fireCd: 0, sideCd: 0.3, flamerCd: 0, rearCd: 0, mineCd: 0.9, trailCd: 0,
       turretAngle: Math.PI * 0.75, turretLocalAngle: Math.PI,
       godMode: false, borderWarn: false, pilotLevel, pilotXp, rivets, kills, playTimeSec
@@ -84,7 +85,8 @@ export class GameSimulation {
       damagePlayer: (dmg, poisonDps) => this.damagePlayer(dmg, poisonDps),
       applyKnockback: (vx, vy) => { const k = 1 - this.stats.kbResist; this.player.kbVx += vx * k; this.player.kbVy += vy * k; },
       spawnRuin: (x, y, seaPlatform) => { this.ruins.push({ x, y, rot: Math.random() * Math.PI * 2, life: 0, maxLife: 18, smokeTimer: 0.1, seaPlatform }); },
-      addLensFlash: (a) => { this.lensFlashAlpha = Math.max(this.lensFlashAlpha, a); }
+      addLensFlash: (a) => { this.lensFlashAlpha = Math.max(this.lensFlashAlpha, a); },
+      recordDamageDealt: (amt) => { this.sortie.damageDealt += Math.max(0, Math.round(amt)); }
     };
     this.spawnInitialWave();
   }
@@ -106,10 +108,10 @@ export class GameSimulation {
 
   private skillCtx(): SkillContext { return { heroId: this.heroId, player: this.player, stats: this.stats, skills: this.skills, enemyPool: this.enemyPool, projPool: this.projPool, cb: this.cb, onKill: this.onKill }; }
   respawn(): void {
-    const p = this.player; p.hp = p.maxHp; p.shield = p.maxShield; p.invuln = 1.4; p.poisonTimer = 0; p.honeySlowTimer = 0; p.boostFuel = 1;
-    p.hooked = false; p.kbVx = 0; p.kbVy = 0; p.skill1Cd = 0; p.skill2Cd = 0;
+    this.clearEnemies(); clearWeatherHazards(this.weather);
     this.ascension.active = false; this.ascension.bossId = 0; this.ascension.phase2Summoned = false;
-    this.recall.active = false; this.recall.timer = 0; resetSkillRuntimeState(this.skills); clearWeatherHazards(this.weather); clearBossHazards(this.bossHazards); this.projPool.releaseAll();
+    this.recall.active = false; this.recall.timer = 0; resetSkillRuntimeState(this.skills);
+    resetSortieAtBase(this.player, this.sortie, this.stats.cruiseSpeed, this.cb);
   }
   getDockContext(): DockContext { return getDockContext(this.player, this.pois); }
   toggleRecall(): boolean { return toggleRecall(this.recall, this.player, this.cb); }
@@ -175,17 +177,15 @@ export class GameSimulation {
     let rem = absorbSkillDamage(this.skills, p, dmg, this.cb);
     if (rem <= 0) { p.invuln = 0.25; return false; }
     interruptRecall(this.recall, p, this.cb);
+    const sh0 = p.shield; const hp0 = p.hp;
     p.shieldDelay = 4.5; let hitShield = false;
     if (p.shield > 0) {
       hitShield = true; const abs = Math.min(p.shield, rem); p.shield -= abs; rem -= abs;
       this.cb.spawnParticle('ring', p.x, p.y, 0, 0, 20, '#78f4ff', 0.25, 48);
     }
     if (rem > 0) p.hp = Math.max(0, p.hp - rem);
-    if (poisonDps && this.skills.domeTimer <= 0) {
-      p.poisonTimer = COMBAT_BALANCE.centipedePoisonDuration;
-      p.poisonDps = Math.max(1, Math.round(poisonDps * (1 - this.stats.poisonResist)));
-      if (p.poisonTick <= 0) p.poisonTick = 0.9;
-    }
+    this.sortie.damageTaken += (sh0 - p.shield) + (hp0 - p.hp);
+    if (poisonDps && this.skills.domeTimer <= 0) { p.poisonTimer = COMBAT_BALANCE.centipedePoisonDuration; p.poisonDps = Math.max(1, Math.round(poisonDps * (1 - this.stats.poisonResist))); if (p.poisonTick <= 0) p.poisonTick = 0.9; }
     p.invuln = 0.58; p.flash = 0.85;
     if (this.stats.shockOnHit) this.cb.spawnParticle('ring', p.x, p.y, 0, 0, 16, '#76f2ff', 0.34, 150);
     this.events.push({ type: 'hit_player', shield: hitShield && rem === 0 }, { type: 'shake', mag: hitShield ? 3.0 : 6.5, dur: 0.2 });
@@ -193,15 +193,15 @@ export class GameSimulation {
     return true;
   }
   grantPilotXp(xp: number): void {
-    const p = this.player; p.pilotXp += xp;
-    while (p.pilotXp >= 100 + (p.pilotLevel - 1) * 65) {
-      p.pilotXp -= 100 + (p.pilotLevel - 1) * 65; p.pilotLevel++;
-      this.cb.spawnFloat(p.x, p.y - 46, `NV. ${p.pilotLevel}! +1 PT`, '#ffe066');
-    }
+    const p = this.player; if (xp > 0) this.sortie.xpGained += xp; p.pilotXp += xp; let leveled = false;
+    while (p.pilotXp >= pilotXpForNextLevel(p.pilotLevel)) { p.pilotXp -= pilotXpForNextLevel(p.pilotLevel); p.pilotLevel++; this.sortie.levelsGained++; leveled = true; }
+    if (leveled) triggerPilotLevelUpFx(p, this.cb);
   }
-  private onKill = (x: number, y: number, xp: number, rivets = 0): void => {
+  private onKill = (x: number, y: number, xp: number, rivets = 0, isBoss = false): void => {
     const p = this.player; const gain = Math.max(1, Math.round(xp * this.stats.xpMult));
-    p.kills++; if (rivets > 0) p.rivets += rivets; this.grantPilotXp(gain);
+    p.kills++; this.sortie.kills++; if (isBoss) this.sortie.bossKills++;
+    if (rivets > 0) { p.rivets += rivets; this.sortie.rivetsEarned += rivets; }
+    this.grantPilotXp(gain);
     p.special = Math.min(COMBAT_BALANCE.specialMax, p.special + COMBAT_BALANCE.specialGainKill * this.stats.specialGainMult);
     this.cb.spawnFloat(x, y - 22, rivets > 0 ? `+${gain} XP +${rivets}` : `+${gain} XP`, '#a6ff8c');
   };
@@ -209,10 +209,10 @@ export class GameSimulation {
   step(dt: number, cmd: InputCommand): void {
     this.time += dt; this.lensFlashAlpha = Math.max(0, this.lensFlashAlpha - dt * 1.8);
     const p = this.player;
-    if (p.hp > 0) p.playTimeSec += dt;
+    if (p.hp > 0) { p.playTimeSec += dt; recordSortieStep(this.sortie, dt, p.x, p.y); }
     p.invuln = Math.max(0, p.invuln - dt); p.flash = Math.max(0, p.flash - dt * 5);
     p.dashCooldown = Math.max(0, p.dashCooldown - dt); p.dashTimer = Math.max(0, p.dashTimer - dt);
-    p.specialActive = Math.max(0, p.specialActive - dt);
+    p.specialActive = Math.max(0, p.specialActive - dt); p.levelUpTimer = Math.max(0, p.levelUpTimer - dt);
     p.skill1Cd = Math.max(0, p.skill1Cd - dt); p.skill2Cd = Math.max(0, p.skill2Cd - dt);
 
     if (p.hp > 0) {
@@ -223,7 +223,7 @@ export class GameSimulation {
       }
       if (p.poisonTimer > 0) {
         p.poisonTimer = Math.max(0, p.poisonTimer - dt); p.poisonTick -= dt;
-        if (p.poisonTick <= 0 && !p.godMode) { p.poisonTick = 1; p.hp = Math.max(0, p.hp - p.poisonDps); }
+        if (p.poisonTick <= 0 && !p.godMode) { const h0 = p.hp; p.poisonTick = 1; p.hp = Math.max(0, p.hp - p.poisonDps); this.sortie.damageTaken += h0 - p.hp; }
       }
       if (p.honeySlowTimer > 0) p.honeySlowTimer = Math.max(0, p.honeySlowTimer - dt);
       if (cmd.dash && p.dashCooldown <= 0 && !p.hooked) {
@@ -257,13 +257,13 @@ export class GameSimulation {
     }
 
     updatePoiSystem(dt, this.pois, p, this.enemyPool, (k, x, y, pid) => this.spawnEnemyAt(k, x, y, pid), (poi, xp, rivets) => {
-      p.rivets += rivets; this.onKill(poi.x, poi.y, xp, 0);
+      p.rivets += rivets; this.sortie.rivetsEarned += rivets; this.onKill(poi.x, poi.y, xp, 0);
       this.cb.spawnExplosion(poi.x, poi.y, 1.6); this.cb.spawnFloat(p.x, p.y - 44, t('world.sector_cleared', { rivets }), '#ffd966');
       this.events.push({ type: 'special' }, { type: 'shake', mag: 8, dur: 0.3 });
     });
     updateAscensionAndBeacons(dt, this.ascension, this.pois, p, this.enemyPool, this.worldTier, this.cb,
       (k, x, y) => this.spawnEnemyAt(k, x, y, ''),
-      (xp, rivets) => { p.rivets += rivets; this.onKill(p.x, p.y, xp, 0); this.cb.spawnFloat(p.x, p.y - 54, t('world.boss_defeated', { rivets }), '#ffd84c'); this.ascendWorldTier(); }
+      (xp, rivets) => { p.rivets += rivets; this.sortie.rivetsEarned += rivets; this.onKill(p.x, p.y, xp, 0); this.cb.spawnFloat(p.x, p.y - 54, t('world.boss_defeated', { rivets }), '#ffd84c'); this.ascendWorldTier(); }
     );
     const z = getZoneAt(p.x, p.y, this.worldTier); const rDef = getRingDef(z.ring); this.spawnTimer -= dt;
     updateWeatherSystem(dt, this.weather, p, this.stats.hitboxRadius, z.ring, z.isSafe, this.worldTier, this.cb);
@@ -287,13 +287,7 @@ export class GameSimulation {
       if (r.smokeTimer <= 0 && r.life < 9) { r.smokeTimer = 0.28 + Math.random() * 0.22; this.cb.spawnParticle('smoke', r.x + (Math.random() - 0.5) * 20, r.y + (Math.random() - 0.5) * 20, (Math.random() - 0.5) * 14, -14 - Math.random() * 12, 7 + Math.random() * 5, '#383838', 0.95); }
       if (r.life >= r.maxLife) this.ruins.splice(i, 1);
     }
-    for (const pt of this.particlePool.items) {
-      if (!pt.active) continue; pt.life += dt; if (pt.life >= pt.maxLife) { this.particlePool.release(pt); continue; }
-      pt.x += pt.vx * dt; pt.y += pt.vy * dt; if (pt.kind === 'smoke') pt.size += dt * 11;
-    }
-    for (let i = this.floats.length - 1; i >= 0; i--) {
-      const f = this.floats[i]; f.life += dt; f.y += f.vy * dt; f.vy *= 0.92;
-      if (f.life >= f.maxLife) this.floats.splice(i, 1);
-    }
+    for (const pt of this.particlePool.items) { if (!pt.active) continue; pt.life += dt; if (pt.life >= pt.maxLife) { this.particlePool.release(pt); continue; } pt.x += pt.vx * dt; pt.y += pt.vy * dt; if (pt.kind === 'smoke') pt.size += dt * 11; }
+    for (let i = this.floats.length - 1; i >= 0; i--) { const f = this.floats[i]; f.life += dt; f.y += f.vy * dt; f.vy *= 0.92; if (f.life >= f.maxLife) this.floats.splice(i, 1); }
   }
 }

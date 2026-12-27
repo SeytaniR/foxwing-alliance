@@ -194,5 +194,20 @@
   "gm.cycle_rarity": "Cycle Rarity",
   "gm.heal": "Heal All",
   "gm.reset_skills": "Reset Skills",
-  "gm.next_pilot": "Next Pilot"
+  "gm.next_pilot": "Next Pilot",
+  "gm.kill_player": "Test Death",
+  "hud.level_up_float": "LEVEL {n}! +1 PT",
+  "hud.respawn_base": "Respawn at Central Base",
+  "death.subtitle": "Combat Report · Since Last Loss",
+  "death.time": "Flight Time",
+  "death.kills": "Kills",
+  "death.bosses": "Bosses Defeated",
+  "death.dmg_dealt": "Damage Dealt",
+  "death.dmg_taken": "Damage Taken",
+  "death.xp_gained": "XP Gained",
+  "death.lvl_gain": "+{n} Lv.",
+  "death.rivets": "Rivets Earned",
+  "death.max_dist": "Max Distance",
+  "death.base_note": "Your aircraft will be rebuilt at Central Base (0E 0N).",
+  "death.respawned_base": "REBUILT AT CENTRAL BASE"
 }

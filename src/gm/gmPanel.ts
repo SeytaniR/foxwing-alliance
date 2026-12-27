@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { RARITY_ORDER } from '../data/balance';
+import { pilotXpForNextLevel, RARITY_ORDER } from '../data/balance';
 import type { GameSimulation } from '../core/simulation';
 import { HEROES } from '../data/heroes';
 import { SLOT_ORDER } from '../data/modules';
@@ -57,8 +57,9 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.spawn_bee_queen'), (s) => s.spawnKind('bee_queen'));
   mk(t('gm.spawn_starfish'), (s) => s.spawnKind('starfish'));
   mk(t('gm.clear'), (s) => s.clearEnemies());
-  mk(t('gm.pilot_lvl_1'), (s) => { s.player.pilotLevel += 1; onBuildChange(); });
+  mk(t('gm.pilot_lvl_1'), (s) => { s.grantPilotXp(pilotXpForNextLevel(s.player.pilotLevel)); onBuildChange(); });
   mk(t('gm.pilot_lvl_20'), (s) => { s.player.pilotLevel += 20; onBuildChange(); });
+  mk(t('gm.kill_player'), (s) => { s.player.godMode = false; s.player.shield = 0; s.player.hp = 0; });
   mk(t('gm.add_rivets'), (s) => { s.player.rivets += 100; onBuildChange(); });
   mk(t('gm.goto_poi'), (s) => {
     const q = s.pois.pois.find((x) => !x.cleared);

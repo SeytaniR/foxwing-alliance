@@ -1,6 +1,7 @@
 import { Graphics } from 'pixi.js';
 import type { GameSimulation } from '../core/simulation';
 import { getEnemyClosestPoint } from '../core/enemyHelpers';
+import { LEVEL_UP_FX_DURATION } from '../core/sortieStats';
 
 /**
  * Clean, readable VFX for all 32 pilot skills (Rule 6: never obscure bullet-hell projectiles).
@@ -119,6 +120,30 @@ export function drawSkillVisuals(gg: Graphics, pg: Graphics, ag: Graphics, sim: 
         .closePath()
         .fill({ color: 0x568262 }).stroke({ width: 1.5, color: 0xd8f0c8 });
       pg.circle(wx + cos * 4, wy + sin * 4, 3).fill({ color: 0xfff0b2 });
+    }
+  }
+
+  // 6. Celebratory Pilot Level-Up aura, light pillar, double shockwaves & rotating golden rays
+  if (p.levelUpTimer > 0) {
+    const u = Math.max(0, Math.min(1, 1 - p.levelUpTimer / LEVEL_UP_FX_DURATION));
+    const fade = Math.min(1, p.levelUpTimer / 0.45);
+    if (u < 0.42) {
+      const bFade = (1 - u / 0.42) * fade;
+      const bw = 28 + (1 - bFade) * 18;
+      ag.rect(p.x - bw * 0.5, p.y - 260, bw, 280).fill({ color: 0xffe578, alpha: 0.24 * bFade });
+      ag.rect(p.x - bw * 0.22, p.y - 260, bw * 0.44, 280).fill({ color: 0xffffff, alpha: 0.34 * bFade });
+    }
+    ag.circle(p.x, p.y, 44 + u * 26).fill({ color: 0xffd95a, alpha: 0.3 * fade });
+    ag.circle(p.x, p.y, 28 + u * 92).stroke({ width: 3.6 * fade + 0.8, color: 0xffd95a, alpha: 0.9 * fade });
+    ag.circle(p.x, p.y, 16 + u * 64).stroke({ width: 2.6 * fade + 0.6, color: 0x7af2ff, alpha: 0.82 * fade });
+    for (let i = 0; i < 6; i++) {
+      const ang = u * 4.5 + (i * Math.PI) / 3;
+      const r = 34 + Math.sin(u * Math.PI) * 26;
+      const rx = p.x + Math.cos(ang) * r;
+      const ry = p.y + Math.sin(ang) * r;
+      const d = 6.5 * fade + 1.5;
+      ag.moveTo(rx, ry - d).lineTo(rx + d * 0.72, ry).lineTo(rx, ry + d).lineTo(rx - d * 0.72, ry).closePath()
+        .fill({ color: i % 2 === 0 ? 0xfff5b8 : 0x7cf2ff, alpha: 0.95 * fade });
     }
   }
 }

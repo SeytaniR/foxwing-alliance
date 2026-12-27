@@ -37,7 +37,7 @@ function buildKamikazeCurve(e: PooledEnemy, player: PlayerState): void {
 export function updateEnemies(
   dt: number, player: PlayerState, enemyPool: ObjectPool<PooledEnemy>,
   projPool: ObjectPool<PooledProjectile>, bossHazards: BossHazardState, cb: SimCallbacks,
-  onKill: (x: number, y: number, xp: number, rivets?: number) => void, hitboxR: number,
+  onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean) => void, hitboxR: number,
   spawnMinion: (kind: EnemyKind, x: number, y: number, poiId: string) => PooledEnemy | null
 ): void {
   const alive = player.hp > 0;

@@ -246,6 +246,7 @@ export class EntityLayer {
       this.playerSprite.position.set(p.x, p.y); this.playerSprite.rotation = p.angle + Math.PI * 0.5;
       this.playerSprite.scale.set(bankX * (104 / 192), 104 / 192);
       this.playerSprite.alpha = pAlpha;
+      this.playerSprite.tint = p.levelUpTimer > 0.75 ? 0xfff0a8 : 0xffffff;
       this.playerShadow.position.set(p.x + 48, p.y + 56); this.playerShadow.rotation = p.angle + Math.PI * 0.5;
       this.playerShadow.scale.set(Math.abs(bankX) * (88 / 128), 88 / 128);
       this.overlayCtx.clearRect(0, 0, 220, 220); this.overlayCtx.save(); this.overlayCtx.translate(110, 110);

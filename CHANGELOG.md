@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.17.0-alpha] - 2026-12-27
+### Adicionado e Melhorado
+- **Relatório de Combate na Morte e Respawn na Base Central (`src/core/sortieStats.ts`, `src/ui/deathModal.ts`, `src/ui/dockStyles.css`, `src/core/simulation.ts`):**
+  - Ao ser abatido, a tela exibe estatísticas completas **desde a última morte**: **Tempo de Voo**, **Abates**, **Chefes Abatidos**, **Dano Causado**, **Dano Sofrido**, **XP Ganho (+Nv.)**, **Rebites** e **Distância Máx.** da Base.
+  - O botão **Retornar à Base Central** reconstrói a nave em `(0, 0)` (`0E 0N`) com vida/escudo/combustível restaurados, invulnerabilidade inicial (`2.0s`), inimigos/perigos limpos e estatísticas da sortida zeradas.
+- **Efeito Visual e Sonoro de Level Up na Aeronave (`src/core/sortieStats.ts`, `src/render/skillVisuals.ts`, `src/render/entityLayer.ts`, `src/render/audioEngine.ts`):**
+  - Subir de nível agora dispara pilar de luz dourada ascendente, aura radiante, **duas ondas de choque** (dourada e ciano), 6 estrelas/raios giratórios ao redor das asas, brilho dourado no casco, centelhas, recarga de **+25% HP / +50% Escudo**, texto flutuante `NÍVEL X! +1 PT` e **fanfarra ascendente de 4 notas**.
+- **Curva de Progressão de Nível Mais Desafiadora (`src/data/balance.ts`, `src/ui/hud.ts`, `src/ui/pilotTreeModal.ts`, `src/core/simulation.ts`):**
+  - Fórmula unificada `pilotXpForNextLevel(level)` (`180 + n*115 + n^1.55*28`): Nv. 1→2 agora exige `180 XP` (antes `100`), Nv. 2→3 `323 XP` (antes `165`), Nv. 5→6 `880 XP` (antes `360`), Nv. 10→11 `2060 XP` (antes `685`).
+- **Controles GM de QA (`src/gm/gmPanel.ts` — removidos no build de produção):** `+1 Nível Piloto` agora concede o XP exato para acionar o efeito completo de Level Up e foi adicionado o botão `Testar Morte`.
+
 ## [0.16.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **Estrela-do-Mar de Ferro (`starfish.png` + `starfish_p2.png` `256×256`, `bossStarfishSystem.ts`, `starfishVisuals.ts`, `tools/extract_starfish.py`):**

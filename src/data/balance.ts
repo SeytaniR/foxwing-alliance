@@ -36,6 +36,12 @@ export function moduleLevelMultiplier(level: number, rarity: RarityId): number {
   return rMult * (1 + (safeLvl - 1) * 0.045);
 }
 
+/** Shared progressive pilot XP curve (used by simulation, HUD, and Talent Tree). */
+export function pilotXpForNextLevel(level: number): number {
+  const n = Math.max(1, Math.floor(level)) - 1;
+  return Math.round(180 + n * 115 + Math.pow(n, 1.55) * 28);
+}
+
 export const COMBAT_BALANCE = {
   dashSpeedMult: 2.35,
   dashDuration: 0.24,

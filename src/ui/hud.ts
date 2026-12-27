@@ -6,6 +6,7 @@ import type { ControlPosition, KeyBinds } from '../storage/saveDb';
 import { getHeroDef, type HeroId } from '../data/heroes';
 import { getHeroSkills } from '../data/skills';
 import { DEFAULT_ULTIMATE_ID, getUltimateDef } from '../data/ultimates';
+import { pilotXpForNextLevel } from '../data/balance';
 import { getAvailableTalentPoints } from '../data/pilotTree';
 import { Minimap } from './minimap';
 import { updateWorldAndBannerHud, type WorldBannerState } from './hudBannerHelper';
@@ -242,7 +243,7 @@ export class HudView {
     const chipKey = `${hero.id}:${p.pilotLevel}:${p.pilotXp}:${p.rivets}:${availPts}:${getLocale()}`;
     if (this.lastChipKey !== chipKey) {
       this.lastChipKey = chipKey;
-      const xpReq = 100 + (p.pilotLevel - 1) * 65;
+      const xpReq = pilotXpForNextLevel(p.pilotLevel);
       const xpPct = Math.max(0, Math.min(100, (p.pilotXp / xpReq) * 100));
       const alertHtml = availPts > 0 ? `<span class="fw-pilot-alert" title="${t('tree.alert_tip', { n: availPts })}">!</span>` : '';
       this.pilotChip.innerHTML = `${alertHtml}<div class="fw-pilot-hud-avatar"><img src="${hero.portrait}" alt="${t(hero.nameKey)}" /></div>

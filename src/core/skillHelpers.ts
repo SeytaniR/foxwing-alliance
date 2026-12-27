@@ -3,7 +3,7 @@ import type { HeroId } from '../data/heroes';
 import type { ComputedStats } from '../data/modules';
 import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import type { SkillRuntimeState } from './skillTypes';
-import { isGroundEnemy } from '../data/enemies';
+import { ENEMY_ARCHETYPES, isGroundEnemy } from '../data/enemies';
 import { t } from '../i18n';
 import { getEnemyClosestPoint, SimCallbacks, spawnSparks, triggerEnemyDeath } from './enemyHelpers';
 import { applyColossusBombHit } from './bossColossusSystem';
@@ -16,7 +16,7 @@ export interface SkillContext {
   enemyPool: ObjectPool<PooledEnemy>;
   projPool: ObjectPool<PooledProjectile>;
   cb: SimCallbacks;
-  onKill(x: number, y: number, xp: number, rivets?: number): void;
+  onKill(x: number, y: number, xp: number, rivets?: number, isBoss?: boolean): void;
 }
 
 export function spawnSkillProj(
@@ -65,11 +65,12 @@ export function dealSkillDamage(
   }
   if (e.kind === 'aa_turret') {
     e.pips -= 1; e.hp = e.pips; e.flash = 1;
+    ctx.cb.recordDamageDealt?.(100);
     if (e.pips <= 0) {
       ctx.cb.spawnRuin(e.x, e.y, e.seaPlatform);
       ctx.cb.spawnExplosion(e.x, e.y, 1.35, true);
       ctx.cb.spawnFloat(e.x, e.y - 26, 'TORRE DESTRUÍDA!', '#ffbe55');
-      ctx.onKill(e.x, e.y, e.xpValue, e.rivetValue);
+      ctx.onKill(e.x, e.y, e.xpValue, e.rivetValue, false);
       ctx.enemyPool.release(e);
     } else {
       ctx.cb.spawnFloat(e.x, e.y - 22, `-1 (${e.pips}/${e.maxPips})`, '#ffd86b');
@@ -79,12 +80,13 @@ export function dealSkillDamage(
   const amp = ctx.skills.radarTargetId === e.id && ctx.skills.radarTimer > 0 ? 1.45 : 1;
   const dmg = Math.max(1, Math.round(rawDmg * amp));
   e.hp = Math.max(0, e.hp - dmg);
+  ctx.cb.recordDamageDealt?.(dmg);
   if (e.kind === 'hive_carrier' && !e.phase2 && e.hp < Math.ceil(e.maxHp * 0.5)) e.hp = Math.ceil(e.maxHp * 0.5);
   e.flash = 1;
   spawnSparks(ctx.cb, hitX, hitY, 4, color, 50, 150);
   ctx.cb.spawnFloat(hitX, hitY - 14, amp > 1 ? `-${dmg}!` : `-${dmg}`, color);
   if (e.hp <= 0) {
-    ctx.onKill(hitX, hitY, e.xpValue, e.rivetValue);
+    ctx.onKill(hitX, hitY, e.xpValue, e.rivetValue, ENEMY_ARCHETYPES[e.kind].isBoss);
     triggerEnemyDeath(e, ctx.player, ctx.enemyPool, ctx.cb, ctx.onKill);
   }
 }

@@ -3,7 +3,7 @@ import { RARITY_META } from '../data/balance';
 import { MODULES, SLOT_ORDER, type SlotId, getModuleDurability, getModuleMaxDurability, getModuleState } from '../data/modules';
 import { getUltimateDef } from '../data/ultimates';
 import { ITEMS } from '../data/items';
-import { SHOP_ITEMS, type ShopItemId, getLevelMaterial, getNextRarity, getPromoteCrystalCost, getPromoteRarityCost, getUpgradeLevelCost } from '../data/workshop';
+import { SHOP_BRONZE_AMMO_QTY, SHOP_ITEMS, type ShopItemId, getLevelMaterial, getNextRarity, getPromoteCrystalCost, getPromoteRarityCost, getUpgradeLevelCost } from '../data/workshop';
 import { getTotalRepairCost, repairAllModules } from '../core/inventorySystem';
 import { renderForgeTab } from './forgeTab';
 import type { GameSimulation } from '../core/simulation';
@@ -42,7 +42,7 @@ export class BaseHubModal {
     if (id === 'overcharge') {
       p.hp = p.maxHp; p.shield = p.maxShield; p.poisonTimer = 0; p.special = 100;
     } else if (id === 'ammo_bronze_pack') {
-      this.sim.inventory.items.ammo_bronze += 100;
+      this.sim.inventory.items.ammo_bronze += SHOP_BRONZE_AMMO_QTY;
     } else if (id === 'welding_kit_pack') {
       this.sim.inventory.items.welding_kit += 1;
     }

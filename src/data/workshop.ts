@@ -56,6 +56,8 @@ export interface ShopItemDef {
   descKey: string;
 }
 
+export const SHOP_BRONZE_AMMO_QTY = 1000;
+
 export const SHOP_ITEMS: readonly ShopItemDef[] = [
   {
     id: 'ammo_bronze_pack',

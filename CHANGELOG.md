@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.20.1-alpha] - 2026-12-27
+### Balanceado
+- **Munição de Bronze (`src/data/items.ts`, `src/data/workshop.ts`, `src/ui/baseHubModal.ts`, `src/i18n/items-*.json`):**
+  - **Loja:** pacote de Munição de Bronze aumentado de `x100` para **`x1.000`** unidades, mantendo o mesmo preço de **`12` Rebites**.
+  - **Nova Campanha:** estoque inicial de Munição de Bronze aumentado de `120` para **`5.000`** unidades.
+
 ## [0.20.0-alpha] - 2026-12-27
 ### Adicionado e Melhorado
 - **12 Itens, Drops, Munições Frontais, Forja, Durabilidade e Kits de Solda (`public/assets/items/*.png`, `tools/extract_items.py`, `src/data/items.ts`, `src/core/inventorySystem.ts`, `src/ui/forgeTab.ts`, `src/ui/itemsStyles.css`):**

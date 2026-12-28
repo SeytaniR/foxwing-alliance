@@ -23,7 +23,7 @@
   "item.ammo_gold.desc": "Bônus de +40% de dano nas armas frontais.",
   "item.ammo_diamond.name": "Munição de Diamante",
   "item.ammo_diamond.desc": "Bônus de +70% de dano nas armas frontais.",
-  "shop.bronze_ammo_name": "Munição de Bronze (x100)",
+  "shop.bronze_ammo_name": "Munição de Bronze (x1.000)",
   "shop.bronze_ammo_desc": "Pacote econômico para não ficar sem munição frontal em combate.",
   "shop.weld_kit_name": "Kit de Solda (x1)",
   "shop.weld_kit_desc": "Restaura +10% de HP e +5% de durabilidade em voo (3s cooldown; livre na Base).",

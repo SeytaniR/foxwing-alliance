@@ -23,7 +23,7 @@
   "item.ammo_gold.desc": "+40% damage bonus for front weapons.",
   "item.ammo_diamond.name": "Diamond Ammo",
   "item.ammo_diamond.desc": "+70% damage bonus for front weapons.",
-  "shop.bronze_ammo_name": "Bronze Ammo (x100)",
+  "shop.bronze_ammo_name": "Bronze Ammo (x1,000)",
   "shop.bronze_ammo_desc": "Affordable pack so your front gun never runs dry.",
   "shop.weld_kit_name": "Welding Kit (x1)",
   "shop.weld_kit_desc": "Restores +10% HP & +5% durability in flight (3s cd; free at Base).",

@@ -93,7 +93,7 @@ export function createInitialInventory(saved?: Partial<InventoryState>): Invento
   const base: Record<ItemId, number> = {
     ore_bronze: 0, ore_silver: 0, ore_gold: 0, ore_diamond: 0,
     crystal_core: 0, reinforced_metal: 0, carbon_fiber: 0, welding_kit: 2,
-    ammo_bronze: 120, ammo_silver: 0, ammo_gold: 0, ammo_diamond: 0
+    ammo_bronze: 5000, ammo_silver: 0, ammo_gold: 0, ammo_diamond: 0
   };
   if (saved?.items) {
     for (const id of ITEM_ORDER) {

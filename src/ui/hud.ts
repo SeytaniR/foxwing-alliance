@@ -9,25 +9,12 @@ import { DEFAULT_ULTIMATE_ID, getUltimateDef } from '../data/ultimates';
 import { pilotXpForNextLevel } from '../data/balance';
 import { getAvailableTalentPoints } from '../data/pilotTree';
 import { Minimap } from './minimap';
-import { updateEncounterHud, updateFlightGearHud, updateWorldAndBannerHud, type EncounterHudState, type WorldBannerState } from './hudBannerHelper';
+import { updateEncounterHud, updateFlightGearHud, updateMiningPromptHud, updateWorldAndBannerHud, type EncounterHudState, type WorldBannerState } from './hudBannerHelper';
 
 declare const __APP_VERSION__: string;
 
-export const DEFAULT_ARC_LAYOUT: Record<string, ControlPosition> = {
-  boost:   { x: 91, y: 86, scale: 1 },
-  dash:    { x: 80, y: 89, scale: 1 },
-  special: { x: 91, y: 70, scale: 1 },
-  skill1:  { x: 81, y: 75, scale: 1 },
-  skill2:  { x: 72, y: 87, scale: 1 }
-};
-
-export const PORTRAIT_ARC_LAYOUT: Record<string, ControlPosition> = {
-  boost:   { x: 88, y: 90, scale: 1 },
-  special: { x: 88, y: 77, scale: 1 },
-  dash:    { x: 70, y: 91, scale: 1 },
-  skill1:  { x: 72, y: 80, scale: 1 },
-  skill2:  { x: 54, y: 91, scale: 1 }
-};
+export const DEFAULT_ARC_LAYOUT: Record<string, ControlPosition> = { boost: { x: 91, y: 86, scale: 1 }, dash: { x: 80, y: 89, scale: 1 }, special: { x: 91, y: 70, scale: 1 }, skill1: { x: 81, y: 75, scale: 1 }, skill2: { x: 72, y: 87, scale: 1 } };
+export const PORTRAIT_ARC_LAYOUT: Record<string, ControlPosition> = { boost: { x: 88, y: 90, scale: 1 }, special: { x: 88, y: 77, scale: 1 }, dash: { x: 70, y: 91, scale: 1 }, skill1: { x: 72, y: 80, scale: 1 }, skill2: { x: 54, y: 91, scale: 1 } };
 
 export class HudView {
   readonly el = document.createElement('div');
@@ -45,6 +32,7 @@ export class HudView {
   private readonly ammoBtn = document.createElement('button');
   private readonly squadStrip = document.createElement('div');
   private readonly encounterBtn = document.createElement('button');
+  private readonly miningBtn = document.createElement('button');
   private readonly gearBtn = document.createElement('button');
   private readonly btns = new Map<string, HTMLButtonElement>();
   private readonly joyEl = document.createElement('div');
@@ -55,6 +43,7 @@ export class HudView {
   private readonly wbState: WorldBannerState = { lastZoneKey: '', lastWeatherKey: '', lastWeather: '', lastDockKey: '', lastPoiKey: '', lastRing: -1, toastTimer: 0 };
   private readonly encState: EncounterHudState = { lastPromptKey: '', lastSquadKey: '', activeGroupId: 0 };
   private readonly gearState = { lastGearKey: '' };
+  private readonly miningState = { lastMiningKey: '' };
   private activeHeroId: HeroId | null = null;
   private activeUltimateId: string | null = null;
 
@@ -62,7 +51,7 @@ export class HudView {
     private readonly input: InputManager,
     layout: Record<string, ControlPosition>,
     keybinds: KeyBinds,
-    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onTriggerRecall(): void; onInteractEncounter(groupId: number): void; onUseWeld(): void; onCycleAmmo(): void }
+    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onTriggerRecall(): void; onInteractEncounter(groupId: number): void; onInteractMining(): void; onUseWeld(): void; onCycleAmmo(): void }
   ) {
     this.customLayout = { ...layout };
     this.keybinds = { ...keybinds };
@@ -112,9 +101,10 @@ export class HudView {
     gearStrip.append(this.weldBtn, this.ammoBtn);
     this.squadStrip.className = 'fw-squad-strip';
     tl.append(this.pilotChip, tlActions, gearStrip, this.squadStrip);
-    this.encounterBtn.type = 'button';
-    this.encounterBtn.className = 'fw-enc-prompt';
+    this.encounterBtn.type = 'button'; this.encounterBtn.className = 'fw-enc-prompt';
     this.encounterBtn.addEventListener('click', (e) => { e.stopPropagation(); if (this.encState.activeGroupId > 0) this.cbs.onInteractEncounter(this.encState.activeGroupId); });
+    this.miningBtn.type = 'button'; this.miningBtn.className = 'fw-mining-prompt';
+    this.miningBtn.addEventListener('click', (e) => { e.stopPropagation(); this.cbs.onInteractMining(); });
 
     // Top-right: Minimap + Settings gear pinned to top-right corner + coords + zone pill below
     const tr = document.createElement('div');
@@ -172,7 +162,7 @@ export class HudView {
       this.el.appendChild(b);
     }
 
-    this.el.append(tl, tr, this.encounterBtn, this.poiBanner, this.zoneToast, this.borderWarn, this.joyEl);
+    this.el.append(tl, tr, this.encounterBtn, this.miningBtn, this.poiBanner, this.zoneToast, this.borderWarn, this.joyEl);
     this.applyPositions();
     this.refreshLabels();
   }
@@ -210,7 +200,7 @@ export class HudView {
     this.borderWarn.textContent = t('hud.border_warn');
     this.hangarBtn.textContent = t('hud.hangar');
     this.gearBtn.setAttribute('aria-label', t('settings.title'));
-    this.lastChipKey = ''; this.wbState.lastZoneKey = ''; this.wbState.lastWeatherKey = ''; this.wbState.lastDockKey = ''; this.wbState.lastPoiKey = '';
+    this.lastChipKey = ''; this.wbState.lastZoneKey = ''; this.wbState.lastWeatherKey = ''; this.wbState.lastDockKey = ''; this.wbState.lastPoiKey = ''; this.miningState.lastMiningKey = '';
   }
 
   private bindJoystick(): void {
@@ -248,6 +238,7 @@ export class HudView {
     this.borderWarn.classList.toggle('visible', p.borderWarn);
     updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, hangarBtn: this.hangarBtn, recallBtn: this.recallBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
     updateEncounterHud(sim, this.encounterBtn, this.squadStrip, this.encState);
+    updateMiningPromptHud(sim, this.miningBtn, this.miningState);
     updateFlightGearHud(sim, this.weldBtn, this.ammoBtn, this.gearState);
     const hero = getHeroDef(sim.heroId);
     const ultId = sim.build.slots.ultimate ?? DEFAULT_ULTIMATE_ID;

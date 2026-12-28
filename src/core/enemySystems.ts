@@ -12,6 +12,7 @@ import { updateWaspQueenBoss } from './bossWaspSystem';
 import { updateColossusBoss } from './bossColossusSystem';
 import { updateBeeQueenBoss, updateBeeWorker, updateHiveCarrierBoss } from './bossHiveSystem';
 import { updateStarfishBoss } from './bossStarfishSystem';
+import { updateMiningCrane, updateMiningDrone, updateMiningMothership } from './miningCombat';
 
 export { createEmptyEnemy, findLandSpawn, getEnemyClosestPoint, resetEnemy, spawnEnemyFromPool } from './enemyHelpers';
 export type { SimCallbacks } from './enemyHelpers';
@@ -57,6 +58,9 @@ export function updateEnemies(
     if (e.kind === 'bee_queen') { updateBeeQueenBoss(dt, e, player, enemyPool, projPool, bossHazards, cb, hitboxR, spawnMinion); continue; }
     if (e.kind === 'bee_worker') { updateBeeWorker(dt, e, player, enemyPool, cb, hitboxR); continue; }
     if (e.kind === 'starfish') { updateStarfishBoss(dt, e, player, enemyPool, projPool, cb, hitboxR); continue; }
+    if (e.kind === 'mining_drone') { updateMiningDrone(dt, e, player, projPool, cb); continue; }
+    if (e.kind === 'mining_crane') { updateMiningCrane(dt, e, player, cb, hitboxR); continue; }
+    if (e.kind === 'mining_mothership') { updateMiningMothership(dt, e, player, enemyPool, projPool, cb, spawnMinion); continue; }
 
     const dx = player.x - e.x;
     const dy = player.y - e.y;

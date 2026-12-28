@@ -27,6 +27,9 @@ export interface NpcPilot {
   xpValue: number;
   rivetValue: number;
   formationSlot: number;
+  missionTag?: 'raid' | 'sweep' | 'rebel';
+  isRebel?: boolean;
+  customLabel?: string;
 }
 
 export interface EncounterState {

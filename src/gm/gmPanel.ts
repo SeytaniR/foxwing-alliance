@@ -6,6 +6,8 @@ import { SLOT_ORDER } from '../data/modules';
 import { cycleTimeOfDay, cycleWeather } from '../core/weatherSystem';
 import { shiftAllRelations } from '../core/relationshipSystem';
 import { damageAllEquippedDurability, grantGmTestPack } from '../core/inventorySystem';
+import { MINING_TIER_ORDER } from '../data/miningStation';
+import { spawnMiningStation } from '../core/miningSystem';
 
 /**
  * Isolated GM QA Panel (Rule 17).
@@ -27,6 +29,7 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   tray.style.cssText = 'display:none;flex-wrap:wrap;justify-content:center;gap:4px;padding:6px;max-width:min(440px,58vw);';
   let open = false;
   let rarityIdx = 0;
+  let miningTierIdx = 0;
 
   toggle.addEventListener('click', () => { open = !open; tray.style.display = open ? 'flex' : 'none'; });
 
@@ -61,6 +64,8 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.enc_clan'), (s) => s.spawnEncounter('same', 1));
   mk(t('gm.enc_rival'), (s) => s.spawnEncounter('enemy', 1));
   mk(t('gm.enc_rival_squad'), (s) => s.spawnEncounter('enemy', 2));
+  mk(t('gm.spawn_mining_ally'), (s) => { spawnMiningStation(s, { forceSameClan: true, forceTier: MINING_TIER_ORDER[miningTierIdx++ % MINING_TIER_ORDER.length], dist: 380 }); });
+  mk(t('gm.spawn_mining_rival'), (s) => { spawnMiningStation(s, { forceSameClan: false, forceTier: MINING_TIER_ORDER[miningTierIdx++ % MINING_TIER_ORDER.length], dist: 380 }); });
   mk(t('gm.rel_up'), (s) => { shiftAllRelations(s.relationships, s.heroId, 25, false); onBuildChange(); });
   mk(t('gm.rel_down'), (s) => { shiftAllRelations(s.relationships, s.heroId, -30, true); onBuildChange(); });
   mk(t('gm.clear'), (s) => s.clearEnemies());

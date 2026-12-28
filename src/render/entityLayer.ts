@@ -128,6 +128,7 @@ export class EntityLayer {
       seen.add(e.id);
 
       if (e.kind === 'aa_turret') {
+        if (e.poiId.startsWith('mining_raid:')) continue;
         seenTurret.add(e.id);
         drawAaGroundExtras(gg, pg, e, p.x, p.y, sim.time);
         let sp = this.enemySprites.get(e.id);

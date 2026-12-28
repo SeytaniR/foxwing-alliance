@@ -1,4 +1,4 @@
-export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede' | 'leviathan' | 'wasp_queen' | 'colossus' | 'hive_carrier' | 'bee_worker' | 'bee_queen' | 'starfish';
+export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede' | 'leviathan' | 'wasp_queen' | 'colossus' | 'hive_carrier' | 'bee_worker' | 'bee_queen' | 'starfish' | 'mining_drone' | 'mining_crane' | 'mining_mothership';
 
 export function isGroundEnemy(kind: EnemyKind): boolean {
   return kind === 'aa_turret' || kind === 'colossus';
@@ -144,5 +144,38 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
     drawSize: 196,
     speed: 95,
     xp: 290
+  },
+  mining_drone: {
+    kind: 'mining_drone',
+    nameKey: 'enemy.mining_drone',
+    isGround: false,
+    isBoss: false,
+    maxHp: 78,
+    radius: 17,
+    drawSize: 64,
+    speed: 315,
+    xp: 34
+  },
+  mining_crane: {
+    kind: 'mining_crane',
+    nameKey: 'enemy.mining_crane',
+    isGround: false,
+    isBoss: true,
+    maxHp: 1450,
+    radius: 58,
+    drawSize: 220,
+    speed: 0,
+    xp: 220
+  },
+  mining_mothership: {
+    kind: 'mining_mothership',
+    nameKey: 'enemy.mining_mothership',
+    isGround: false,
+    isBoss: true,
+    maxHp: 2200,
+    radius: 76,
+    drawSize: 290,
+    speed: 68,
+    xp: 360
   }
 };

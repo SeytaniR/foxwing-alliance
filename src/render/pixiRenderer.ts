@@ -7,6 +7,7 @@ import { EntityLayer } from './entityLayer';
 import { FxLayer } from './fxLayer';
 import { WeatherLayer } from './weatherLayer';
 import { StructureLayer } from './structureLayer';
+import { MiningLayer } from './miningLayer';
 
 export class PixiRenderer {
   readonly app = new Application();
@@ -14,6 +15,7 @@ export class PixiRenderer {
   terrain!: TerrainLayer;
   clouds!: CloudLayer;
   structures!: StructureLayer;
+  mining!: MiningLayer;
   entities!: EntityLayer;
   fx!: FxLayer;
   weather!: WeatherLayer;
@@ -39,13 +41,17 @@ export class PixiRenderer {
     this.entities = new EntityLayer(sprites);
     this.clouds = new CloudLayer();
     this.structures = new StructureLayer();
+    this.mining = new MiningLayer(sprites);
     this.fx = new FxLayer();
     this.weather = new WeatherLayer(sprites);
-    // Layer stack: terrain (0) -> ground/shadows/AA (1) -> mid-altitude clouds (2) -> painted sky structures (3) -> air units (4) -> fx (5)
+    // Layer stack: terrain -> ground/shadows/AA -> clouds -> structures/mining platform -> air units -> mining air -> fx
     this.worldRoot.addChild(this.entities.groundContainer);
+    this.worldRoot.addChild(this.mining.shadowContainer);
     this.worldRoot.addChild(this.clouds.container);
     this.worldRoot.addChild(this.structures.container);
+    this.worldRoot.addChild(this.mining.platformContainer);
     this.worldRoot.addChild(this.entities.airContainer);
+    this.worldRoot.addChild(this.mining.airContainer);
     this.worldRoot.addChild(this.fx.container);
     // Stage stack: world -> day/night veil & precip -> luminous weather hazards (un-dimmed!) -> flash -> cinema-3D flyby
     this.app.stage.addChild(this.worldRoot);
@@ -100,6 +106,7 @@ export class PixiRenderer {
     const atm = this.weather.render(sim, dt, vw, vh);
     this.clouds.update(this.camX, this.camY, dt, atm.cloudTint, atm.cloudAlphaMul);
     this.structures.render(sim);
+    this.mining.render(sim);
     this.entities.render(sim, this.camX, this.camY, vw, vh, this.zoom);
     this.fx.render(sim);
   }

@@ -5,6 +5,7 @@ import { getRingDef } from '../data/worldZones';
 import { findNearestUnclearedPoi } from '../core/poiSystem';
 import { getHeroDef } from '../data/heroes';
 import { isSameClan } from '../core/encounterTypes';
+import { MINING_TIERS } from '../data/miningStation';
 
 export class Minimap {
   readonly canvas: HTMLCanvasElement;
@@ -140,10 +141,37 @@ export class Minimap {
         ctx.fillStyle = e.phase2 ? '#ff5c18' : '#e8684c';
         ctx.strokeStyle = '#ffe888'; ctx.lineWidth = 1.3;
         ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 5.0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (e.kind === 'mining_mothership' || e.kind === 'mining_crane') {
+        ctx.fillStyle = e.kind === 'mining_mothership' ? '#4ef2ff' : '#ffae42';
+        ctx.strokeStyle = '#fff5cc'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(cx + dx, cy + dy, e.kind === 'mining_mothership' ? 5.6 : 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (e.kind === 'mining_drone') {
+        ctx.fillStyle = '#5ee8ff'; ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 2.5, 0, Math.PI * 2); ctx.fill();
       } else {
         ctx.fillStyle = e.kind === 'centipede' ? '#7eff42' : e.kind === 'crab' ? '#ff4438' : '#ff9236';
         ctx.beginPath(); ctx.arc(cx + dx, cy + dy, e.kind === 'crab' ? 3.8 : 2.6, 0, Math.PI * 2); ctx.fill();
       }
+    }
+
+    // Mining station hexagon & transport base route pip
+    const st = sim.mining.station;
+    if (st) {
+      let sdx = (st.x - p.x) * scale; let sdy = (st.y - p.y) * scale;
+      const sd = Math.hypot(sdx, sdy); const mr = cx - 7;
+      if (sd > mr) { sdx = (sdx / sd) * mr; sdy = (sdy / sd) * mr; }
+      ctx.save(); ctx.translate(cx + sdx, cy + sdy);
+      ctx.fillStyle = MINING_TIERS[st.tier].color; ctx.strokeStyle = st.sameClan ? '#58ffd2' : '#ff5a48'; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2; ctx[k === 0 ? 'moveTo' : 'lineTo'](Math.cos(a) * 5.2, Math.sin(a) * 5.2); }
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+    }
+    if (sim.mining.mission?.kind === 'transport') {
+      let bdx = -p.x * scale; let bdy = -p.y * scale;
+      const bd = Math.hypot(bdx, bdy); const mr = cx - 6;
+      if (bd > mr) { bdx = (bdx / bd) * mr; bdy = (bdy / bd) * mr; }
+      ctx.save(); ctx.translate(cx + bdx, cy + bdy);
+      ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#1c1204'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(0, 0, 4.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore();
     }
 
     // NPC pilot encounter blips (ally / neutral patrol / hostile rival)

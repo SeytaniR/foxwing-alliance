@@ -2,6 +2,18 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.21.0-alpha] - 2026-12-27
+### Adicionado
+- **Estação Gigante de Mineração (`public/assets/mining/*.png`, `tools/extract_mining.py`, `src/data/miningStation.ts`, `src/core/miningTypes.ts`, `src/core/miningCombat.ts`, `src/core/miningSystem.ts`, `src/render/miningLayer.ts`, `src/ui/miningModal.ts`, `src/ui/miningStyles.css`):**
+  - Extraídos 6 sprites PNG transparentes das 3 pranchas enviadas: `station_platform.png`, `mothership.png`, `crane_boom.png` (pivô central medido `0.313, 0.497`), `drill_core.png`, `wrecking_ball.png` e `scout_drone.png`.
+  - **4 tiers por raridade e anel do mapa:** **Bronze** (Anéis 1–5), **Prata** (Anéis 2–5), **Ouro** (Anéis 3–5) e **Diamante** (Anéis 4–5, raríssima), com recompensas, resistências e defesas escaladas.
+  - **Estação Aliada — Missão de Transporte:** carga aleatória de minérios até a Base Central paga em Rebites (`+5` relação com o clã), com **indicador discreto de rota** ao redor da nave/minimapa e emboscadas combinando monstros naturais (ignoráveis), **batedores rebeldes** (naves modulares mais fracas que perseguem) e **pilotos rivais saqueadores** caso o relacionamento seja `≤ -25`.
+  - **Estação Rival — Varredura ou Saque Total (100%):**
+    - **Varredura de Segurança:** limpar 100% dos invasores ao redor em troca de Rebites (`+5` relação).
+    - **Atacar e Saquear:** penalidade de relação (`-12` no clã), decolagem real dos **caças estacionados na pista**, **torres antiaéreas** nos cantos da plataforma, **Drones Batedores**, **Guindaste de Extração** girando uma **bola de metal com espinhos e corrente** (com carga acelerada telegráfica) e **Nave-Mãe Comandante** (salva dupla, feixe orbital giratório e lançamento de drones). Saque entrega Rebites, minério do tier e materiais raros.
+  - **Regras de Missão:** falha imediata se o jogador morrer; **Retornar à Base (3s)** bloqueado no HUD e na Mochila durante missões; perímetro de `1350px` em Varredura/Saque com **aviso de confirmação** (`Voltar à Estação` / `Abandonar Missão`) ao se afastar.
+  - **QA (`src/gm/gmPanel.ts` — removido no build de produção):** adicionados botões `Estação Aliada` e `Estação Rival` ciclando entre Bronze, Prata, Ouro e Diamante.
+
 ## [0.20.1-alpha] - 2026-12-27
 ### Balanceado
 - **Munição de Bronze (`src/data/items.ts`, `src/data/workshop.ts`, `src/ui/baseHubModal.ts`, `src/i18n/items-*.json`):**

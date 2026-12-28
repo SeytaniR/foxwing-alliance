@@ -116,8 +116,10 @@ export class InventoryModal {
     foot.className = 'fw-modal-foot';
     const recallBtn = document.createElement('button');
     recallBtn.type = 'button'; recallBtn.className = 'fw-btn primary';
-    recallBtn.textContent = t('dock.inv_recall_cta');
-    recallBtn.addEventListener('click', () => this.onRecall());
+    const onMission = this.sim.mining.mission !== null;
+    recallBtn.disabled = onMission;
+    recallBtn.textContent = t(onMission ? 'mining.recall_blocked_short' : 'dock.inv_recall_cta');
+    recallBtn.addEventListener('click', () => { if (!onMission) this.onRecall(); });
     foot.appendChild(recallBtn);
 
     card.append(head, banner, summary, matHead, matGrid, heading, grid, foot);

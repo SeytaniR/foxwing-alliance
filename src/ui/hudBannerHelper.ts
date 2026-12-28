@@ -9,6 +9,7 @@ import { isSameClan, MAX_SQUAD_SIZE } from '../core/encounterTypes';
 import { getAlliedPilots, getInteractableEncounter } from '../core/encounterActions';
 import { computeSquadRelationBuffs } from '../core/relationshipSystem';
 import { AMMO_DAMAGE_MULT, ITEMS } from '../data/items';
+import { MINING_TIERS } from '../data/miningStation';
 
 export interface WorldBannerEls {
   zoneBtn: HTMLButtonElement;
@@ -32,7 +33,7 @@ export interface WorldBannerState {
 /**
  * Updates the top-right danger-zone pill, compact weather/time pill,
  * contextual dock/inventory & 3s Recall buttons, transient toasts,
- * and the top-center banner (Supreme Sovereign HP bar OR active POI wave).
+ * and the top-center banner (Supreme Sovereign HP, Mining Mission, or active POI wave).
  */
 export function updateWorldAndBannerHud(
   sim: GameSimulation,
@@ -42,8 +43,9 @@ export function updateWorldAndBannerHud(
 ): void {
   const p = sim.player;
   const dock = sim.getDockContext();
+  const onMission = sim.mining.mission !== null;
   const remRecall = sim.recall.active ? (sim.recall.duration - sim.recall.timer).toFixed(1) : '';
-  const dockKey = `${dock.kind}:${sim.recall.active}:${remRecall}:${getLocale()}`;
+  const dockKey = `${dock.kind}:${sim.recall.active}:${remRecall}:${onMission}:${getLocale()}`;
   if (st.lastDockKey !== dockKey) {
     st.lastDockKey = dockKey;
     if (dock.kind === 'base') {
@@ -60,15 +62,19 @@ export function updateWorldAndBannerHud(
       els.recallBtn.style.display = '';
     }
     if (dock.kind !== 'base') {
-      els.recallBtn.className = sim.recall.active ? 'fw-btn small fw-hud-recall active' : 'fw-btn small fw-hud-recall';
-      els.recallBtn.textContent = sim.recall.active ? t('dock.btn_recalling', { s: remRecall }) : t('dock.btn_recall');
+      els.recallBtn.disabled = onMission;
+      els.recallBtn.className = onMission
+        ? 'fw-btn small fw-hud-recall locked'
+        : (sim.recall.active ? 'fw-btn small fw-hud-recall active' : 'fw-btn small fw-hud-recall');
+      els.recallBtn.textContent = onMission
+        ? `🔒 ${t('dock.btn_recall')}`
+        : (sim.recall.active ? t('dock.btn_recalling', { s: remRecall }) : t('dock.btn_recall'));
     }
   }
 
   const z = getZoneAt(p.x, p.y, sim.worldTier);
   const ascReady = sim.pois.clearedCount >= POIS_FOR_ASCENSION || sim.ascension.active;
   const zoneKey = `${z.ring}:${z.enemyLevel}:${z.worldTier}:${ascReady}:${getLocale()}`;
-
   if (st.lastZoneKey !== zoneKey) {
     st.lastZoneKey = zoneKey;
     const tierTxt = t('world.tier_short', { t: z.worldTier });
@@ -76,9 +82,7 @@ export function updateWorldAndBannerHud(
     els.zoneBtn.innerHTML = `<i class="fw-zone-dot" style="background:${z.color}"></i><span>${zoneLabel} · ${tierTxt}</span>${ascReady ? '<span class="fw-zone-up">↑</span>' : ''}`;
     if (st.lastRing !== -1 && st.lastRing !== z.ring) {
       els.zoneToast.textContent = z.isSafe ? t('zone.safe') : t('world.enter_zone', { name: t(z.nameKey), min: z.minLvl, max: z.maxLvl });
-      els.zoneToast.style.borderColor = z.color;
-      els.zoneToast.classList.add('visible');
-      st.toastTimer = 2.4;
+      els.zoneToast.style.borderColor = z.color; els.zoneToast.classList.add('visible'); st.toastTimer = 2.4;
     }
     st.lastRing = z.ring;
   }
@@ -93,16 +97,39 @@ export function updateWorldAndBannerHud(
     els.weatherPill.textContent = `${TIME_ICONS[ws.timeOfDay]} ${t('time.' + ws.timeOfDay)} · ${WEATHER_ICONS[ws.weather]} ${t('weather.' + ws.weather + '_short')}`;
     if (st.lastWeather !== '' && st.lastWeather !== ws.weather && isStorm) {
       els.zoneToast.textContent = t('weather.storm_alert', { name: t('weather.' + ws.weather) });
-      els.zoneToast.style.borderColor = WEATHER_COLORS[ws.weather];
-      els.zoneToast.classList.add('visible');
-      st.toastTimer = 2.6;
+      els.zoneToast.style.borderColor = WEATHER_COLORS[ws.weather]; els.zoneToast.classList.add('visible'); st.toastTimer = 2.6;
     }
     st.lastWeather = ws.weather;
   }
 
+  if (sim.mining.lastToast && sim.mining.lastToast.ttl > 0) {
+    els.zoneToast.textContent = sim.mining.lastToast.text;
+    els.zoneToast.style.borderColor = sim.mining.lastToast.color;
+    els.zoneToast.classList.add('visible'); st.toastTimer = Math.max(st.toastTimer, 0.3);
+  }
   if (st.toastTimer > 0) {
     st.toastTimer = Math.max(0, st.toastTimer - dt);
     if (st.toastTimer === 0) els.zoneToast.classList.remove('visible');
+  }
+
+  const mm = sim.mining.mission;
+  if (mm) {
+    const tierLbl = t(`mining.tier.${mm.tier}`);
+    const distM = mm.kind === 'transport' ? Math.round(Math.hypot(p.x, p.y) / 10) : Math.round(Math.hypot(p.x - mm.stationX, p.y - mm.stationY) / 10);
+    const mKey = `mm:${mm.kind}:${mm.remainingTargets}:${distM}:${getLocale()}`;
+    if (st.lastPoiKey !== mKey) {
+      st.lastPoiKey = mKey;
+      els.poiBanner.className = mm.kind === 'raid' ? 'fw-poi-banner supreme visible' : 'fw-poi-banner visible';
+      if (mm.kind === 'transport') {
+        const ore = t(ITEMS[MINING_TIERS[mm.tier].oreId].nameKey);
+        els.poiBanner.innerHTML = `<div class="fw-poi-title">${t('mining.hud_transport', { qty: mm.cargoQty, ore })}</div><div class="fw-poi-sub">${t('mining.hud_transport_sub', { dist: distM })}</div>`;
+      } else {
+        const title = t(mm.kind === 'raid' ? 'mining.hud_raid' : 'mining.hud_sweep', { tier: tierLbl });
+        const sub = t(mm.kind === 'raid' ? 'mining.hud_raid_sub' : 'mining.hud_sweep_sub', { rem: mm.remainingTargets, tot: mm.totalTargets, dist: distM });
+        els.poiBanner.innerHTML = `<div class="fw-poi-title">${title}</div><div class="fw-poi-sub">${sub}</div>`;
+      }
+    }
+    return;
   }
 
   const boss = getActiveSupremeBoss(sim.ascension, sim.enemyPool);
@@ -247,4 +274,16 @@ export function updateFlightGearHud(
   ammoBtn.title = t('hud.ammo_tip');
   ammoBtn.style.borderColor = amQty <= 0 ? '' : ITEMS[am].accent;
   ammoBtn.innerHTML = `<img src="${ITEMS[am].icon}" alt="" /><span>${amQty}${pct > 0 && amQty > 0 ? ` +${pct}%` : ''}</span>`;
+}
+
+export function updateMiningPromptHud(sim: GameSimulation, btn: HTMLButtonElement, st: { lastMiningKey: string }): void {
+  const s = sim.mining.station;
+  const near = s && !sim.mining.mission && sim.player.hp > 0 && s.state !== 'active_raid' && s.state !== 'active_sweep' && Math.hypot(sim.player.x - s.x, sim.player.y - s.y) <= s.dockRadius + 60;
+  const key = near && s ? `${s.id}:${s.state}:${getLocale()}` : 'none';
+  if (st.lastMiningKey === key) return;
+  st.lastMiningKey = key;
+  if (!near || !s) { btn.className = 'fw-mining-prompt'; return; }
+  const def = MINING_TIERS[s.tier];
+  btn.className = `fw-mining-prompt visible${s.sameClan ? '' : ' rival'}`;
+  btn.innerHTML = `<img src="${ITEMS[def.oreId].icon}" alt="" /><span>${t('mining.btn_dock', { tier: t(`mining.tier.${s.tier}`) })}</span><span class="fw-mining-prompt-tag">${t(s.state === 'looted' ? 'mining.looted_tag' : s.sameClan ? 'mining.allied_tag' : 'mining.rival_tag')}</span>`;
 }

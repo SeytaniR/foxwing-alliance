@@ -211,7 +211,7 @@ export function updateEncounters(
     }
 
     // hostile rival dogfight AI
-    if (dist > 2500) { enc.pilots.splice(i, 1); continue; }
+    if (dist > (n.missionTag ? 3400 : 2500)) { enc.pilots.splice(i, 1); continue; }
     const tgt = findHostileTarget(n, enc, player);
     if (tgt) {
       const td = Math.hypot(tgt.x - n.x, tgt.y - n.y);
@@ -222,15 +222,15 @@ export function updateEncounters(
       const turn = clamp(angleDiff(n.angle, desired) * 3.8, -2.9, 2.9);
       n.angle += turn * dt;
       n.bank = lerp(n.bank, clamp(turn / 2.9, -1, 1), Math.min(1, dt * 8));
-      n.speed = lerp(n.speed, td > 420 ? 245 : 195, Math.min(1, dt * 5));
+      n.speed = lerp(n.speed, td > 420 ? (n.isRebel ? 265 : 245) : (n.isRebel ? 210 : 195), Math.min(1, dt * 5));
       n.x += Math.cos(n.angle) * n.speed * dt;
       n.y += Math.sin(n.angle) * n.speed * dt;
 
       if (n.fireCd <= 0 && td < 640 && Math.abs(angleDiff(n.angle, toTgt)) < 1.15) {
-        const dmg = Math.round((11 + zone.ring * 2.5) * (1 + (worldTier - 1) * 0.25));
+        const dmg = Math.round((11 + zone.ring * 2.5) * (1 + (worldTier - 1) * 0.25) * (n.isRebel ? 0.72 : 1));
         const kind: PooledProjectile['kind'] = n.build.slots.front === 'cannon' ? 'shell' : 'orb';
         spawnNpcShot(projPool, false, kind, n.x + Math.cos(toTgt) * 24, n.y + Math.sin(toTgt) * 24, toTgt + (Math.random() - 0.5) * 0.14, 340, dmg, kind === 'shell' ? 6.5 : 5.5, 2.2);
-        n.fireCd = kind === 'shell' ? 1.05 : 0.78;
+        n.fireCd = kind === 'shell' ? (n.isRebel ? 1.25 : 1.05) : (n.isRebel ? 0.95 : 0.78);
       }
     }
   }
@@ -262,9 +262,13 @@ export function updateEncounters(
         const name = t(getHeroDef(n.heroId).nameKey);
         cb.spawnExplosion(n.x, n.y, 1.2);
         if (n.stance === 'hostile') {
-          adjustRelation(rels, playerHeroId, n.heroId, REL_DELTA.rivalKilled);
-          adjustClanRipple(rels, playerHeroId, n.species, [n.heroId], REL_DELTA.rivalKilledClanEcho);
-          cb.spawnFloat(n.x, n.y - 26, t('enc.rival_down', { name }), '#ffd866');
+          if (n.isRebel) {
+            cb.spawnFloat(n.x, n.y - 26, t('mining.rebel_down'), '#ffd866');
+          } else {
+            adjustRelation(rels, playerHeroId, n.heroId, REL_DELTA.rivalKilled);
+            adjustClanRipple(rels, playerHeroId, n.species, [n.heroId], REL_DELTA.rivalKilledClanEcho);
+            cb.spawnFloat(n.x, n.y - 26, t('enc.rival_down', { name }), '#ffd866');
+          }
           onKill(n.x, n.y, n.xpValue, n.rivetValue, false);
         } else {
           adjustRelation(rels, playerHeroId, n.heroId, REL_DELTA.allyDowned);

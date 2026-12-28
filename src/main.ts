@@ -5,6 +5,7 @@ import './ui/worldStyles.css';
 import './ui/dockStyles.css';
 import './ui/encounterStyles.css';
 import './ui/itemsStyles.css';
+import './ui/miningStyles.css';
 import { setLocale } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
@@ -27,6 +28,8 @@ import { PilotTreeModal } from './ui/pilotTreeModal';
 import { WorldThreatModal } from './ui/worldModal';
 import { createDeathModal } from './ui/deathModal';
 import { createEncounterModal } from './ui/encounterModal';
+import { createMiningOobModal, createMiningStationModal } from './ui/miningModal';
+import { failActiveMiningMission, returnToMissionArea } from './core/miningSystem';
 import { SettingsModal } from './ui/settingsModal';
 import { ControlEditor } from './ui/controlEditor';
 
@@ -178,7 +181,7 @@ async function bootstrap(): Promise<void> {
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';
-    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); }, onUseWeld: () => { if (sim?.useWeldKit()) persistCurrent(); }, onCycleAmmo: () => { sim?.cycleAmmo(); persistCurrent(); } });
+    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); }, onInteractMining: () => { if (sim) openModal(createMiningStationModal(sim, closeModal, persistCurrent)); }, onUseWeld: () => { if (sim?.useWeldKit()) persistCurrent(); }, onCycleAmmo: () => { sim?.cycleAmmo(); persistCurrent(); } });
     ui.appendChild(hud.el);
     paused = false;
     persistCurrent();
@@ -238,6 +241,13 @@ async function bootstrap(): Promise<void> {
       hud.update(dt, sim, renderer.terrain);
       saveTimer += dt;
       if (saveTimer > 8) { saveTimer = 0; persistCurrent(); }
+      if (sim.mining.oobPromptNeeded && !modalEl) {
+        sim.mining.oobPromptNeeded = false;
+        openModal(createMiningOobModal(
+          () => { if (sim) returnToMissionArea(sim); closeModal(); },
+          () => { if (sim) failActiveMiningMission(sim, 'mining.failed_left'); persistCurrent(); closeModal(); }
+        ));
+      }
       if (sim.player.hp <= 0 && sim.player.deathExploded && sim.player.deathTimer <= 0 && !modalEl) {
         openModal(createDeathModal(sim, () => { sim?.respawn(); persistCurrent(); closeModal(); }));
       }

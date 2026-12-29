@@ -108,7 +108,7 @@ function getWaveComposition(poi: WorldPoi, wave: number): EnemyKind[] {
     return poi.ring >= 2 ? ['leviathan', 'kamikaze', 'kamikaze'] : ['crab', 'kamikaze'];
   }
   if (poi.kind === 'hive_lair' && poi.ring >= 4) {
-    return poi.ring >= 5 ? ['hive_carrier', 'leviathan'] : ['starfish', 'colossus', 'kamikaze'];
+    return poi.ring >= 5 ? ['hive_carrier', 'kamikaze', 'kamikaze'] : ['starfish', 'aa_turret', 'kamikaze'];
   }
   if (poi.kind === 'hive_lair') return poi.ring >= 3 ? ['hive_carrier', 'aa_turret'] : ['leviathan', 'aa_turret', 'kamikaze'];
   return ['crab', 'kamikaze'];
@@ -139,11 +139,13 @@ export function updatePoiSystem(
   dt: number, state: PoiSystemState, player: PlayerState,
   enemyPool: ObjectPool<PooledEnemy>,
   spawnPoiEnemy: (kind: EnemyKind, x: number, y: number, poiId: string) => void,
-  onPoiCleared: (poi: WorldPoi, xp: number, rivets: number) => void
+  onPoiCleared: (poi: WorldPoi, xp: number, rivets: number) => void,
+  blockNewPoi = false
 ): void {
   if (player.hp <= 0) return;
 
   if (!state.activePoiId) {
+    if (blockNewPoi) return;
     for (const poi of state.pois) {
       if (poi.cleared) continue;
       if (Math.hypot(player.x - poi.x, player.y - poi.y) < poi.radius) {

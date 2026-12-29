@@ -1,9 +1,8 @@
 import { getLocale, t } from '../i18n';
 import type { GameSimulation } from '../core/simulation';
-import { getZoneAt, POIS_FOR_ASCENSION, toRomanTier } from '../data/worldZones';
+import { getZoneAt, POIS_FOR_ASCENSION } from '../data/worldZones';
 import { HAZARD_WEATHERS, TIME_ICONS, WEATHER_COLORS, WEATHER_ICONS } from '../data/weather';
 import { getActivePoiSnapshot } from '../core/poiSystem';
-import { getActiveSupremeBoss } from '../core/ascensionSystem';
 import { getHeroDef } from '../data/heroes';
 import { isSameClan, MAX_SQUAD_SIZE } from '../core/encounterTypes';
 import { getAlliedPilots, getInteractableEncounter } from '../core/encounterActions';
@@ -132,21 +131,6 @@ export function updateWorldAndBannerHud(
     return;
   }
 
-  const boss = getActiveSupremeBoss(sim.ascension, sim.enemyPool);
-  if (boss) {
-    const pct = Math.max(0, Math.min(100, Math.round((boss.hp / Math.max(1, boss.maxHp)) * 100)));
-    const p2 = boss.phase2 ? 1 : 0;
-    const bKey = `boss:${boss.id}:${pct}:${p2}:${sim.worldTier}:${getLocale()}`;
-    if (st.lastPoiKey !== bKey) {
-      st.lastPoiKey = bKey;
-      els.poiBanner.className = 'fw-poi-banner supreme visible';
-      const title = t('world.boss_hud', { name: t('world.boss_name'), t: toRomanTier(sim.worldTier) });
-      const sub = boss.phase2 ? `${t('world.boss_phase2')} · ${pct}%` : `${Math.ceil(boss.hp)} / ${Math.ceil(boss.maxHp)} HP (${pct}%)`;
-      els.poiBanner.innerHTML = `<div class="fw-poi-title">${title}</div><div class="fw-boss-bar"><div class="fw-boss-fill" style="width:${pct}%"></div></div><div class="fw-poi-sub">${sub}</div>`;
-    }
-    return;
-  }
-
   const poiSnap = getActivePoiSnapshot(sim.pois, sim.enemyPool);
   if (poiSnap) {
     const poiKey = `poi:${poiSnap.poi.id}:${poiSnap.poi.wave}:${poiSnap.remaining}:${getLocale()}`;
@@ -154,32 +138,6 @@ export function updateWorldAndBannerHud(
       st.lastPoiKey = poiKey;
       els.poiBanner.className = 'fw-poi-banner visible';
       els.poiBanner.innerHTML = `<div class="fw-poi-title">${t('world.wave_hud', { name: t(`poi.${poiSnap.poi.kind}`), w: poiSnap.poi.wave, max: poiSnap.poi.maxWaves })}</div><div class="fw-poi-sub">${t('world.enemies_left', { n: poiSnap.remaining })}</div>`;
-    }
-    return;
-  }
-
-  const nearbyQueen = sim.enemyPool.items.find((e) =>
-    e.active && !e.defeated && e.kind === 'bee_queen' && Math.hypot(e.x - p.x, e.y - p.y) <= 1200
-  );
-  const nearbyBoss = nearbyQueen ?? sim.enemyPool.items.find((e) =>
-    e.active && !e.defeated &&
-    (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'colossus' || e.kind === 'hive_carrier' || e.kind === 'starfish') &&
-    Math.hypot(e.x - p.x, e.y - p.y) <= 1200
-  );
-  if (nearbyBoss) {
-    const isCol = nearbyBoss.kind === 'colossus';
-    const cur = isCol ? nearbyBoss.pips : Math.ceil(nearbyBoss.hp);
-    const max = isCol ? Math.max(1, nearbyBoss.maxPips) : Math.max(1, Math.ceil(nearbyBoss.maxHp));
-    const pct = Math.max(0, Math.min(100, Math.round((cur / max) * 100)));
-    const p2 = nearbyBoss.phase2 ? 1 : 0;
-    const sh = nearbyBoss.shielded ? 1 : 0;
-    const bKey = `nb:${nearbyBoss.id}:${cur}:${p2}:${sh}:${getLocale()}`;
-    if (st.lastPoiKey !== bKey) {
-      st.lastPoiKey = bKey;
-      els.poiBanner.className = 'fw-poi-banner supreme visible';
-      const title = `${t('enemy.' + nearbyBoss.kind)}${nearbyBoss.shielded ? ' · ' + t('boss.armored_block') : (nearbyBoss.phase2 ? ' · ' + t('world.boss_phase2') : '')}`;
-      const sub = isCol ? t('boss.blocks_hud', { cur, max }) : (nearbyBoss.shielded ? t('boss.hive_shield_hud') : `${cur} / ${max} HP (${pct}%)`);
-      els.poiBanner.innerHTML = `<div class="fw-poi-title">${title}</div><div class="fw-boss-bar"><div class="fw-boss-fill" style="width:${pct}%"></div></div><div class="fw-poi-sub">${sub}</div>`;
     }
     return;
   }

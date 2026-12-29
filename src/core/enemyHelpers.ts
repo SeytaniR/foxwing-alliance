@@ -284,3 +284,17 @@ export function spawnEnemyBullet(
   s.life = 0; s.maxLife = 3.0; s.z = 1; s.vz = 0;
   s.targetId = 0; s.hitChecked = false; s.flybyDone = false;
 }
+
+/** True when any Boss or Mega Boss encounter is currently active (limits screen to 1 Boss/Mega Boss). */
+export function hasActiveBossOrMega(
+  enemyPool: ObjectPool<PooledEnemy>,
+  ascensionActive: boolean,
+  miningMissionKind?: string | null
+): boolean {
+  if (ascensionActive || miningMissionKind === 'raid') return true;
+  for (let i = 0; i < enemyPool.items.length; i++) {
+    const e = enemyPool.items[i];
+    if (e.active && !e.defeated && ENEMY_ARCHETYPES[e.kind].isBoss) return true;
+  }
+  return false;
+}

@@ -10,7 +10,7 @@ import { buildNpcAircraftForHero } from './encounterTypes';
 import { adjustClanRipple } from './relationshipSystem';
 import { clearMiningMissionEntities, spawnRebelFighter, spawnRivalLooter, spawnStationRaidForces } from './miningCombat';
 import type { MiningStation, ParkedFighter } from './miningTypes';
-import type { SimCallbacks } from './enemyHelpers';
+import { hasActiveBossOrMega, type SimCallbacks } from './enemyHelpers';
 import type { GameSimulation } from './simulation';
 
 const CLANS: readonly HeroSpecies[] = ['fox', 'wolf', 'eagle', 'owl'];
@@ -75,7 +75,7 @@ export function startSweepMission(sim: GameSimulation): boolean {
   const st = sim.mining.station;
   if (!st || st.sameClan || st.state !== 'idle' || sim.mining.mission) return false;
   sim.recall.active = false; sim.recall.timer = 0;
-  clearMiningMissionEntities(sim.enemyPool, sim.encounters);
+  sim.clearEnemies(); clearMiningMissionEntities(sim.enemyPool, sim.encounters);
   const def = MINING_TIERS[st.tier];
   const poiId = `mining_sweep:${st.id}`;
   const total = st.sweepOffer.targetCount;
@@ -103,7 +103,7 @@ export function startRaidMission(sim: GameSimulation): boolean {
   const st = sim.mining.station;
   if (!st || st.sameClan || st.state !== 'idle' || sim.mining.mission) return false;
   sim.recall.active = false; sim.recall.timer = 0;
-  clearMiningMissionEntities(sim.enemyPool, sim.encounters);
+  sim.clearEnemies(); clearMiningMissionEntities(sim.enemyPool, sim.encounters);
   adjustClanRipple(sim.relationships, sim.heroId, st.clan, [], -12);
   const total = spawnStationRaidForces(st, (k, x, y, pid, m) => sim.spawnMiningEnemy(k, x, y, pid, m));
   st.state = 'active_raid';
@@ -165,9 +165,10 @@ export function updateMiningSystem(dt: number, sim: GameSimulation, cb: SimCallb
     if (ms.lastToast.ttl <= 0) ms.lastToast = null;
   }
 
-  // 1. Natural station discovery during exploration
+  // 1. Natural station discovery during exploration (only when no Boss/Mega Boss is active)
   const z = getZoneAt(p.x, p.y, sim.worldTier);
-  if (!ms.station && !ms.mission && !z.isSafe && !sim.pois.activePoiId && !sim.ascension.active && p.hp > 0) {
+  const bossBusy = hasActiveBossOrMega(sim.enemyPool, sim.ascension.active, ms.mission?.kind);
+  if (!ms.station && !ms.mission && !z.isSafe && !sim.pois.activePoiId && !bossBusy && p.hp > 0) {
     ms.discoveryTimer -= dt;
     if (ms.discoveryTimer <= 0) {
       if (Math.random() < 0.34) spawnMiningStation(sim, { dist: 720 });

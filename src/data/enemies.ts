@@ -1,7 +1,14 @@
 export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede' | 'leviathan' | 'wasp_queen' | 'colossus' | 'hive_carrier' | 'bee_worker' | 'bee_queen' | 'starfish' | 'mining_drone' | 'mining_crane' | 'mining_mothership';
 
+export type EnemyTier = 'normal' | 'boss' | 'mega_boss';
+
 export function isGroundEnemy(kind: EnemyKind): boolean {
   return kind === 'aa_turret' || kind === 'colossus';
+}
+
+export function getEnemyTier(kind: EnemyKind, isSupreme = false): EnemyTier {
+  if (isSupreme || kind === 'mining_crane' || kind === 'mining_mothership') return 'mega_boss';
+  return ENEMY_ARCHETYPES[kind].isBoss ? 'boss' : 'normal';
 }
 
 export interface EnemyArchetype {

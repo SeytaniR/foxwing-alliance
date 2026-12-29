@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.22.1-alpha] - 2026-12-28
+### Balanceado e Melhorado
+- **Foco de Combate: Limite de 1 Chefe ou Mega Chefe por vez (`src/data/enemies.ts`, `src/core/enemyHelpers.ts`, `src/core/poiSystem.ts`, `src/core/miningSystem.ts`, `src/core/simulation.ts`):**
+  - Definida hierarquia explícita de inimigos (`normal`, `boss`, `mega_boss`). Inimigos normais (drones kamikaze, rebeldes, torres AA, abelhas operárias, drones batedores) seguem livres, mas o jogo agora impede múltiplos chefes/mega chefes simultâneos na tela.
+  - POIs de anéis altos (`hive_lair` 4–5) agora invocam apenas **1 chefe** + escolta normal (sem duplas `hive_carrier + leviathan` ou `starfish + colossus`).
+  - Descoberta natural da Estação de Mineração e ativação de novos POIs aguardam o fim do combate atual; iniciar Varredura/Saque limpa inimigos externos; spawns manuais/GM de chefe substituem o chefe anterior.
+- **HUD de Chefe/Mega Chefe Fixo no Modelo (`src/ui/hudBannerHelper.ts`, `src/render/fxLayer.ts`):**
+  - Removido o banner de nome/HP de chefes e do Soberano Supremo do topo/centro da tela.
+  - Nome e HP agora ficam ancorados diretamente **abaixo do modelo** (junto ao arco/blocos de vida já existentes), mantendo o campo de visão limpo no bullet-hell.
+
 ## [0.22.0-alpha] - 2026-12-28
 ### Melhorado e Adicionado
 - **Reforma Completa de Áudio de Estúdio (`tools/generate_sfx.py`, `public/assets/audio/sfx/*.mp3`, `src/data/audioManifest.ts`, `src/render/audioEngine.ts`, `src/render/audioAmbient.ts`, `src/render/audioBgm.ts`):**

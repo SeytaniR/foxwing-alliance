@@ -200,7 +200,7 @@ export function updateGenericBossDeath(
 
 export function triggerEnemyDeath(
   e: PooledEnemy, player: PlayerState, enemyPool: ObjectPool<PooledEnemy>,
-  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean) => void
+  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean, kind?: PooledEnemy['kind']) => void
 ): void {
   if (e.kind === 'crab') beginCrabDeath(e, cb);
   else if (e.kind === 'centipede') beginCentipedeDeath(e, cb);
@@ -215,7 +215,7 @@ export function triggerEnemyDeath(
 
 export function detonateKamikaze(
   drone: PooledEnemy, player: PlayerState, enemyPool: ObjectPool<PooledEnemy>,
-  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean) => void, direct = false
+  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean, kind?: PooledEnemy['kind']) => void, direct = false
 ): void {
   if (!drone.active || drone.defeated) return;
   drone.defeated = true;
@@ -256,7 +256,7 @@ export function detonateKamikaze(
         o.flash = 0.85;
         if (o.kind === 'centipede') for (const seg of o.segments) if (Math.hypot(seg.x - ex, seg.y - ey) <= KAMIKAZE_BLAST_RADIUS + seg.radius) seg.flash = 0.9;
         cb.spawnFloat(pt.x, pt.y - 24, `-${dmg}`, '#ffd966');
-        if (o.hp <= 0) { onKill(pt.x, pt.y, o.xpValue, o.rivetValue, ENEMY_ARCHETYPES[o.kind].isBoss, o.isSupreme); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
+        if (o.hp <= 0) { onKill(pt.x, pt.y, o.xpValue, o.rivetValue, ENEMY_ARCHETYPES[o.kind].isBoss, o.isSupreme, o.kind); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
       }
     } else {
       const f = falloff(bDist);
@@ -265,7 +265,7 @@ export function detonateKamikaze(
   }
   for (let i = 0; i < chain.length; i++) {
     if (chain[i].active && !chain[i].defeated) {
-      onKill(chain[i].x, chain[i].y, chain[i].xpValue, chain[i].rivetValue, ENEMY_ARCHETYPES[chain[i].kind].isBoss, chain[i].isSupreme);
+      onKill(chain[i].x, chain[i].y, chain[i].xpValue, chain[i].rivetValue, ENEMY_ARCHETYPES[chain[i].kind].isBoss, chain[i].isSupreme, chain[i].kind);
       detonateKamikaze(chain[i], player, enemyPool, cb, onKill, false);
     }
   }

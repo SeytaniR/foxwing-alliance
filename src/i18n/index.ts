@@ -22,12 +22,14 @@ import itemsPtBR from './items-pt-BR.json';
 import itemsEnUS from './items-en-US.json';
 import miningPtBR from './mining-pt-BR.json';
 import miningEnUS from './mining-en-US.json';
+import metaPtBR from './meta-pt-BR.json';
+import metaEnUS from './meta-en-US.json';
 
 export type LocaleId = 'pt-BR' | 'en-US';
 
 const DICTS: Record<LocaleId, Record<string, string>> = {
-  'pt-BR': { ...ptBR, ...heroesPtBR, ...skillsPtBR, ...ultimatesPtBR, ...talentsPtBR, ...worldPtBR, ...weatherPtBR, ...dockPtBR, ...bossesPtBR, ...encountersPtBR, ...itemsPtBR, ...miningPtBR },
-  'en-US': { ...enUS, ...heroesEnUS, ...skillsEnUS, ...ultimatesEnUS, ...talentsEnUS, ...worldEnUS, ...weatherEnUS, ...dockEnUS, ...bossesEnUS, ...encountersEnUS, ...itemsEnUS, ...miningEnUS }
+  'pt-BR': { ...ptBR, ...heroesPtBR, ...skillsPtBR, ...ultimatesPtBR, ...talentsPtBR, ...worldPtBR, ...weatherPtBR, ...dockPtBR, ...bossesPtBR, ...encountersPtBR, ...itemsPtBR, ...miningPtBR, ...metaPtBR },
+  'en-US': { ...enUS, ...heroesEnUS, ...skillsEnUS, ...ultimatesEnUS, ...talentsEnUS, ...worldEnUS, ...weatherEnUS, ...dockEnUS, ...bossesEnUS, ...encountersEnUS, ...itemsEnUS, ...miningEnUS, ...metaEnUS }
 };
 
 let currentLocale: LocaleId = 'pt-BR';

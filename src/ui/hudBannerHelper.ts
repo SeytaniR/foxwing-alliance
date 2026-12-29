@@ -9,12 +9,14 @@ import { getAlliedPilots, getInteractableEncounter } from '../core/encounterActi
 import { computeSquadRelationBuffs } from '../core/relationshipSystem';
 import { AMMO_DAMAGE_MULT, ITEMS } from '../data/items';
 import { MINING_TIERS } from '../data/miningStation';
+import { countClaimableMeta } from '../data/metaMissions';
 
 export interface WorldBannerEls {
   zoneBtn: HTMLButtonElement;
   weatherPill: HTMLElement;
   hangarBtn: HTMLButtonElement;
   recallBtn: HTMLButtonElement;
+  metaBtn: HTMLButtonElement;
   zoneToast: HTMLElement;
   poiBanner: HTMLElement;
 }
@@ -24,6 +26,7 @@ export interface WorldBannerState {
   lastWeatherKey: string;
   lastWeather: string;
   lastDockKey: string;
+  lastMetaKey: string;
   lastPoiKey: string;
   lastRing: number;
   toastTimer: number;
@@ -71,6 +74,13 @@ export function updateWorldAndBannerHud(
     }
   }
 
+  const claimable = countClaimableMeta(sim.meta);
+  const metaKey = `${claimable}:${getLocale()}`;
+  if (st.lastMetaKey !== metaKey) {
+    st.lastMetaKey = metaKey;
+    els.metaBtn.innerHTML = `${t('meta.hud_btn')}${claimable > 0 ? `<span class="fw-meta-badge">!</span>` : ''}`;
+  }
+
   const z = getZoneAt(p.x, p.y, sim.worldTier);
   const ascReady = sim.pois.clearedCount >= POIS_FOR_ASCENSION || sim.ascension.active;
   const zoneKey = `${z.ring}:${z.enemyLevel}:${z.worldTier}:${ascReady}:${getLocale()}`;
@@ -104,6 +114,10 @@ export function updateWorldAndBannerHud(
   if (sim.mining.lastToast && sim.mining.lastToast.ttl > 0) {
     els.zoneToast.textContent = sim.mining.lastToast.text;
     els.zoneToast.style.borderColor = sim.mining.lastToast.color;
+    els.zoneToast.classList.add('visible'); st.toastTimer = Math.max(st.toastTimer, 0.3);
+  } else if (sim.meta.lastToast && sim.meta.lastToast.ttl > 0) {
+    els.zoneToast.textContent = sim.meta.lastToast.text;
+    els.zoneToast.style.borderColor = sim.meta.lastToast.color;
     els.zoneToast.classList.add('visible'); st.toastTimer = Math.max(st.toastTimer, 0.3);
   }
   if (st.toastTimer > 0) {

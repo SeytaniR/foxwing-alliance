@@ -18,8 +18,8 @@ export class CloudLayer {
   readonly container = new Container();
   private readonly puffs: CloudPuff[] = [];
   private readonly tex: Texture;
-  private readonly spanW = 2200;
-  private readonly spanH = 1500;
+  private readonly spanW = 3400;
+  private readonly spanH = 2200;
   private driftX = 0;
   private driftY = 0;
 
@@ -48,7 +48,7 @@ export class CloudLayer {
     this.tex = Texture.from(c);
 
     // Deterministic evenly-distributed mid-altitude cloud field
-    for (let i = 0; i < 16; i++) {
+    for (let i = 0; i < 24; i++) {
       const sp = new Sprite(this.tex);
       sp.anchor.set(0.5);
       const scale = 1.15 + ((i * 37) % 10) * 0.16;

@@ -21,7 +21,7 @@ export class PixiRenderer {
   weather!: WeatherLayer;
   camX = 0;
   camY = 0;
-  zoom = 0.92;
+  zoom = 0.60;
   private shakeMag = 0;
   private shakeTime = 0;
   initialized = false;
@@ -82,7 +82,7 @@ export class PixiRenderer {
     if (!this.initialized || !this.terrain) return;
     const vw = this.app.screen.width;
     const vh = this.app.screen.height;
-    const baseZ = Math.min(vw, vh) < 520 ? 0.72 : 0.92;
+    const baseZ = Math.min(vw, vh) < 520 ? 0.48 : 0.60;
     this.zoom += (baseZ * (1 - sim.player.boostHeat * 0.08) - this.zoom) * Math.min(1, dt * 4);
     const tx = sim.player.x + Math.cos(sim.player.angle) * (42 + sim.player.boostHeat * 30);
     const ty = sim.player.y + Math.sin(sim.player.angle) * (42 + sim.player.boostHeat * 30);

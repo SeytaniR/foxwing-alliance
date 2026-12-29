@@ -95,7 +95,7 @@ export class TerrainLayer {
     const minCy = Math.floor((camY - hh) / this.chunkSize);
     const maxCy = Math.floor((camY + hh) / this.chunkSize);
 
-    let budget = 2;
+    let budget = 5;
     for (let cy = minCy; cy <= maxCy; cy++) {
       for (let cx = minCx; cx <= maxCx; cx++) {
         const key = `${cx},${cy}`;

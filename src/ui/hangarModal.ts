@@ -109,6 +109,15 @@ export class HangarModal {
     const head = document.createElement('div');
     head.className = 'fw-modal-head';
     head.innerHTML = `<div><div class="fw-modal-title">${t(isSetup ? 'hangar.step_setup' : 'hangar.title')}</div><div class="fw-helper-text">${t(isSetup ? 'hangar.hint_setup' : 'hangar.hint_ingame')}</div></div>`;
+    const actions = document.createElement('div');
+    actions.className = 'fw-modal-head-actions';
+    if (!isSetup && this.opts.onBack) {
+      const backBtn = document.createElement('button');
+      backBtn.type = 'button'; backBtn.className = 'fw-btn small';
+      backBtn.textContent = t('menu.back');
+      backBtn.addEventListener('click', () => { cancelAnimationFrame(this.raf); this.opts.onBack!(); });
+      actions.appendChild(backBtn);
+    }
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button'; closeBtn.className = 'fw-btn small';
     closeBtn.textContent = t(isSetup ? 'menu.back' : 'settings.close');
@@ -117,7 +126,8 @@ export class HangarModal {
       if (isSetup && this.opts.onBack) this.opts.onBack();
       else this.onClose();
     });
-    head.appendChild(closeBtn);
+    actions.appendChild(closeBtn);
+    head.appendChild(actions);
 
     const body = document.createElement('div');
     body.className = 'fw-hangar-grid';

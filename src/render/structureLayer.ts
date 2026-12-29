@@ -63,7 +63,7 @@ export class StructureLayer {
 
     // 1. Alliance Safe Base Sky-Carrier at (0, 0)
     const baseDist = Math.hypot(p.x, p.y);
-    if (baseDist < 2200) {
+    if (baseDist < 3000) {
       const bob = Math.sin(t * 1.2) * 3;
       const inDock = baseDist < 380;
       // Soft altitude drop shadow onto cloud layer beneath the carrier
@@ -106,7 +106,7 @@ export class StructureLayer {
     for (const poi of sim.pois.pois) {
       if (!poi.cleared || used >= this.outpostPool.length) continue;
       const dist = Math.hypot(p.x - poi.x, p.y - poi.y);
-      if (dist > 1900) continue;
+      if (dist > 2700) continue;
       const sp = this.outpostPool[used++];
       const dockR = Math.max(240, poi.radius * 0.65);
       const inDock = dist < dockR;

@@ -6,6 +6,7 @@ import './ui/dockStyles.css';
 import './ui/encounterStyles.css';
 import './ui/itemsStyles.css';
 import './ui/miningStyles.css';
+import './ui/metaStyles.css';
 import { setLocale } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
@@ -29,6 +30,8 @@ import { WorldThreatModal } from './ui/worldModal';
 import { createDeathModal } from './ui/deathModal';
 import { createEncounterModal } from './ui/encounterModal';
 import { createMiningOobModal, createMiningStationModal } from './ui/miningModal';
+import { createIntroBriefingModal } from './ui/introBriefingModal';
+import { createMetaMissionsModal } from './ui/metaMissionsModal';
 import { failActiveMiningMission, returnToMissionArea } from './core/miningSystem';
 import { SettingsModal } from './ui/settingsModal';
 import { ControlEditor } from './ui/controlEditor';
@@ -92,6 +95,7 @@ async function bootstrap(): Promise<void> {
       dayProgress: sim.weather.dayProgress, weather: sim.weather.weather,
       relationships: sim.relationships,
       inventory: sim.inventory,
+      introSeen: sim.introSeen, enemyKills: sim.meta.kills, metaClaimed: sim.meta.claimed,
       build: sim.build, updatedAt: Date.now()
     };
     saves[activeSlot] = data;
@@ -126,7 +130,7 @@ async function bootstrap(): Promise<void> {
       audio.playUi('equip');
       persistCurrent();
       closeModal();
-    }, closeModal, { mode: 'ingame', talents: sim.talents }).el);
+    }, closeModal, { mode: 'ingame', talents: sim.talents, onBack: () => openHangar() }).el);
   };
 
   const openInventory = () => {
@@ -156,6 +160,12 @@ async function bootstrap(): Promise<void> {
     openModal(new WorldThreatModal(sim, () => persistCurrent(), closeModal).el);
   };
 
+  const openMeta = () => {
+    if (!sim) return;
+    audio.playUi('click');
+    openModal(createMetaMissionsModal(sim, persistCurrent, closeModal));
+  };
+
   const launchGame = async (slot: number, heroId: HeroId, existing?: SaveSlotData, initialBuild?: AircraftBuild) => {
     setupHangarEl?.remove(); setupHangarEl = null;
     activeSlot = slot;
@@ -183,13 +193,25 @@ async function bootstrap(): Promise<void> {
       existing?.posX ?? 0, existing?.posY ?? 0,
       existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0,
       existing?.rivets ?? 0, existing?.talents ?? {}, existing?.worldTier ?? 1, existing?.clearedPoiIds ?? [],
-      existing?.dayProgress ?? 0.35, existing?.weather ?? 'clear', existing?.relationships ?? {}, existing?.inventory
+      existing?.dayProgress ?? 0.35, existing?.weather ?? 'clear', existing?.relationships ?? {}, existing?.inventory,
+      { kills: existing?.enemyKills, claimed: existing?.metaClaimed, introSeen: existing ? (existing.introSeen ?? true) : false }
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';
-    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); }, onInteractMining: () => { if (sim) openModal(createMiningStationModal(sim, closeModal, persistCurrent)); }, onUseWeld: () => { if (sim?.useWeldKit()) persistCurrent(); }, onCycleAmmo: () => { sim?.cycleAmmo(); persistCurrent(); } });
+    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onOpenMeta: openMeta, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); }, onInteractMining: () => { if (sim) openModal(createMiningStationModal(sim, closeModal, persistCurrent)); }, onUseWeld: () => { if (sim?.useWeldKit()) persistCurrent(); }, onCycleAmmo: () => { sim?.cycleAmmo(); persistCurrent(); } });
     ui.appendChild(hud.el);
-    paused = false;
+    renderer.render(sim, 0.016);
+    hud.update(0.016, sim, renderer.terrain);
+    if (!sim.introSeen) {
+      openModal(createIntroBriefingModal(heroId, () => {
+        if (sim) sim.introSeen = true;
+        audio.playUi('click');
+        persistCurrent();
+        closeModal();
+      }));
+    } else {
+      paused = false;
+    }
     persistCurrent();
 
     if (__GM_ENABLED__) {

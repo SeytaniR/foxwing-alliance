@@ -144,7 +144,7 @@ export function firePlayerWeapons(
 function applyEnemyHit(
   e: PooledEnemy, isHead: boolean, hitX: number, hitY: number, p: PooledProjectile,
   player: PlayerState, enemyPool: ObjectPool<PooledEnemy>, cb: SimCallbacks,
-  onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean) => void, radarTargetId = 0
+  onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean, kind?: PooledEnemy['kind']) => void, radarTargetId = 0
 ): void {
   if (e.shielded) {
     cb.emitEvent({ type: 'boss_shield' }); spawnSparks(cb, hitX, hitY, 3, '#ffe478', 60, 150);
@@ -173,18 +173,18 @@ function applyEnemyHit(
         if (o.kind === 'hive_carrier' && !o.phase2 && o.hp < Math.ceil(o.maxHp * 0.5)) o.hp = Math.ceil(o.maxHp * 0.5);
         o.flash = 0.8;
         cb.spawnParticle('arc', hitX, hitY, 0, 0, 2, '#78f4ff', 0.2, 0, opt.x, opt.y);
-        if (o.hp <= 0) { onKill(opt.x, opt.y, o.xpValue, o.rivetValue, ENEMY_ARCHETYPES[o.kind].isBoss, o.isSupreme); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
+        if (o.hp <= 0) { onKill(opt.x, opt.y, o.xpValue, o.rivetValue, ENEMY_ARCHETYPES[o.kind].isBoss, o.isSupreme, o.kind); triggerEnemyDeath(o, player, enemyPool, cb, onKill); }
         break;
       }
     }
   }
-  if (e.hp <= 0) { onKill(hitX, hitY, e.xpValue, e.rivetValue, ENEMY_ARCHETYPES[e.kind].isBoss, e.isSupreme); triggerEnemyDeath(e, player, enemyPool, cb, onKill); }
+  if (e.hp <= 0) { onKill(hitX, hitY, e.xpValue, e.rivetValue, ENEMY_ARCHETYPES[e.kind].isBoss, e.isSupreme, e.kind); triggerEnemyDeath(e, player, enemyPool, cb, onKill); }
 }
 
 export function updateProjectiles(
   dt: number, player: PlayerState, hitboxR: number,
   enemyPool: ObjectPool<PooledEnemy>, projPool: ObjectPool<PooledProjectile>,
-  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean) => void, radarTargetId = 0
+  cb: SimCallbacks, onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean, kind?: PooledEnemy['kind']) => void, radarTargetId = 0
 ): void {
   const items = projPool.items;
   for (let i = 0; i < items.length; i++) {
@@ -207,7 +207,7 @@ export function updateProjectiles(
             if (e.pips <= 0) {
               cb.spawnRuin(e.x, e.y, e.seaPlatform); cb.spawnExplosion(e.x, e.y, 1.5, true);
               cb.spawnFloat(e.x, e.y - 30, 'TORRE DESTRUÍDA!', '#ffbe55');
-              onKill(e.x, e.y, e.xpValue, e.rivetValue, false); enemyPool.release(e);
+              onKill(e.x, e.y, e.xpValue, e.rivetValue, false, false, e.kind); enemyPool.release(e);
             } else cb.spawnFloat(e.x, e.y - 26, `-1 (${e.pips}/${e.maxPips})`, '#ffd86b');
             break;
           }

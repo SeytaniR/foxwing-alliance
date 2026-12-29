@@ -1,0 +1,190 @@
+/* Allied clan intro briefing dialogue + Procedural Meta Missions + Hangar header actions */
+.fw-modal-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.fw-hud-meta {
+  position: relative;
+  border-color: rgba(244, 198, 92, 0.55);
+  color: #ffe8a6;
+}
+.fw-meta-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe26a, #f09520);
+  color: #211304;
+  font-size: 11px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 10px rgba(255, 200, 68, 0.75);
+  animation: fwMetaPulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes fwMetaPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.16); }
+}
+
+/* Intro Briefing */
+.fw-intro-backdrop {
+  background: rgba(6, 14, 24, 0.62);
+  padding: 14px;
+}
+.fw-intro-card {
+  width: min(680px, 95vw);
+  display: grid;
+  grid-template-columns: 158px 1fr;
+  gap: 14px;
+  align-items: stretch;
+  pointer-events: auto;
+}
+.fw-intro-portrait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: linear-gradient(180deg, rgba(17, 29, 44, 0.96), rgba(9, 17, 28, 0.96));
+  border: 2px solid var(--ally-accent, #e4b858);
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
+}
+.fw-intro-frame {
+  width: 112px;
+  height: 112px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 232, 168, 0.35);
+  background: #0d1624;
+}
+.fw-intro-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.fw-intro-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff2cc;
+  text-align: center;
+}
+.fw-intro-clan {
+  font-size: 10.5px;
+  color: #9ec0de;
+  text-align: center;
+}
+.fw-intro-bubble {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(18, 30, 46, 0.97), rgba(10, 18, 29, 0.97));
+  border: 1.5px solid rgba(235, 194, 102, 0.65);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.58);
+}
+.fw-intro-bubble::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 44px;
+  width: 15px;
+  height: 15px;
+  transform: rotate(45deg);
+  background: rgba(15, 26, 40, 0.97);
+  border-left: 1.5px solid rgba(235, 194, 102, 0.65);
+  border-bottom: 1.5px solid rgba(235, 194, 102, 0.65);
+}
+.fw-intro-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.fw-intro-title { font-size: 16px; font-weight: 800; color: #ffe396; letter-spacing: 0.3px; }
+.fw-intro-counter { font-size: 11px; color: #9ab9d4; font-weight: 700; white-space: nowrap; }
+.fw-intro-text { margin: 0; font-size: 13.5px; line-height: 1.5; color: #e4eef7; }
+.fw-intro-dots { display: flex; gap: 6px; margin-top: auto; }
+.fw-intro-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(154, 185, 212, 0.3); }
+.fw-intro-dot.active { width: 22px; border-radius: 99px; background: #f2be52; }
+.fw-intro-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.fw-intro-nav { display: flex; gap: 8px; }
+
+/* Meta Missions Modal */
+.fw-meta-shell {
+  width: min(760px, 95vw);
+  max-height: min(86vh, 720px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+}
+.fw-meta-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.fw-meta-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 4px;
+}
+.fw-meta-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(12, 22, 34, 0.88);
+  border: 1px solid rgba(130, 168, 200, 0.25);
+}
+.fw-meta-card.ready {
+  border-color: rgba(255, 214, 92, 0.85);
+  box-shadow: 0 0 14px rgba(255, 198, 66, 0.22);
+}
+.fw-meta-card-top, .fw-meta-card-bot, .fw-meta-prog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.fw-meta-enemy { display: flex; align-items: center; gap: 8px; color: #f0f6fc; font-size: 13.5px; }
+.fw-meta-tier { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.4px; }
+.fw-meta-tier.normal { background: rgba(78, 184, 128, 0.2); color: #8af0b8; }
+.fw-meta-tier.boss { background: rgba(242, 154, 62, 0.22); color: #ffca80; }
+.fw-meta-tier.mega_boss { background: rgba(235, 76, 92, 0.26); color: #ff9aa6; }
+.fw-meta-milestone { font-size: 11px; color: #9fc0dc; font-weight: 600; }
+.fw-meta-bar { flex: 1; min-width: 120px; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.fw-meta-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #4db8ff, #6ff2b2); }
+.fw-meta-card.ready .fw-meta-bar i { background: linear-gradient(90deg, #ffba3d, #fff078); }
+.fw-meta-count { font-size: 11.5px; color: #d6e6f5; font-variant-numeric: tabular-nums; min-width: 78px; text-align: right; }
+.fw-meta-rewards { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.fw-meta-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 11px; font-weight: 700; color: #dbe9f5;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 6px; padding: 2px 6px;
+}
+.fw-meta-chip img { width: 15px; height: 15px; object-fit: contain; }
+.fw-meta-chip.rivet { color: #ffe08a; }
+.fw-meta-chip.xp { color: #9cf5a4; }
+.fw-meta-claim { background: linear-gradient(180deg, #f5c34b, #cf861d); border-color: #ffe89e; color: #1b1103; font-weight: 800; }
+.fw-meta-pct { font-size: 11px; color: #8fb1cc; font-weight: 700; }
+
+@media (max-width: 600px) {
+  .fw-intro-card { grid-template-columns: 1fr; gap: 10px; }
+  .fw-intro-portrait { flex-direction: row; justify-content: flex-start; padding: 8px 10px; }
+  .fw-intro-frame { width: 64px; height: 64px; flex-shrink: 0; }
+  .fw-intro-name, .fw-intro-clan { text-align: left; }
+  .fw-intro-bubble::before { display: none; }
+  .fw-intro-bubble { padding: 13px 14px; }
+  .fw-intro-title { font-size: 14.5px; }
+  .fw-intro-text { font-size: 12.5px; }
+}

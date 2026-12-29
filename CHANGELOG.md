@@ -2,6 +2,20 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.23.0-alpha] - 2026-12-29
+### Adicionado e Corrigido
+- **Câmera ~50% Mais Afastada (`src/render/pixiRenderer.ts`, `src/render/cloudLayer.ts`, `src/render/terrainLayer.ts`, `src/render/structureLayer.ts`, `src/data/balance.ts`):**
+  - Zoom base ajustado de `0.92` / `0.72` para **`0.60` desktop / `0.48` mobile**, ampliando em ~1,5× linear (~2,25× área) a visão do campo de batalha.
+  - Expandido `cloudLayer` (`3400×2200`, 24 nuvens), orçamento de bake de chunks (`2 → 5`/frame), cache LRU (`maxCachedChunks: 96 → 240`) e distância de culling das estruturas (`Base: 3000`, `Entrepostos: 2700`) para evitar bordas vazias ou pop-in.
+- **Briefing Inicial com Piloto Aliado do Mesmo Clã (`src/ui/introBriefingModal.ts`, `src/ui/metaStyles.css`, `src/main.ts`, `src/storage/saveDb.ts`):**
+  - Na primeira entrada em qualquer **nova campanha** (`introSeen: false`), o jogo inicia **pausado** exibindo o retrato de um piloto aliado do mesmo clã + balão de diálogo com 4 dicas essenciais (controles/tiro automático, Base/Hangar/Loja e `Base (3s)`, munição frontal/Kit de Solda `F`/Árvore de Piloto, mundo aberto/Estações de Mineração/Metas) e botões **Anterior / Próximo / Decolar! / Pular**.
+- **Sistema Procedural de Metas de Caça (`src/data/metaMissions.ts`, `src/ui/metaMissionsModal.ts`, `src/ui/hud.ts`, `src/ui/hudBannerHelper.ts`, `src/core/simulation.ts`):**
+  - Todo inimigo atual e futuro em `ENEMY_ARCHETYPES` entra automaticamente na lista de **Metas**, com marcos infinitos em potências de 10 (**`10 → 100 → 1.000 → 10.000 → 100.000 → ...`**).
+  - Rastreamento exato por `kind` nos abates (`combatSystems.ts`, `enemyHelpers.ts`, `bossColossusSystem.ts`, `skillHelpers.ts`), persistência em `saveDb.ts` (`enemyKills`, `metaClaimed`), botão **Metas** com emblema `!` pulsante e toast ao atingir marco, abas por categoria (`Todos | Normais | Chefes | Mega Chefes`), **Resgatar** e **Resgatar Tudo** concedendo Rebites, XP e materiais escalados por tier.
+  - Adicionado botão QA `+10 Abates (Meta)` em `src/gm/gmPanel.ts` (removido no build de produção).
+- **Botão Voltar no Hangar da Base Central (`src/ui/hangarModal.ts`, `src/main.ts`):**
+  - Ao abrir o Hangar a partir da Base Central ou Entreposto, o cabeçalho agora exibe o botão **`← Voltar`** ao lado de **Fechar**, retornando diretamente ao menu mestre da Base sem precisar fechar e reabrir.
+
 ## [0.22.1-alpha] - 2026-12-28
 ### Balanceado e Melhorado
 - **Foco de Combate: Limite de 1 Chefe ou Mega Chefe por vez (`src/data/enemies.ts`, `src/core/enemyHelpers.ts`, `src/core/poiSystem.ts`, `src/core/miningSystem.ts`, `src/core/simulation.ts`):**

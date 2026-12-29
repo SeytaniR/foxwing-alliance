@@ -22,7 +22,7 @@ export const WORLD_CONFIG = {
   macroGrid: 192, // 192x192 compact biome/elevation macro-map baked once on loading screen (~73 KB)
   chunkSize: 256,
   tileStep: 4,
-  maxCachedChunks: 96,
+  maxCachedChunks: 240,
   fixedDt: 1 / 60,
   maxActiveEnemies: 24,
   maxActiveProjectiles: 420,

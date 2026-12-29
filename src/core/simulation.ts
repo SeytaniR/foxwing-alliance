@@ -27,24 +27,26 @@ import { createMiningState } from './miningTypes';
 import { failActiveMiningMission, updateMiningSystem } from './miningSystem';
 import { hasActiveBossOrMega } from './enemyHelpers';
 import { ENEMY_ARCHETYPES, isGroundEnemy } from '../data/enemies';
+import { createMetaState, MetaMissionState, recordMetaKill } from '../data/metaMissions';
 import type { WeatherKind } from '../data/weather';
 import { t } from '../i18n';
 
 export class GameSimulation {
   readonly enemyPool: ObjectPool<PooledEnemy>; readonly projPool: ObjectPool<PooledProjectile>; readonly particlePool: ObjectPool<PooledParticle>;
   readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState; readonly recall = createRecallState(); readonly bossHazards = createBossHazardState();
-  readonly sortie = createSortieStats(); readonly encounters = createEncounterState(); readonly mining = createMiningState(); readonly inventory: InventoryState; readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
+  readonly sortie = createSortieStats(); readonly encounters = createEncounterState(); readonly mining = createMiningState(); readonly inventory: InventoryState; readonly meta: MetaMissionState; readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
   heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; relationships: Record<string, number>; stats: ComputedStats; player: PlayerState;
-  worldTier: number; pois: PoiSystemState; time = 0; lensFlashAlpha = 0;
+  worldTier: number; pois: PoiSystemState; introSeen: boolean; time = 0; lensFlashAlpha = 0;
   private nextEnemyId = 1; private spawnTimer = 0.9; private readonly cb: SimCallbacks;
   constructor(
     world: FiniteWorldMap, heroId: HeroId, build: AircraftBuild, posX = 0, posY = 0,
     pilotLevel = 1, pilotXp = 0, kills = 0, playTimeSec = 0, rivets = 0,
     talents: Record<string, number> = {}, worldTier = 1, clearedPoiIds: string[] = [],
     dayProgress = 0.35, weatherKind: WeatherKind = 'clear', relationships: Record<string, number> = {},
-    savedInventory?: Partial<InventoryState>
+    savedInventory?: Partial<InventoryState>, metaInit?: { kills?: Record<string, number>; claimed?: Record<string, number>; introSeen?: boolean }
   ) {
     this.world = world; this.heroId = heroId; this.build = build; this.talents = { ...talents }; this.relationships = { ...relationships }; this.inventory = createInitialInventory(savedInventory);
+    this.meta = createMetaState(metaInit?.kills, metaInit?.claimed); this.introSeen = metaInit?.introSeen ?? true;
     this.worldTier = Math.max(1, Math.floor(worldTier));
     this.pois = createPoiState(world.seed, this.worldTier, clearedPoiIds);
     this.weather = createWeatherState(dayProgress, weatherKind);
@@ -186,9 +188,10 @@ export class GameSimulation {
     while (p.pilotXp >= pilotXpForNextLevel(p.pilotLevel)) { p.pilotXp -= pilotXpForNextLevel(p.pilotLevel); p.pilotLevel++; this.sortie.levelsGained++; leveled = true; }
     if (leveled) triggerPilotLevelUpFx(p, this.cb);
   }
-  private onKill = (x: number, y: number, xp: number, rivets = 0, isBoss = false, isMega = false): void => {
+  private onKill = (x: number, y: number, xp: number, rivets = 0, isBoss = false, isMega = false, kind?: PooledEnemy['kind']): void => {
     const p = this.player; const gain = Math.max(1, Math.round(xp * this.stats.xpMult));
     p.kills++; this.sortie.kills++; if (isBoss) { this.sortie.bossKills++; rollEnemyLootDrops(isMega ? 'mega_boss' : 'boss', this.inventory, x, y, this.cb); }
+    if (kind && recordMetaKill(this.meta, kind)) this.events.push({ type: 'skill_fx', fx: 'tactical' });
     recordAllyCombatKill(this.encounters, this.relationships, this.heroId);
     if (rivets > 0) { p.rivets += rivets; this.sortie.rivetsEarned += rivets; }
     this.grantPilotXp(gain);
@@ -198,6 +201,7 @@ export class GameSimulation {
 
   step(dt: number, cmd: InputCommand): void {
     this.time += dt; this.lensFlashAlpha = Math.max(0, this.lensFlashAlpha - dt * 1.8); this.inventory.weldCooldown = Math.max(0, this.inventory.weldCooldown - dt);
+    if (this.meta.lastToast) { this.meta.lastToast.ttl -= dt; if (this.meta.lastToast.ttl <= 0) this.meta.lastToast = null; }
     const p = this.player; const relBuff = computeSquadRelationBuffs(this.relationships, this.heroId, getAlliedPilots(this.encounters));
     if (p.hp > 0) { p.playTimeSec += dt; recordSortieStep(this.sortie, dt, p.x, p.y); } else stepPlayerDeath(dt, p, this.cb);
     p.invuln = Math.max(0, p.invuln - dt); p.flash = Math.max(0, p.flash - dt * 5);

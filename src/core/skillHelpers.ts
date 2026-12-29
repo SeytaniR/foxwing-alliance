@@ -16,7 +16,7 @@ export interface SkillContext {
   enemyPool: ObjectPool<PooledEnemy>;
   projPool: ObjectPool<PooledProjectile>;
   cb: SimCallbacks;
-  onKill(x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean): void;
+  onKill(x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean, kind?: PooledEnemy['kind']): void;
 }
 
 export function spawnSkillProj(
@@ -70,7 +70,7 @@ export function dealSkillDamage(
       ctx.cb.spawnRuin(e.x, e.y, e.seaPlatform);
       ctx.cb.spawnExplosion(e.x, e.y, 1.35, true);
       ctx.cb.spawnFloat(e.x, e.y - 26, 'TORRE DESTRUÍDA!', '#ffbe55');
-      ctx.onKill(e.x, e.y, e.xpValue, e.rivetValue, false);
+      ctx.onKill(e.x, e.y, e.xpValue, e.rivetValue, false, false, e.kind);
       ctx.enemyPool.release(e);
     } else {
       ctx.cb.spawnFloat(e.x, e.y - 22, `-1 (${e.pips}/${e.maxPips})`, '#ffd86b');
@@ -86,7 +86,7 @@ export function dealSkillDamage(
   spawnSparks(ctx.cb, hitX, hitY, 4, color, 50, 150);
   ctx.cb.spawnFloat(hitX, hitY - 14, amp > 1 ? `-${dmg}!` : `-${dmg}`, color);
   if (e.hp <= 0) {
-    ctx.onKill(hitX, hitY, e.xpValue, e.rivetValue, ENEMY_ARCHETYPES[e.kind].isBoss, e.isSupreme);
+    ctx.onKill(hitX, hitY, e.xpValue, e.rivetValue, ENEMY_ARCHETYPES[e.kind].isBoss, e.isSupreme, e.kind);
     triggerEnemyDeath(e, ctx.player, ctx.enemyPool, ctx.cb, ctx.onKill);
   }
 }

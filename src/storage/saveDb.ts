@@ -50,6 +50,9 @@ export interface SaveSlotData {
   weather?: WeatherKind;
   relationships?: Record<string, number>;
   inventory?: InventoryState;
+  introSeen?: boolean;
+  enemyKills?: Record<string, number>;
+  metaClaimed?: Record<string, number>;
   build: AircraftBuild;
   updatedAt: number;
 }

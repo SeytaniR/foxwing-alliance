@@ -12,7 +12,7 @@ import { SimCallbacks, spawnSparks, updateGenericBossDeath } from './enemyHelper
 export function applyColossusBombHit(
   e: PooledEnemy,
   cb: SimCallbacks,
-  onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean) => void
+  onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean, kind?: PooledEnemy['kind']) => void
 ): void {
   if (!e.active || e.defeated) return;
   e.pips = Math.max(0, e.pips - 1);
@@ -30,7 +30,7 @@ export function applyColossusBombHit(
     e.deathTimer = 1.4;
     e.deathStep = 0;
     cb.spawnFloat(e.x, e.y - 44, t('boss.colossus_down'), '#ffd866');
-    onKill(e.x, e.y, e.xpValue, e.rivetValue, true, e.isSupreme);
+    onKill(e.x, e.y, e.xpValue, e.rivetValue, true, e.isSupreme, e.kind);
   } else {
     cb.spawnFloat(e.x, e.y - 42, `-1 (${e.pips}/${e.maxPips})`, '#ffe078');
   }

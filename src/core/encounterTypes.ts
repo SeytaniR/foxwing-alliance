@@ -27,7 +27,7 @@ export interface NpcPilot {
   xpValue: number;
   rivetValue: number;
   formationSlot: number;
-  missionTag?: 'raid' | 'sweep' | 'rebel';
+  missionTag?: 'raid' | 'sweep' | 'rebel' | 'airship_rebel' | 'airship_rival';
   isRebel?: boolean;
   customLabel?: string;
 }

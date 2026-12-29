@@ -1,4 +1,4 @@
-export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede' | 'leviathan' | 'wasp_queen' | 'colossus' | 'hive_carrier' | 'bee_worker' | 'bee_queen' | 'starfish' | 'mining_drone' | 'mining_crane' | 'mining_mothership';
+export type EnemyKind = 'aa_turret' | 'kamikaze' | 'crab' | 'centipede' | 'leviathan' | 'wasp_queen' | 'colossus' | 'hive_carrier' | 'bee_worker' | 'bee_queen' | 'starfish' | 'mining_drone' | 'mining_crane' | 'mining_mothership' | 'vault_airship' | 'airship_missile';
 
 export type EnemyTier = 'normal' | 'boss' | 'mega_boss';
 
@@ -7,7 +7,7 @@ export function isGroundEnemy(kind: EnemyKind): boolean {
 }
 
 export function getEnemyTier(kind: EnemyKind, isSupreme = false): EnemyTier {
-  if (isSupreme || kind === 'mining_crane' || kind === 'mining_mothership') return 'mega_boss';
+  if (isSupreme || kind === 'vault_airship' || kind === 'mining_crane' || kind === 'mining_mothership') return 'mega_boss';
   return ENEMY_ARCHETYPES[kind].isBoss ? 'boss' : 'normal';
 }
 
@@ -16,6 +16,7 @@ export interface EnemyArchetype {
   nameKey: string;
   isGround: boolean;
   isBoss: boolean;
+  isMunition?: boolean;
   maxHp: number;
   maxPips?: number;
   radius: number;
@@ -184,5 +185,28 @@ export const ENEMY_ARCHETYPES: Record<EnemyKind, EnemyArchetype> = {
     drawSize: 290,
     speed: 68,
     xp: 360
+  },
+  vault_airship: {
+    kind: 'vault_airship',
+    nameKey: 'enemy.vault_airship',
+    isGround: false,
+    isBoss: true,
+    maxHp: 3800,
+    radius: 86,
+    drawSize: 320,
+    speed: 44,
+    xp: 520
+  },
+  airship_missile: {
+    kind: 'airship_missile',
+    nameKey: 'enemy.airship_missile',
+    isGround: false,
+    isBoss: false,
+    isMunition: true,
+    maxHp: 95,
+    radius: 16,
+    drawSize: 54,
+    speed: 145,
+    xp: 12
   }
 };

@@ -2,6 +2,18 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.24.0-alpha] - 2026-12-29
+### Adicionado
+- **Novo Mega Chefe — Dirigível-Cofre de Ferro (`vault_airship`, `airship_missile`):**
+  - Extraídos 5 sprites PNG transparentes em `public/assets/bosses/` via `tools/extract_airship.py` (`airship_p1.png`, `airship_p2.png`, `airship_turret_center.png`, `airship_turret_corner.png`, `airship_missile.png`) com pivôs e encaixes medidos pixel a pixel.
+  - **Zonas altas (Anéis 3–5):** aparece naturalmente em `18%` dos rolls de chefe dos Anéis 3–5 (respeitando limite de 1 chefe/mega chefe por tela), acompanhado de **5–6 escoltas rebeldes** (`airship_rebel`) e **65% de chance** de **1–2 pilotos do clã rival** (`airship_rival`) atacando o dirigível em combate de 3 lados!
+  - **Campo Magnético, Fusão e Estilhaços (`src/core/bossAirshipSystem.ts`):** carrega campo (`360px`) que puxa **todos os aviões** (jogador e NPCs) para colisão; funde aeronaves absorvidas recuperando `+3,5%` HP máx. (teto de `12%` por ciclo) e, em seguida, dispara 2 ondas escalonadas e densas de **`shrapnel`** desviáveis.
+  - **Fase 1 (`> 50%` HP):** casco blindado (`airship_p1.png`), voo lento, torreta central girando 360° e disparando **mísseis teleguiados lentos e destrutíveis** (`airship_missile`) com barra de HP própria e explosão em área (`135px`) que atinge qualquer alvo próximo ao impactar ou ser abatido.
+  - **Fase 2 (`≤ 50%` HP):** perde a blindagem superior (`airship_p2.png`), fica mais enxuto (`radius: 74`) e rápido (`78 px/s`), exibe a **carga valiosa exposta** e troca a torreta central por **4 canhões nos cantos** travados em arcos externos (`±78°` da normal externa, nunca mirando para dentro) disparando projéteis em **curva** (`curved`).
+  - **Recompensa justa de cofre (`grantAirshipVaultLoot`)** em Rebites, minérios (`bronze`, `prata`, `ouro`, chance de `diamante`), metal reforçado, kit de solda, fibra de carbono e núcleos de cristal.
+  - **Integração automática nas Metas:** `vault_airship` entra automaticamente como `Mega Chefe` em **Metas de Caça** (`15` cards totais), enquanto `airship_missile` (`isMunition: true`) fica fora da lista.
+  - Botão QA **`+ Dirigível-Cofre`** adicionado em `src/gm/gmPanel.ts` (removido no build de produção).
+
 ## [0.23.0-alpha] - 2026-12-29
 ### Adicionado e Corrigido
 - **Câmera ~50% Mais Afastada (`src/render/pixiRenderer.ts`, `src/render/cloudLayer.ts`, `src/render/terrainLayer.ts`, `src/render/structureLayer.ts`, `src/data/balance.ts`):**

@@ -250,6 +250,8 @@ export function updateProjectiles(
         p.angle += clamp(angleDiff(p.angle, Math.atan2(f.py - p.y, f.px - p.x)), -4.5 * dt, 4.5 * dt);
         p.vx = Math.cos(p.angle) * p.speed; p.vy = Math.sin(p.angle) * p.speed;
       }
+    } else if (p.kind === 'curved') {
+      p.angle += p.vz * dt; p.vx = Math.cos(p.angle) * p.speed; p.vy = Math.sin(p.angle) * p.speed;
     } else if (p.kind === 'mine') {
       const d = Math.pow(0.06, dt); p.vx *= d; p.vy *= d; p.angle += dt * 1.5;
     } else if (p.kind === 'flame' || p.kind === 'flamer' || p.kind === 'arc_pulse') {

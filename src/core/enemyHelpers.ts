@@ -47,7 +47,7 @@ export function createEmptyEnemy(): PooledEnemy {
     phase: 0, swoopBaseAngle: 0, zigDir: 1, coilTurnDir: 1,
     sx: 0, sy: 0, cx: 0, cy: 0, segments,
     level: 1, dmgMult: 1, xpValue: 25, rivetValue: 1, poiId: '', isSupreme: false, phase2: false,
-    beamTimer: 0, beamAngle: 0, parentId: 0, shielded: false
+    beamTimer: 0, beamAngle: 0, parentId: 0, shielded: false, cornerAngles: [0, 0, 0, 0]
   };
 }
 
@@ -56,7 +56,7 @@ export function resetEnemy(e: PooledEnemy): void {
   e.hookCaught = false; e.turretLockTimer = 0; e.turretLockBeeped = false; e.state = 0; e.hoverPhase = 0;
   e.smokeTimer = 0; e.dripTimer = 0; e.recoil = 0; e.bombCooldown = 0; e.vx = 0; e.vy = 0;
   e.level = 1; e.dmgMult = 1; e.xpValue = 25; e.rivetValue = 1; e.poiId = ''; e.isSupreme = false; e.phase2 = false;
-  e.beamTimer = 0; e.beamAngle = 0; e.parentId = 0; e.shielded = false;
+  e.beamTimer = 0; e.beamAngle = 0; e.parentId = 0; e.shielded = false; e.cornerAngles[0] = 0; e.cornerAngles[1] = 0; e.cornerAngles[2] = 0; e.cornerAngles[3] = 0;
   for (let i = 0; i < e.segments.length; i++) e.segments[i].flash = 0;
 }
 
@@ -204,12 +204,9 @@ export function triggerEnemyDeath(
 ): void {
   if (e.kind === 'crab') beginCrabDeath(e, cb);
   else if (e.kind === 'centipede') beginCentipedeDeath(e, cb);
-  else if (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'hive_carrier' || e.kind === 'bee_queen' || e.kind === 'starfish') beginGenericBossDeath(e, cb);
-  else if (e.kind === 'bee_worker') {
-    cb.spawnExplosion(e.x, e.y, 0.58);
-    spawnSparks(cb, e.x, e.y, 6, '#a6ff58', 50, 145);
-    enemyPool.release(e);
-  }
+  else if (e.kind === 'leviathan' || e.kind === 'wasp_queen' || e.kind === 'hive_carrier' || e.kind === 'bee_queen' || e.kind === 'starfish' || e.kind === 'vault_airship') beginGenericBossDeath(e, cb);
+  else if (e.kind === 'airship_missile') e.defeated = true;
+  else if (e.kind === 'bee_worker') { cb.spawnExplosion(e.x, e.y, 0.58); spawnSparks(cb, e.x, e.y, 6, '#a6ff58', 50, 145); enemyPool.release(e); }
   else detonateKamikaze(e, player, enemyPool, cb, onKill, false);
 }
 

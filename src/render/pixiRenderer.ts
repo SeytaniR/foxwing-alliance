@@ -8,6 +8,7 @@ import { FxLayer } from './fxLayer';
 import { WeatherLayer } from './weatherLayer';
 import { StructureLayer } from './structureLayer';
 import { MiningLayer } from './miningLayer';
+import { AirshipBossLayer } from './airshipBossLayer';
 
 export class PixiRenderer {
   readonly app = new Application();
@@ -16,6 +17,7 @@ export class PixiRenderer {
   clouds!: CloudLayer;
   structures!: StructureLayer;
   mining!: MiningLayer;
+  airships!: AirshipBossLayer;
   entities!: EntityLayer;
   fx!: FxLayer;
   weather!: WeatherLayer;
@@ -42,15 +44,18 @@ export class PixiRenderer {
     this.clouds = new CloudLayer();
     this.structures = new StructureLayer();
     this.mining = new MiningLayer(sprites);
+    this.airships = new AirshipBossLayer();
     this.fx = new FxLayer();
     this.weather = new WeatherLayer(sprites);
-    // Layer stack: terrain -> ground/shadows/AA -> clouds -> structures/mining platform -> air units -> mining air -> fx
+    // Layer stack: terrain -> ground/shadows/AA -> clouds -> structures/mining platform -> air units -> airships -> mining air -> fx
     this.worldRoot.addChild(this.entities.groundContainer);
     this.worldRoot.addChild(this.mining.shadowContainer);
+    this.worldRoot.addChild(this.airships.groundContainer);
     this.worldRoot.addChild(this.clouds.container);
     this.worldRoot.addChild(this.structures.container);
     this.worldRoot.addChild(this.mining.platformContainer);
     this.worldRoot.addChild(this.entities.airContainer);
+    this.worldRoot.addChild(this.airships.airContainer);
     this.worldRoot.addChild(this.mining.airContainer);
     this.worldRoot.addChild(this.fx.container);
     // Stage stack: world -> day/night veil & precip -> luminous weather hazards (un-dimmed!) -> flash -> cinema-3D flyby
@@ -107,6 +112,7 @@ export class PixiRenderer {
     this.clouds.update(this.camX, this.camY, dt, atm.cloudTint, atm.cloudAlphaMul);
     this.structures.render(sim);
     this.mining.render(sim);
+    this.airships.render(sim);
     this.entities.render(sim, this.camX, this.camY, vw, vh, this.zoom);
     this.fx.render(sim);
   }

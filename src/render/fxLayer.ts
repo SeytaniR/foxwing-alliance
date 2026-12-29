@@ -5,7 +5,7 @@ import { t } from '../i18n';
 
 const BOSS_LABEL_Y_OFFSET: Record<string, number> = {
   centipede: 58, colossus: 134, crab: 80, leviathan: 112, hive_carrier: 108,
-  bee_queen: 82, wasp_queen: 78, starfish: 92, mining_crane: 88, mining_mothership: 104
+  bee_queen: 82, wasp_queen: 78, starfish: 92, mining_crane: 88, mining_mothership: 104, vault_airship: 136
 };
 
 /**
@@ -85,7 +85,7 @@ export class FxLayer {
       const yOff = e.kind === 'crab' && e.isSupreme ? 102 : (BOSS_LABEL_Y_OFFSET[e.kind] ?? 86);
       bl.visible = true;
       bl.text = `${name} · ${suffix}`;
-      bl.style.fill = e.isSupreme || e.kind === 'mining_mothership' || e.kind === 'mining_crane'
+      bl.style.fill = e.isSupreme || e.kind === 'vault_airship' || e.kind === 'mining_mothership' || e.kind === 'mining_crane'
         ? '#ffd966'
         : (e.shielded ? '#72f2ff' : '#ffe8c2');
       bl.position.set(lx, lyBase + yOff);

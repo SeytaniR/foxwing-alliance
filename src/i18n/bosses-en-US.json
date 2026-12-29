@@ -25,5 +25,16 @@
   "gm.spawn_bee_queen": "+ Queen Bee",
   "enemy.starfish": "Iron Starfish",
   "boss.starfish_p2": "CANNONS DESTROYED · FLAMETHROWERS!",
-  "gm.spawn_starfish": "+ Starfish"
+  "gm.spawn_starfish": "+ Starfish",
+  "enemy.vault_airship": "Iron Vault Airship",
+  "enemy.airship_missile": "Homing Missile",
+  "boss.airship_alert": "VAULT AIRSHIP SPOTTED!",
+  "boss.airship_magnet": "MAGNETIC FIELD!",
+  "boss.airship_fuse": "FUSION +{hp} HP",
+  "boss.airship_shrapnel": "SHRAPNEL BURST!",
+  "boss.airship_p2": "ARMOR SHED · CARGO EXPOSED!",
+  "boss.airship_loot": "VAULT: +{rivets} Rivets · {list}",
+  "boss.airship_rebel_tag": "Rebel Escort",
+  "boss.airship_rival_tag": "Rival Raider",
+  "gm.spawn_airship": "+ Vault Airship"
 }

@@ -19,7 +19,7 @@ export interface MetaMissionState {
  * or future monster joins the procedural meta mission list automatically.
  */
 export function getMetaEnemyKinds(): EnemyKind[] {
-  return Object.keys(ENEMY_ARCHETYPES) as EnemyKind[];
+  return (Object.keys(ENEMY_ARCHETYPES) as EnemyKind[]).filter((k) => !ENEMY_ARCHETYPES[k].isMunition);
 }
 
 /** Power-of-10 infinite kill milestones: 10 -> 100 -> 1,000 -> 10,000 -> ... */

@@ -289,6 +289,8 @@ export class EntityLayer {
       else if (pr.kind === 'mine') { pg.circle(pr.x, pr.y, 24).stroke({ width: 1.2, color: 0xffa838, alpha: 0.35 }); pg.circle(pr.x, pr.y, 9).fill({ color: 0x2c343a }).stroke({ width: 1.5, color: 0xffc84a }); }
       else if (pr.fromPlayer) { pg.moveTo(pr.x - Math.cos(pr.angle) * 12, pr.y - Math.sin(pr.angle) * 12).lineTo(pr.x, pr.y).stroke({ width: 3.4, color: 0xffd268 }); }
       else if (pr.kind === 'shell') { pg.circle(pr.x, pr.y, pr.radius * 1.5).fill({ color: 0xff7626, alpha: 0.42 }); pg.circle(pr.x, pr.y, pr.radius).fill({ color: 0x2b1d14 }).stroke({ width: 2, color: 0xffc450 }); pg.circle(pr.x, pr.y, pr.radius * 0.4).fill({ color: 0xfff8d2 }); }
+      else if (pr.kind === 'curved') { pg.circle(pr.x, pr.y, pr.radius * 1.45).fill({ color: 0xff6228, alpha: 0.45 }); pg.circle(pr.x, pr.y, pr.radius).fill({ color: 0xffb83c }).stroke({ width: 1.5, color: 0xfff0aa }); }
+      else if (pr.kind === 'shrapnel') { pg.moveTo(pr.x + Math.cos(pr.angle) * 10, pr.y + Math.sin(pr.angle) * 10).lineTo(pr.x + Math.cos(pr.angle + 2.4) * 6, pr.y + Math.sin(pr.angle + 2.4) * 6).lineTo(pr.x + Math.cos(pr.angle - 2.4) * 6, pr.y + Math.sin(pr.angle - 2.4) * 6).closePath().fill({ color: 0xff9238 }).stroke({ width: 1.2, color: 0xfff4be }); }
       else { pg.circle(pr.x, pr.y, pr.radius * 1.4).fill({ color: 0xff3b48, alpha: 0.38 }); pg.circle(pr.x, pr.y, pr.radius).fill({ color: 0xff5240 }); pg.circle(pr.x, pr.y, pr.radius * 0.42).fill({ color: 0xfff4d4 }); }
     }
     for (let i = bombIdx; i < this.bombSprites.length; i++) this.bombSprites[i].visible = false;

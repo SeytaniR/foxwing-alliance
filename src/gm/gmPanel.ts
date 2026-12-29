@@ -8,6 +8,7 @@ import { shiftAllRelations } from '../core/relationshipSystem';
 import { damageAllEquippedDurability, grantGmTestPack } from '../core/inventorySystem';
 import { MINING_TIER_ORDER } from '../data/miningStation';
 import { spawnMiningStation } from '../core/miningSystem';
+import { spawnVaultAirship } from '../core/bossAirshipSystem';
 
 /**
  * Isolated GM QA Panel (Rule 17).
@@ -61,6 +62,7 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.spawn_hive'), (s) => s.spawnKind('hive_carrier'));
   mk(t('gm.spawn_bee_queen'), (s) => s.spawnKind('bee_queen'));
   mk(t('gm.spawn_starfish'), (s) => s.spawnKind('starfish'));
+  mk(t('gm.spawn_airship'), (s) => { spawnVaultAirship(s, undefined, undefined, true); });
   mk(t('gm.enc_clan'), (s) => s.spawnEncounter('same', 1));
   mk(t('gm.enc_rival'), (s) => s.spawnEncounter('enemy', 1));
   mk(t('gm.enc_rival_squad'), (s) => s.spawnEncounter('enemy', 2));

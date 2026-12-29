@@ -25,5 +25,16 @@
   "gm.spawn_bee_queen": "+ Rainha Abelha",
   "enemy.starfish": "Estrela-do-Mar de Ferro",
   "boss.starfish_p2": "CANHÕES DESTRUÍDOS · LANÇA-CHAMAS!",
-  "gm.spawn_starfish": "+ Estrela do Mar"
+  "gm.spawn_starfish": "+ Estrela do Mar",
+  "enemy.vault_airship": "Dirigível-Cofre de Ferro",
+  "enemy.airship_missile": "Míssil Guiado",
+  "boss.airship_alert": "DIRIGÍVEL-COFRE DETECTADO!",
+  "boss.airship_magnet": "CAMPO MAGNÉTICO!",
+  "boss.airship_fuse": "FUSÃO +{hp} HP",
+  "boss.airship_shrapnel": "ESTILHAÇOS!",
+  "boss.airship_p2": "BLINDAGEM ROMPIDA · CARGA EXPOSTA!",
+  "boss.airship_loot": "COFRE: +{rivets} Rebites · {list}",
+  "boss.airship_rebel_tag": "Escolta Rebelde",
+  "boss.airship_rival_tag": "Rival Saqueador",
+  "gm.spawn_airship": "+ Dirigível-Cofre"
 }

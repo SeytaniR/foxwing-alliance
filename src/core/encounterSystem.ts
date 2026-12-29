@@ -210,9 +210,10 @@ export function updateEncounters(
       continue;
     }
 
-    // hostile rival dogfight AI
+    // hostile rival dogfight AI (airship_rival hunters also attack active Vault Airship!)
     if (dist > (n.missionTag ? 3400 : 2500)) { enc.pilots.splice(i, 1); continue; }
-    const tgt = findHostileTarget(n, enc, player);
+    const airship = n.missionTag === 'airship_rival' ? enemyPool.items.find((o) => o.active && !o.defeated && o.kind === 'vault_airship') : undefined;
+    const tgt = airship && Math.hypot(airship.x - n.x, airship.y - n.y) < 920 ? { x: airship.x, y: airship.y, isAirship: true } : findHostileTarget(n, enc, player);
     if (tgt) {
       const td = Math.hypot(tgt.x - n.x, tgt.y - n.y);
       const toTgt = Math.atan2(tgt.y - n.y, tgt.x - n.x);
@@ -229,7 +230,8 @@ export function updateEncounters(
       if (n.fireCd <= 0 && td < 640 && Math.abs(angleDiff(n.angle, toTgt)) < 1.15) {
         const dmg = Math.round((11 + zone.ring * 2.5) * (1 + (worldTier - 1) * 0.25) * (n.isRebel ? 0.72 : 1));
         const kind: PooledProjectile['kind'] = n.build.slots.front === 'cannon' ? 'shell' : 'orb';
-        spawnNpcShot(projPool, false, kind, n.x + Math.cos(toTgt) * 24, n.y + Math.sin(toTgt) * 24, toTgt + (Math.random() - 0.5) * 0.14, 340, dmg, kind === 'shell' ? 6.5 : 5.5, 2.2);
+        const hitShip = 'isAirship' in tgt && tgt.isAirship && airship;
+        spawnNpcShot(projPool, !!hitShip, hitShip ? 'heavy' : kind, n.x + Math.cos(toTgt) * 24, n.y + Math.sin(toTgt) * 24, toTgt + (Math.random() - 0.5) * 0.14, hitShip ? 480 : 340, hitShip ? Math.round(dmg * 0.65) : dmg, kind === 'shell' ? 6.5 : 5.5, 2.2);
         n.fireCd = kind === 'shell' ? (n.isRebel ? 1.25 : 1.05) : (n.isRebel ? 0.95 : 0.78);
       }
     }

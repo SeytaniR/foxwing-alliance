@@ -87,11 +87,12 @@ export interface PooledEnemy extends Poolable {
   beamAngle: number;
   parentId: number;
   shielded: boolean;
+  cornerAngles: number[];
 }
 
 export type ProjectileKind =
   | 'tracer' | 'heavy' | 'missile' | 'mine' | 'lightning' | 'flamer' | 'bomb' | 'flame' | 'arc_pulse'
-  | 'orb' | 'shell' | 'flak';
+  | 'orb' | 'shell' | 'flak' | 'curved' | 'shrapnel';
 
 export interface PooledProjectile extends Poolable {
   fromPlayer: boolean;

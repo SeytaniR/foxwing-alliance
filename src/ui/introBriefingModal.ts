@@ -15,7 +15,7 @@ export function createIntroBriefingModal(heroId: HeroId, onFinish: () => void): 
   const pilotName = t(playerHero.nameKey);
 
   const backdrop = document.createElement('div');
-  backdrop.className = 'fw-modal-backdrop fw-intro-backdrop';
+  backdrop.className = 'fw-modal-bg fw-intro-backdrop';
 
   const card = document.createElement('div');
   card.className = 'fw-intro-card';

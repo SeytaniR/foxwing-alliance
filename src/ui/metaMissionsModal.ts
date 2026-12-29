@@ -38,7 +38,7 @@ export function createMetaMissionsModal(
   onClose: () => void
 ): HTMLElement {
   const backdrop = document.createElement('div');
-  backdrop.className = 'fw-modal-backdrop';
+  backdrop.className = 'fw-modal-bg';
 
   const shell = document.createElement('div');
   shell.className = 'fw-panel fw-meta-shell';

@@ -163,7 +163,10 @@ async function bootstrap(): Promise<void> {
   const openMeta = () => {
     if (!sim) return;
     audio.playUi('click');
-    openModal(createMetaMissionsModal(sim, persistCurrent, closeModal));
+    openModal(createMetaMissionsModal(sim, () => {
+      persistCurrent();
+      if (sim) hud?.update(0, sim, renderer.terrain);
+    }, closeModal));
   };
 
   const launchGame = async (slot: number, heroId: HeroId, existing?: SaveSlotData, initialBuild?: AircraftBuild) => {

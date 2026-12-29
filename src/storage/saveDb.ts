@@ -24,6 +24,9 @@ export interface KeyBinds {
 export interface GameSettings {
   locale: LocaleId;
   audioOn: boolean;
+  sfxVolume: number;
+  ambientVolume: number;
+  bgmVolume: number;
   keybinds: KeyBinds;
   controlLayout: Record<string, ControlPosition>;
 }
@@ -63,6 +66,9 @@ export function createDefaultSettings(): GameSettings {
   return {
     locale: 'pt-BR',
     audioOn: true,
+    sfxVolume: 0.85,
+    ambientVolume: 0.65,
+    bgmVolume: 0.60,
     keybinds: { ...DEFAULT_KEYBINDS },
     controlLayout: {}
   };

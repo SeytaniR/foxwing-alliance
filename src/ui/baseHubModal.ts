@@ -46,6 +46,7 @@ export class BaseHubModal {
     } else if (id === 'welding_kit_pack') {
       this.sim.inventory.items.welding_kit += 1;
     }
+    this.sim.events.push({ type: 'ui', kind: 'buy' });
     this.onSave();
     this.setFeedback(t('dock.bought'));
   }
@@ -136,7 +137,7 @@ export class BaseHubModal {
       if (rep.missing <= 0) return;
       if (this.sim.player.rivets < rep.cost) { this.setFeedback(t('dock.no_rivets'), true); return; }
       this.sim.player.rivets -= rep.cost; repairAllModules(this.sim.build);
-      this.sim.recomputeStats(false); this.onSave(); this.setFeedback(t('dock.repaired_all'));
+      this.sim.recomputeStats(false); this.sim.events.push({ type: 'ui', kind: 'forge' }); this.onSave(); this.setFeedback(t('dock.repaired_all'));
     });
     matBar.appendChild(repBtn);
     card.appendChild(matBar);
@@ -197,7 +198,7 @@ export class BaseHubModal {
         if (this.sim.player.rivets < lvlCost) { this.setFeedback(t('dock.no_rivets'), true); return; }
         invItems[matId] -= 1; this.sim.player.rivets -= lvlCost;
         this.sim.build.states[key] = { ...st, level: st.level + 1 };
-        this.sim.recomputeStats(true); this.onSave(); this.setFeedback(t('dock.upgraded'));
+        this.sim.recomputeStats(true); this.sim.events.push({ type: 'ui', kind: 'forge' }); this.onSave(); this.setFeedback(t('dock.upgraded'));
       });
       btns.appendChild(upBtn);
 
@@ -214,7 +215,7 @@ export class BaseHubModal {
           if (this.sim.player.rivets < rarCost) { this.setFeedback(t('dock.no_rivets'), true); return; }
           invItems.crystal_core -= cryCost; this.sim.player.rivets -= rarCost;
           this.sim.build.states[key] = { ...st, rarity: nextRar, durability: getModuleMaxDurability(nextRar) };
-          this.sim.recomputeStats(true); this.onSave(); this.setFeedback(t('dock.upgraded'));
+          this.sim.recomputeStats(true); this.sim.events.push({ type: 'ui', kind: 'forge' }); this.onSave(); this.setFeedback(t('dock.upgraded'));
         });
         btns.appendChild(pBtn);
       } else {

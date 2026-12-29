@@ -9,7 +9,8 @@ export class SettingsModal {
     private readonly settings: GameSettings,
     private readonly onUpdate: (s: GameSettings) => void,
     private readonly onOpenEditor: () => void,
-    private readonly onClose: () => void
+    private readonly onClose: () => void,
+    private readonly onTestAudio?: () => void
   ) {
     this.el.className = 'fw-modal-bg';
     this.render();
@@ -51,10 +52,12 @@ export class SettingsModal {
     langRow.appendChild(langBtns);
     card.appendChild(langRow);
 
-    // Audio row
+    // Audio toggle + Test button
     const audRow = document.createElement('div');
-    audRow.style.display = 'flex'; audRow.style.justifyContent = 'space-between'; audRow.style.alignItems = 'center';
+    audRow.style.display = 'flex'; audRow.style.justifyContent = 'space-between'; audRow.style.alignItems = 'center'; audRow.style.gap = '6px';
     audRow.innerHTML = `<span>${t('settings.audio')}</span>`;
+    const audBtns = document.createElement('div');
+    audBtns.style.display = 'flex'; audBtns.style.gap = '6px';
     const audBtn = document.createElement('button');
     audBtn.type = 'button';
     audBtn.className = `fw-btn small ${this.settings.audioOn ? 'primary' : ''}`;
@@ -64,8 +67,48 @@ export class SettingsModal {
       this.onUpdate(this.settings);
       this.render();
     });
-    audRow.appendChild(audBtn);
+    audBtns.appendChild(audBtn);
+    if (this.onTestAudio) {
+      const testBtn = document.createElement('button');
+      testBtn.type = 'button'; testBtn.className = 'fw-btn small';
+      testBtn.textContent = t('settings.test_audio');
+      testBtn.addEventListener('click', () => this.onTestAudio?.());
+      audBtns.appendChild(testBtn);
+    }
+    audRow.appendChild(audBtns);
     card.appendChild(audRow);
+
+    // Volume sliders (SFX, Engine/Weather, BGM)
+    const sliders: Array<{ key: 'sfxVolume' | 'ambientVolume' | 'bgmVolume'; label: string }> = [
+      { key: 'sfxVolume', label: t('settings.vol_sfx') },
+      { key: 'ambientVolume', label: t('settings.vol_ambient') },
+      { key: 'bgmVolume', label: t('settings.vol_bgm') }
+    ];
+    for (const s of sliders) {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;';
+      const lbl = document.createElement('span');
+      lbl.textContent = s.label;
+      const right = document.createElement('div');
+      right.style.cssText = 'display:flex;align-items:center;gap:8px;';
+      const val = document.createElement('span');
+      val.style.cssText = 'min-width:34px;text-align:right;font-variant-numeric:tabular-nums;color:#ffd978;';
+      const cur = Math.round((this.settings[s.key] ?? 0.7) * 100);
+      val.textContent = `${cur}%`;
+      const input = document.createElement('input');
+      input.type = 'range'; input.min = '0'; input.max = '100'; input.step = '5';
+      input.value = String(cur);
+      input.style.cssText = 'width:116px;accent-color:#f4be55;';
+      input.addEventListener('input', () => {
+        const pct = Number(input.value);
+        val.textContent = `${pct}%`;
+        this.settings[s.key] = pct / 100;
+        this.onUpdate(this.settings);
+      });
+      right.append(input, val);
+      row.append(lbl, right);
+      card.appendChild(row);
+    }
 
     // Edit on-screen controls button
     const edBtn = document.createElement('button');

@@ -46,6 +46,7 @@ export function renderForgeTab(
       b.addEventListener('click', () => {
         const made = craftAmmo(sim.inventory, r.ore as OreId, batches);
         if (made <= 0) { onCrafted(t('forge.no_ore'), true); return; }
+        sim.events.push({ type: 'ui', kind: 'forge' });
         onCrafted(t('forge.crafted', { n: made, name: t(ammoDef.nameKey) }));
       });
       btns.appendChild(b);

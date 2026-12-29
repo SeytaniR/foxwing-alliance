@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.22.0-alpha] - 2026-12-28
+### Melhorado e Adicionado
+- **Reforma Completa de Áudio de Estúdio (`tools/generate_sfx.py`, `public/assets/audio/sfx/*.mp3`, `src/data/audioManifest.ts`, `src/render/audioEngine.ts`, `src/render/audioAmbient.ts`, `src/render/audioBgm.ts`):**
+  - Substituídos os bipes genéricos de 1 oscilador por **31 efeitos sonoros MP3 multicamadas estilo dieselpunk** (`233,3 KB` no total): armas (metralhadora, gatling, canhão, tesla, míssil, lança-chamas, mina), explosões encorpadas (ar/chão/kamikaze), impactos metálicos e escudo, bombardeio, antiaérea/flyby doppler, rugido de chefe, feixe, gancho/corrente, ácido, escudo da colmeia, trovão, raio solar, **maçarico do Kit de Solda (`weld`)**, **bigorna da Forja/Oficina (`forge`)** e clique mecânico (`ui_click`).
+  - **Mixagem de estúdio no Web Audio:** compressor dinâmico no master, reverb estéreo procedural de céu aberto (`ConvolverNode`), variação automática de pitch (anti-fadiga robótica), panning estéreo e throttling inteligente para bullet-hell.
+  - **Motor reativo e clima vivo (`audioAmbient.ts`):** o som contínuo do motor muda conforme o propulsor equipado (**Hélice**, **Turbina**, **Foguetes** ou **Pulso**) e acelera com velocidade/turbo/dash; som contínuo de vento, chuva/tempestade e zumbido radioativo.
+  - **Player de Música (BGM) pronto (`audioBgm.ts`):** suporte a crossfade suave (`menu`, `flight`, `boss`) lendo de `BGM_FILES` (vazio por padrão = zero erros 404 até o envio dos arquivos `.mp3`).
+  - **Configurações (`settingsModal.ts`, `saveDb.ts`):** adicionados 3 controles independentes persistidos (**Efeitos Sonoros (SFX)**, **Motor & Clima** e **Música (BGM)**) e botão **Testar Som**.
+  - **Sons táteis de UI:** bigorna ao forjar munição, reparar tudo, subir nível ou promover raridade; som metálico ao comprar na Loja e equipar no Hangar.
+
 ## [0.21.0-alpha] - 2026-12-27
 ### Adicionado
 - **Estação Gigante de Mineração (`public/assets/mining/*.png`, `tools/extract_mining.py`, `src/data/miningStation.ts`, `src/core/miningTypes.ts`, `src/core/miningCombat.ts`, `src/core/miningSystem.ts`, `src/render/miningLayer.ts`, `src/ui/miningModal.ts`, `src/ui/miningStyles.css`):**

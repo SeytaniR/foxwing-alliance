@@ -62,6 +62,8 @@ async function bootstrap(): Promise<void> {
   const renderer = new PixiRenderer();
   const audio = new AudioEngine();
   audio.setEnabled(settings.audioOn);
+  audio.setVolumes({ sfx: settings.sfxVolume, ambient: settings.ambientVolume, bgm: settings.bgmVolume });
+  audio.setMenuContext();
   const input = new InputManager(stage, settings.keybinds);
   const transport = new LocalTransport();
 
@@ -97,9 +99,11 @@ async function bootstrap(): Promise<void> {
   };
 
   const openSettings = () => {
+    audio.playUi('click');
     openModal(new SettingsModal(settings, (next) => {
       setLocale(next.locale);
       audio.setEnabled(next.audioOn);
+      audio.setVolumes({ sfx: next.sfxVolume, ambient: next.ambientVolume, bgm: next.bgmVolume });
       input.setKeybinds(next.keybinds);
       hud?.setKeybinds(next.keybinds);
       hud?.refreshLabels();
@@ -111,13 +115,15 @@ async function bootstrap(): Promise<void> {
         hud?.setLayout(layout);
         void saveSettings(settings);
       }, closeModal).el);
-    }, closeModal).el);
+    }, closeModal, () => audio.playTest()).el);
   };
 
   const openDockedHangar = () => {
     if (!sim) return;
+    audio.playUi('click');
     openModal(new HangarModal(sim.build, getHeroDef(sim.heroId), sprites, (nextBuild) => {
       sim?.applyBuild(nextBuild);
+      audio.playUi('equip');
       persistCurrent();
       closeModal();
     }, closeModal, { mode: 'ingame', talents: sim.talents }).el);
@@ -251,7 +257,10 @@ async function bootstrap(): Promise<void> {
       if (sim.player.hp <= 0 && sim.player.deathExploded && sim.player.deathTimer <= 0 && !modalEl) {
         openModal(createDeathModal(sim, () => { sim?.respawn(); persistCurrent(); closeModal(); }));
       }
+    } else if (sim && sim.events.length > 0) {
+      audio.handleEvents(sim.events);
     }
+    audio.updateContinuous(sim, paused || !!modalEl);
     requestAnimationFrame(loop);
   };
   const keyWeld = (e: KeyboardEvent) => {

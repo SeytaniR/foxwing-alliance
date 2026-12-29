@@ -180,7 +180,9 @@ export type SimEvent =
   | { type: 'hive_shield_up' }
   | { type: 'hive_shield_break' }
   | { type: 'bee_sting' }
-  | { type: 'level_up' };
+  | { type: 'level_up' }
+  | { type: 'weld' }
+  | { type: 'ui'; kind: 'click' | 'forge' | 'buy' | 'equip' };
 
 export interface PlayerState {
   id: number;

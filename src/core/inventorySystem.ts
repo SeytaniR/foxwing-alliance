@@ -90,7 +90,7 @@ export function useWeldingKit(
     const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.3;
     cb?.spawnParticle('spark', player.x, player.y, Math.cos(a) * 115, Math.sin(a) * 115, 2.8, '#ffe27a', 0.35);
   }
-  cb?.emitEvent({ type: 'skill_fx', fx: 'heal' });
+  cb?.emitEvent({ type: 'weld' });
   cb?.spawnFloat(player.x, player.y - 40, t('hud.weld_fx', { hp: healAmt }), '#7affb8');
   return { used: true, crossedRepair };
 }

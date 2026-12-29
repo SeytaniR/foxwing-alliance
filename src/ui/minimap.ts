@@ -6,6 +6,7 @@ import { findNearestUnclearedPoi } from '../core/poiSystem';
 import { getHeroDef } from '../data/heroes';
 import { isSameClan } from '../core/encounterTypes';
 import { MINING_TIERS } from '../data/miningStation';
+import { drawVeilMinimap } from '../ui/veilHud';
 
 export class Minimap {
   readonly canvas: HTMLCanvasElement;
@@ -23,6 +24,10 @@ export class Minimap {
     this.timer += dt;
     if (this.timer < 0.16) return;
     this.timer = 0;
+    if (sim.veil.active && sim.veil.stage !== 'entering') {
+      drawVeilMinimap(this.ctx, this.canvas.width, sim);
+      return;
+    }
 
     const ctx = this.ctx;
     const w = this.canvas.width;

@@ -61,12 +61,13 @@ export function useWeldingKit(
   player: PlayerState,
   build: AircraftBuild,
   isAtBase: boolean,
-  cb?: SimCallbacks
+  cb?: SimCallbacks,
+  freeUse = false
 ): { used: boolean; crossedRepair: boolean } {
-  if (player.hp <= 0 || inv.items.welding_kit <= 0) return { used: false, crossedRepair: false };
+  if (player.hp <= 0 || (!freeUse && inv.items.welding_kit <= 0)) return { used: false, crossedRepair: false };
   if (!isAtBase && inv.weldCooldown > 0) return { used: false, crossedRepair: false };
 
-  inv.items.welding_kit -= 1;
+  if (!freeUse) inv.items.welding_kit -= 1;
   inv.weldCooldown = isAtBase ? 0 : WELD_FLIGHT_COOLDOWN;
 
   const healAmt = Math.max(1, Math.round(player.maxHp * 0.1));

@@ -9,6 +9,7 @@ import { damageAllEquippedDurability, grantGmTestPack } from '../core/inventoryS
 import { MINING_TIER_ORDER } from '../data/miningStation';
 import { spawnMiningStation } from '../core/miningSystem';
 import { spawnVaultAirship } from '../core/bossAirshipSystem';
+import { finishVeilMatch, triggerVeilInvite } from '../core/veilSystem';
 
 /**
  * Isolated GM QA Panel (Rule 17).
@@ -63,6 +64,10 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.spawn_bee_queen'), (s) => s.spawnKind('bee_queen'));
   mk(t('gm.spawn_starfish'), (s) => s.spawnKind('starfish'));
   mk(t('gm.spawn_airship'), (s) => { spawnVaultAirship(s, undefined, undefined, true); });
+  mk(t('gm.veil_cvc'), (s) => { triggerVeilInvite(s, 'clan_vs_clan'); });
+  mk(t('gm.veil_ffa'), (s) => { triggerVeilInvite(s, 'free_for_all'); });
+  mk(t('gm.veil_boss'), (s) => { triggerVeilInvite(s, 'global_boss'); });
+  mk(t('gm.veil_finish'), (s) => { if (s.veil.active) finishVeilMatch(s, s.veil.mode === 'global_boss'); });
   mk(t('gm.enc_clan'), (s) => s.spawnEncounter('same', 1));
   mk(t('gm.enc_rival'), (s) => s.spawnEncounter('enemy', 1));
   mk(t('gm.enc_rival_squad'), (s) => s.spawnEncounter('enemy', 2));

@@ -8,7 +8,7 @@ import { getEnemyClosestPoint, SimCallbacks, spawnSparks, triggerEnemyDeath } fr
 import { isBlockedByWaspShield } from './bossWaspSystem';
 import { applyColossusBombHit } from './bossColossusSystem';
 import { consumeFrontAmmo, wearModuleSlot } from './inventorySystem';
-import type { InventoryState } from '../data/items';
+import { AMMO_DAMAGE_MULT, type InventoryState } from '../data/items';
 
 function findNearestAirEnemy(x: number, y: number, pool: ObjectPool<PooledEnemy>, maxRange = 760): { enemy: PooledEnemy; px: number; py: number } | null {
   let best: PooledEnemy | null = null;
@@ -27,7 +27,7 @@ function findNearestAirEnemy(x: number, y: number, pool: ObjectPool<PooledEnemy>
 export function firePlayerWeapons(
   dt: number, player: PlayerState, build: AircraftBuild, stats: ComputedStats,
   enemyPool: ObjectPool<PooledEnemy>, projPool: ObjectPool<PooledProjectile>, cb: SimCallbacks,
-  extraTarget?: { px: number; py: number } | null, inv?: InventoryState
+  extraTarget?: { px: number; py: number } | null, inv?: InventoryState, freeAmmo = false
 ): void {
   if (player.hp <= 0) return;
 
@@ -60,7 +60,7 @@ export function firePlayerWeapons(
     const diff = angleDiff(player.angle, toT);
     const aim = Math.abs(diff) < 0.72 ? player.angle + clamp(diff, -0.4, 0.4) : player.angle;
     const f = build.slots.front;
-    const ammo = inv ? consumeFrontAmmo(inv) : { ok: true, dmgMult: 1 };
+    const ammo = freeAmmo ? { ok: true, dmgMult: inv ? (AMMO_DAMAGE_MULT[inv.equippedAmmo] ?? 1) : 1 } : (inv ? consumeFrontAmmo(inv) : { ok: true, dmgMult: 1 });
     if (ammo.ok) {
       const fDmg = dmgM * ammo.dmgMult;
       if (f === 'cannon') {
@@ -76,7 +76,7 @@ export function firePlayerWeapons(
         for (const side of [-10, 10]) spawn('tracer', player.x + cosA * 22 + perpX * side, player.y + sinA * 22 + perpY * side, aim, 740 * spdM, 12 * fDmg, 4.5, 1.05);
         player.fireCd = 0.14 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'mg' });
       }
-      wearModuleSlot(build, 'front', f === 'gatling' ? 0.04 : (f === 'cannon' ? 0.22 : 0.12));
+      if (!freeAmmo) wearModuleSlot(build, 'front', f === 'gatling' ? 0.04 : (f === 'cannon' ? 0.22 : 0.12));
     } else {
       player.fireCd = 0.35;
     }

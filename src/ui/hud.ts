@@ -10,6 +10,7 @@ import { pilotXpForNextLevel } from '../data/balance';
 import { getAvailableTalentPoints } from '../data/pilotTree';
 import { Minimap } from './minimap';
 import { updateEncounterHud, updateFlightGearHud, updateMiningPromptHud, updateWorldAndBannerHud, type EncounterHudState, type WorldBannerState } from './hudBannerHelper';
+import { VeilHudOverlay } from './veilHud';
 
 declare const __APP_VERSION__: string;
 
@@ -19,6 +20,7 @@ export const PORTRAIT_ARC_LAYOUT: Record<string, ControlPosition> = { boost: { x
 export class HudView {
   readonly el = document.createElement('div');
   private readonly minimap = new Minimap(96);
+  private readonly veilHud: VeilHudOverlay;
   private readonly coords = document.createElement('div');
   private readonly zoneBtn = document.createElement('button');
   private readonly weatherPill = document.createElement('div');
@@ -52,10 +54,11 @@ export class HudView {
     private readonly input: InputManager,
     layout: Record<string, ControlPosition>,
     keybinds: KeyBinds,
-    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onOpenMeta(): void; onTriggerRecall(): void; onInteractEncounter(groupId: number): void; onInteractMining(): void; onUseWeld(): void; onCycleAmmo(): void }
+    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onOpenMeta(): void; onExitVeil(): void; onTriggerRecall(): void; onInteractEncounter(groupId: number): void; onInteractMining(): void; onUseWeld(): void; onCycleAmmo(): void }
   ) {
     this.customLayout = { ...layout };
     this.keybinds = { ...keybinds };
+    this.veilHud = new VeilHudOverlay(() => this.cbs.onExitVeil());
     this.el.style.cssText = 'position:fixed;inset:0;pointer-events:none;';
     this.build();
     window.addEventListener('resize', () => this.applyPositions());
@@ -165,7 +168,7 @@ export class HudView {
       this.el.appendChild(b);
     }
 
-    this.el.append(tl, tr, this.encounterBtn, this.miningBtn, this.poiBanner, this.zoneToast, this.borderWarn, this.joyEl);
+    this.el.append(tl, tr, this.veilHud.el, this.encounterBtn, this.miningBtn, this.poiBanner, this.zoneToast, this.borderWarn, this.joyEl);
     this.applyPositions();
     this.refreshLabels();
   }
@@ -240,6 +243,7 @@ export class HudView {
     this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
     this.borderWarn.classList.toggle('visible', p.borderWarn);
     updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, hangarBtn: this.hangarBtn, recallBtn: this.recallBtn, metaBtn: this.metaBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
+    this.veilHud.update(sim);
     updateEncounterHud(sim, this.encounterBtn, this.squadStrip, this.encState);
     updateMiningPromptHud(sim, this.miningBtn, this.miningState);
     updateFlightGearHud(sim, this.weldBtn, this.ammoBtn, this.gearState);

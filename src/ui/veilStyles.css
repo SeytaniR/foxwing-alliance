@@ -1,0 +1,52 @@
+/* "O Véu" (The Veil) Tournament & Global Boss HUD, invite bubble, and results modal */
+.fw-veil-backdrop { background: rgba(14, 6, 30, 0.72); }
+.fw-veil-bubble { border-color: rgba(176, 114, 255, 0.78); }
+.fw-veil-bubble::before { border-color: rgba(176, 114, 255, 0.78); }
+.fw-veil-tag {
+  font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+  background: rgba(154, 88, 255, 0.25); color: #e2beff; border: 1px solid rgba(196, 146, 255, 0.5);
+  white-space: nowrap;
+}
+.fw-veil-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.fw-veil-pills span {
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px;
+  background: rgba(108, 232, 255, 0.14); color: #9df4ff; border: 1px solid rgba(108, 232, 255, 0.3);
+}
+.fw-veil-go { background: linear-gradient(180deg, #b878ff, #6b2ecc); border-color: #ecd6ff; color: #fff; font-weight: 800; }
+
+.fw-veil-hud {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 50%; transform: translateX(-50%);
+  display: none; align-items: center; gap: 8px;
+  padding: 6px 10px; border-radius: 10px;
+  background: rgba(18, 9, 36, 0.86);
+  border: 1.5px solid rgba(176, 114, 255, 0.65);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  pointer-events: auto; z-index: 12; max-width: min(440px, 68vw);
+}
+.fw-veil-hud.visible { display: flex; }
+.fw-veil-hud-info { display: flex; flex-direction: column; gap: 3px; min-width: 170px; }
+.fw-veil-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 11.5px; color: #f2e8ff; }
+.fw-veil-row.sub { font-size: 10px; color: #bda8e0; }
+.fw-veil-clock { font-variant-numeric: tabular-nums; color: #ffe078; font-weight: 800; }
+.fw-veil-storm { color: #78ff62; font-weight: 700; }
+.fw-veil-hpbar { height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+.fw-veil-hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #ff5448, #ffbe48); }
+.fw-veil-ranks { display: flex; flex-wrap: wrap; gap: 5px; font-size: 9.5px; color: #d6c8f5; }
+.fw-veil-rk.me { color: #ffe078; font-weight: 800; }
+.fw-veil-clan { font-weight: 800; }
+.fw-veil-exit { flex-shrink: 0; }
+
+.fw-veil-res { width: min(620px, 95vw); max-height: 86vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; }
+.fw-veil-prize-tag { background: rgba(255, 210, 82, 0.2) !important; color: #ffe288 !important; border-color: rgba(255, 210, 82, 0.55) !important; }
+.fw-veil-rank-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 10px; }
+.fw-veil-rank-grid h4 { margin: 0 0 4px; font-size: 11px; color: #cfaeff; text-transform: uppercase; letter-spacing: 0.4px; }
+.fw-veil-rkrow { display: flex; justify-content: space-between; font-size: 11.5px; color: #e4def5; padding: 2px 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.05); margin-bottom: 3px; }
+.fw-veil-rkrow.me { background: rgba(255, 210, 82, 0.18); color: #ffe89e; font-weight: 700; }
+.fw-veil-rewards { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+@media (max-width: 600px) {
+  .fw-veil-hud { top: auto; bottom: calc(132px + env(safe-area-inset-bottom, 0px)); max-width: 94vw; padding: 5px 8px; }
+  .fw-veil-rank-grid { grid-template-columns: 1fr; }
+}

@@ -29,13 +29,14 @@ import { hasActiveBossOrMega } from './enemyHelpers';
 import { ENEMY_ARCHETYPES, isGroundEnemy } from '../data/enemies';
 import { createMetaState, MetaMissionState, recordMetaKill } from '../data/metaMissions';
 import { grantAirshipVaultLoot, spawnVaultAirship, updateAirshipSystems } from './bossAirshipSystem';
+import { checkVeilBaseReturn, createVeilState, recordVeilPlayerBossDmg, updateVeilSystem } from './veilSystem';
 import type { WeatherKind } from '../data/weather';
 import { t } from '../i18n';
 
 export class GameSimulation {
   readonly enemyPool: ObjectPool<PooledEnemy>; readonly projPool: ObjectPool<PooledProjectile>; readonly particlePool: ObjectPool<PooledParticle>;
   readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState; readonly recall = createRecallState(); readonly bossHazards = createBossHazardState();
-  readonly sortie = createSortieStats(); readonly encounters = createEncounterState(); readonly mining = createMiningState(); readonly inventory: InventoryState; readonly meta: MetaMissionState; readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
+  readonly sortie = createSortieStats(); readonly encounters = createEncounterState(); readonly mining = createMiningState(); readonly veil = createVeilState(); readonly inventory: InventoryState; readonly meta: MetaMissionState; readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
   heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; relationships: Record<string, number>; stats: ComputedStats; player: PlayerState;
   worldTier: number; pois: PoiSystemState; introSeen: boolean; time = 0; lensFlashAlpha = 0;
   private nextEnemyId = 1; private spawnTimer = 0.9; private readonly cb: SimCallbacks;
@@ -97,7 +98,7 @@ export class GameSimulation {
       applyKnockback: (vx, vy) => { const k = 1 - this.stats.kbResist; this.player.kbVx += vx * k; this.player.kbVy += vy * k; },
       spawnRuin: (x, y, seaPlatform) => { this.ruins.push({ x, y, rot: Math.random() * Math.PI * 2, life: 0, maxLife: 18, smokeTimer: 0.1, seaPlatform }); },
       addLensFlash: (a) => { this.lensFlashAlpha = Math.max(this.lensFlashAlpha, a); },
-      recordDamageDealt: (amt) => { this.sortie.damageDealt += Math.max(0, Math.round(amt)); }
+      recordDamageDealt: (amt) => { this.sortie.damageDealt += Math.max(0, Math.round(amt)); if (this.veil.active && this.veil.mode === 'global_boss') recordVeilPlayerBossDmg(this, amt); }
     };
     this.spawnInitialWave();
   }
@@ -126,7 +127,7 @@ export class GameSimulation {
     resetSortieAtBase(this.player, this.sortie, this.stats.cruiseSpeed, this.cb);
   }
   spawnEncounter(clan: 'same' | 'enemy', count = 1): void { spawnPilotEncounter(this.encounters, this.heroId, this.player, this.worldTier, { forceClan: clan, count, dist: 270 }, this.cb, this.relationships); }
-  useWeldKit(): boolean { const r = useWeldingKit(this.inventory, this.player, this.build, this.getDockContext().kind === 'base', this.cb); if (r.crossedRepair) this.recomputeStats(false); return r.used; }
+  useWeldKit(): boolean { const r = useWeldingKit(this.inventory, this.player, this.build, this.getDockContext().kind === 'base', this.cb, this.veil.active); if (r.crossedRepair) this.recomputeStats(false); return r.used; }
   cycleAmmo(): void { cycleEquippedAmmo(this.inventory); this.events.push({ type: 'skill_fx', fx: 'tactical' }); }
   getDockContext(): DockContext { return getDockContext(this.player, this.pois); }
   toggleRecall(): boolean { if (this.mining.mission) { this.cb.spawnFloat(this.player.x, this.player.y - 38, t('mining.recall_blocked'), '#ff8a58'); return false; } return toggleRecall(this.recall, this.player, this.cb); }
@@ -180,7 +181,7 @@ export class GameSimulation {
     if (poisonDps && this.skills.domeTimer <= 0) { p.poisonTimer = COMBAT_BALANCE.centipedePoisonDuration; p.poisonDps = Math.max(1, Math.round(poisonDps * (1 - this.stats.poisonResist))); if (p.poisonTick <= 0) p.poisonTick = 0.9; }
     p.invuln = 0.58; p.flash = 0.85;
     if (this.stats.shockOnHit) this.cb.spawnParticle('ring', p.x, p.y, 0, 0, 16, '#76f2ff', 0.34, 150);
-    if (wearModulesOnHit(this.build, ((sh0 - p.shield) + (hp0 - p.hp)) / Math.max(1, p.maxHp))) this.recomputeStats(false);
+    if (!this.veil.active && wearModulesOnHit(this.build, ((sh0 - p.shield) + (hp0 - p.hp)) / Math.max(1, p.maxHp))) this.recomputeStats(false);
     this.events.push({ type: 'hit_player', shield: hitShield && rem === 0 }, { type: 'shake', mag: hitShield ? 3.0 : 6.5, dur: 0.2 });
     return true;
   }
@@ -202,6 +203,8 @@ export class GameSimulation {
 
   step(dt: number, cmd: InputCommand): void {
     this.time += dt; this.lensFlashAlpha = Math.max(0, this.lensFlashAlpha - dt * 1.8); this.inventory.weldCooldown = Math.max(0, this.inventory.weldCooldown - dt);
+    if (this.veil.active) { updateVeilSystem(dt, this, cmd, this.cb, this.skillCtx(), this.onKill); return; }
+    checkVeilBaseReturn(this, dt);
     if (this.meta.lastToast) { this.meta.lastToast.ttl -= dt; if (this.meta.lastToast.ttl <= 0) this.meta.lastToast = null; }
     const p = this.player; const relBuff = computeSquadRelationBuffs(this.relationships, this.heroId, getAlliedPilots(this.encounters));
     if (p.hp > 0) { p.playTimeSec += dt; recordSortieStep(this.sortie, dt, p.x, p.y); } else stepPlayerDeath(dt, p, this.cb);

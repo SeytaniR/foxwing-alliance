@@ -7,6 +7,7 @@ import './ui/encounterStyles.css';
 import './ui/itemsStyles.css';
 import './ui/miningStyles.css';
 import './ui/metaStyles.css';
+import './ui/veilStyles.css';
 import { setLocale } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
@@ -32,6 +33,8 @@ import { createEncounterModal } from './ui/encounterModal';
 import { createMiningOobModal, createMiningStationModal } from './ui/miningModal';
 import { createIntroBriefingModal } from './ui/introBriefingModal';
 import { createMetaMissionsModal } from './ui/metaMissionsModal';
+import { pollVeilModals } from './ui/veilModal';
+import { exitVeilToBase } from './core/veilSystem';
 import { failActiveMiningMission, returnToMissionArea } from './core/miningSystem';
 import { SettingsModal } from './ui/settingsModal';
 import { ControlEditor } from './ui/controlEditor';
@@ -201,7 +204,7 @@ async function bootstrap(): Promise<void> {
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';
-    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onOpenMeta: openMeta, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); }, onInteractMining: () => { if (sim) openModal(createMiningStationModal(sim, closeModal, persistCurrent)); }, onUseWeld: () => { if (sim?.useWeldKit()) persistCurrent(); }, onCycleAmmo: () => { sim?.cycleAmmo(); persistCurrent(); } });
+    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onOpenMeta: openMeta, onExitVeil: () => { if (sim) { exitVeilToBase(sim); persistCurrent(); } }, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); }, onInteractMining: () => { if (sim) openModal(createMiningStationModal(sim, closeModal, persistCurrent)); }, onUseWeld: () => { if (sim?.useWeldKit()) persistCurrent(); }, onCycleAmmo: () => { sim?.cycleAmmo(); persistCurrent(); } });
     ui.appendChild(hud.el);
     renderer.render(sim, 0.016);
     hud.update(0.016, sim, renderer.terrain);
@@ -274,27 +277,17 @@ async function bootstrap(): Promise<void> {
       if (saveTimer > 8) { saveTimer = 0; persistCurrent(); }
       if (sim.mining.oobPromptNeeded && !modalEl) {
         sim.mining.oobPromptNeeded = false;
-        openModal(createMiningOobModal(
-          () => { if (sim) returnToMissionArea(sim); closeModal(); },
-          () => { if (sim) failActiveMiningMission(sim, 'mining.failed_left'); persistCurrent(); closeModal(); }
-        ));
+        openModal(createMiningOobModal(() => { if (sim) returnToMissionArea(sim); closeModal(); }, () => { if (sim) failActiveMiningMission(sim, 'mining.failed_left'); persistCurrent(); closeModal(); }));
       }
-      if (sim.player.hp <= 0 && sim.player.deathExploded && sim.player.deathTimer <= 0 && !modalEl) {
+      pollVeilModals(sim, !!modalEl, openModal, closeModal, persistCurrent, () => audio.playUi('click'));
+      if (!sim.veil.active && sim.player.hp <= 0 && sim.player.deathExploded && sim.player.deathTimer <= 0 && !modalEl) {
         openModal(createDeathModal(sim, () => { sim?.respawn(); persistCurrent(); closeModal(); }));
       }
-    } else if (sim && sim.events.length > 0) {
-      audio.handleEvents(sim.events);
-    }
+    } else if (sim && sim.events.length > 0) audio.handleEvents(sim.events);
     audio.updateContinuous(sim, paused || !!modalEl);
     requestAnimationFrame(loop);
   };
-  const keyWeld = (e: KeyboardEvent) => {
-    if (e.code === 'KeyF' && sim && hud && !paused && !modalEl && sim.player.hp > 0) {
-      if (sim.useWeldKit()) persistCurrent();
-    }
-  };
-  window.addEventListener('keydown', keyWeld);
+  window.addEventListener('keydown', (e: KeyboardEvent) => { if (e.code === 'KeyF' && sim && hud && !paused && !modalEl && sim.player.hp > 0 && sim.useWeldKit()) persistCurrent(); });
   requestAnimationFrame(loop);
 }
-
 void bootstrap();

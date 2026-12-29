@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.25.0-alpha] - 2026-12-29
+### Adicionado
+- **Dimensão "O Véu" — Buraco de Minhoca, Campeonato & Boss Global (`tools/extract_veil.py`, `public/assets/veil/*.png`, `src/core/veilTypes.ts`, `src/core/veilCombat.ts`, `src/core/veilSystem.ts`, `src/render/veilLayer.ts`, `src/ui/veilHud.ts`, `src/ui/veilModal.ts`, `src/ui/veilStyles.css`):**
+  - Extraídos os sprites transparentes `veil_arena_center.png` (Santuário Invertido) e `veil_wormhole.png` (Buraco de Minhoca com abismo central preservado).
+  - **Convite aleatório ao retornar à Base Central:** chance de `25%` (`cooldown: 45s`) de um aliado do mesmo clã abrir um balão de diálogo anunciando **Campeonato no Véu** (**Clã vs Clã** ou **Fogo Livre**) ou **Boss Global no Véu** (com coordenadas).
+  - **Cinemática de entrada e transição de câmera:** o buraco de minhoca abre à frente da Base, os **4 pilotos do clã em formação** mergulham no vórtice, tela de dobra dimensional (`warping`) e abertura de câmera no Santuário Invertido (com radar dedicado no minimapa).
+  - **Campeonato no Véu (`10× HP`, zero gasto de munição/Kits/durabilidade, Tempestade Ácida):**
+    - **Clã vs Clã (2 Fases):** 4 clãs × 4 pilotos em formação nos cantos; Fase 1 até restarem 2 clãs (espectador de aliado se cair antes do avanço), depois **Fase 2 (Grande Final)** reiniciando posições, HP cheio e tempestade até 1 clã campeão.
+    - **Fogo Livre:** 16 pilotos (todos contra todos) até restar 1 campeão.
+    - **Tempestade Ácida (Battle Royale):** após `14s`, o anel corrosivo verde fecha até `240px` (acelera se ficarem sem abates por `> 9s`), forçando combate central.
+  - **Boss Global no Véu (`3:00`):** todos os 16 pilotos aliados e rivais cooperam contra um chefe/mega chefe aleatório da pool com **`300× HP`** e dano reduzido (`0.22×`), com **ranking ao vivo de dano por clã e por piloto** e 3 faixas de prêmio (Clã #1 Dano, Piloto #1 Dano e bônus de Último Golpe se morrer antes do fim).
+  - Botões QA no Painel GM (`Véu: Clã×Clã`, `Véu: Fogo Livre`, `Véu: Boss Global`, `Véu: Finalizar`), 100% removidos no build de produção.
+
 ## [0.24.0-alpha] - 2026-12-29
 ### Adicionado
 - **Novo Mega Chefe — Dirigível-Cofre de Ferro (`vault_airship`, `airship_missile`):**

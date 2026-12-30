@@ -1,5 +1,7 @@
 import { getDossierEntries, type DossierEntry } from '../data/dossierData';
+import { ENEMY_ARCHETYPES, type EnemyKind } from '../data/enemies';
 import { getHeroDef } from '../data/heroes';
+import { claimMetaMilestone, isMetaClaimable } from '../data/metaMissions';
 import { t } from '../i18n';
 import type { GameSimulation } from './simulation';
 
@@ -68,15 +70,12 @@ export function scanDossierEncounters(sim: GameSimulation, dt: number): void {
   for (const e of sim.enemyPool.items) {
     if (!e.active) continue;
     const range = e.radius > 40 ? 1250 : 980;
-    if (Math.hypot(e.x - p.x, e.y - p.y) <= range) {
-      discoverDossier(sim, `enemy:${e.kind}`);
-    }
+    if (Math.hypot(e.x - p.x, e.y - p.y) <= range) discoverDossier(sim, `enemy:${e.kind}`);
   }
 
   // Encounter NPCs: Rebel scouts & rival-clan pilots
   for (const n of sim.encounters.pilots) {
-    if (n.hp <= 0) continue;
-    if (Math.hypot(n.x - p.x, n.y - p.y) > 950) continue;
+    if (n.hp <= 0 || Math.hypot(n.x - p.x, n.y - p.y) > 950) continue;
     if (n.isRebel) discoverDossier(sim, 'unit:rebel_scout');
     else if (n.species !== pSp) discoverDossier(sim, `rival:${n.heroId}`);
   }
@@ -94,9 +93,7 @@ export function scanDossierEncounters(sim: GameSimulation, dt: number): void {
 
   // Weather hazards (radioactive debris, lightning, solar beam)
   for (const d of sim.weather.radDebris) {
-    if (d.active && Math.hypot(d.x - p.x, d.y - p.y) <= 950) {
-      discoverDossier(sim, `hazard:${d.spriteKey}`);
-    }
+    if (d.active && Math.hypot(d.x - p.x, d.y - p.y) <= 950) discoverDossier(sim, `hazard:${d.spriteKey}`);
   }
   for (const s of sim.weather.lightningStrikes) {
     if (s.active && Math.hypot(s.x - p.x, s.y - p.y) <= 980) discoverDossier(sim, 'hazard:lightning');
@@ -124,6 +121,18 @@ export function isDossierClaimable(ds: DossierState, id: string): boolean {
   return !!ds.discovered[id] && !ds.claimed[id];
 }
 
+export function hasEntryMeta(entry: DossierEntry): boolean {
+  return !!(entry.enemyKind && !ENEMY_ARCHETYPES[entry.enemyKind].isMunition);
+}
+
+export function isEntryMetaUnlocked(sim: GameSimulation, entry: DossierEntry): boolean {
+  return hasEntryMeta(entry) && isDossierDiscovered(sim.dossier, entry.id);
+}
+
+export function isEntryMetaClaimable(sim: GameSimulation, entry: DossierEntry): boolean {
+  return isEntryMetaUnlocked(sim, entry) && !!entry.enemyKind && isMetaClaimable(sim.meta, entry.enemyKind);
+}
+
 export function countDiscoveredDossier(sim: GameSimulation): number {
   let n = 0;
   for (const e of getDossierEntries(sim.heroId)) if (sim.dossier.discovered[e.id]) n++;
@@ -136,6 +145,19 @@ export function countClaimableDossier(sim: GameSimulation): number {
     if (sim.dossier.discovered[e.id] && !sim.dossier.claimed[e.id]) n++;
   }
   return n;
+}
+
+/** Counts ready procedural Meta milestones ONLY for entries already discovered in the Dossier. */
+export function countClaimableUnlockedMeta(sim: GameSimulation): number {
+  let n = 0;
+  for (const e of getDossierEntries(sim.heroId)) {
+    if (isEntryMetaClaimable(sim, e)) n++;
+  }
+  return n;
+}
+
+export function countTotalArchiveClaimable(sim: GameSimulation): number {
+  return countClaimableDossier(sim) + countClaimableUnlockedMeta(sim);
 }
 
 export function claimDossierEntry(sim: GameSimulation, id: string): boolean {
@@ -153,10 +175,36 @@ export function claimDossierEntry(sim: GameSimulation, id: string): boolean {
   return true;
 }
 
+/** Claims a procedural Meta milestone reward for a discovered enemy entry. */
+export function claimMetaForEntry(sim: GameSimulation, kind: EnemyKind): boolean {
+  if (!isDossierDiscovered(sim.dossier, `enemy:${kind}`)) return false;
+  const reward = claimMetaMilestone(sim.meta, kind);
+  if (!reward) return false;
+  sim.player.rivets += reward.rivets;
+  sim.sortie.rivetsEarned += reward.rivets;
+  sim.grantPilotXp(reward.xp);
+  for (const it of reward.items) {
+    sim.inventory.items[it.id] = (sim.inventory.items[it.id] ?? 0) + it.qty;
+  }
+  sim.events.push({ type: 'skill_fx', fx: 'tactical' });
+  return true;
+}
+
 export function claimAllDossierRewards(sim: GameSimulation): number {
   let count = 0;
   for (const e of getDossierEntries(sim.heroId)) {
     if (claimDossierEntry(sim, e.id)) count++;
+  }
+  return count;
+}
+
+/** Claims every ready Discovery Reward and unlocked Meta Quest reward in the Archive. */
+export function claimAllArchiveRewards(sim: GameSimulation): number {
+  let count = claimAllDossierRewards(sim);
+  for (const e of getDossierEntries(sim.heroId)) {
+    if (hasEntryMeta(e) && e.enemyKind && isDossierDiscovered(sim.dossier, e.id)) {
+      while (claimMetaForEntry(sim, e.enemyKind)) count++;
+    }
   }
   return count;
 }

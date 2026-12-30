@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.28.1-alpha] - 2026-12-30
+### Simplificado e Unificado
+- **Remoção total da aba/interface separada de Metas (`src/ui/metaMissionsModal.ts` removido):**
+  - Agora **não existe mais aba ou painel separado de `Metas de Caça`**. O **Arquivo da Aliança** abre direto no livro aberto com cabeçalho limpo (`Arquivo da Aliança`, `Resgatar Tudo` e `Fechar`).
+  - **Desbloqueio conjunto (`src/core/dossierSystem.ts`, `src/core/simulation.ts`, `src/gm/gmPanel.ts`):** descobrir ou abater uma ameaça libera **simultaneamente** a ficha do Dossiê e sua **Meta de Caça progressiva** (`10 → 100 → 1.000...`). Entradas ainda não descobertas exibem **`Meta de Caça · Bloqueada`** e não geram `!` no HUD.
+  - **Recompensa dupla na mesma página (`src/ui/dossierPages.ts`, `src/ui/dossierModal.ts`, `src/ui/dossierBookPages.css`, `src/ui/dossierStyles.css`, `src/ui/dossierPlateStyles.css`):** cada ficha traz a **`Recompensa de Descoberta`** (`Resgatar`) e, logo abaixo para inimigos elegíveis, o bloco completo de **`Meta de Caça`** com barra de progresso, recompensas em Rebites/XP/itens e botão **`Resgatar Meta`**, além do contador compacto `#01 · abates/alvo` direto no índice do arquivo.
+
 ## [0.28.0-alpha] - 2026-12-30
 ### Adicionado e Redesenhado
 - **Arquivo da Aliança — Livro Aberto Ultra-Secreto (`src/ui/dossierVisuals.ts`, `src/ui/dossierPages.ts`, `src/ui/dossierModal.ts`, `src/ui/dossierStyles.css`, `src/ui/dossierPlateStyles.css`, `src/ui/dossierBookPages.css`, `src/i18n/dossier-*.json`):**

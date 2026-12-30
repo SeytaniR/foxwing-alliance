@@ -1,14 +1,17 @@
 import type { GameSimulation } from '../core/simulation';
 import {
   claimDossierEntry,
+  claimMetaForEntry,
+  hasEntryMeta,
   isDossierClaimable,
-  isDossierDiscovered
+  isDossierDiscovered,
+  isEntryMetaClaimable
 } from '../core/dossierSystem';
 import { PRESTIGE_META, type DossierCategory, type DossierEntry } from '../data/dossierData';
 import { ENEMY_ARCHETYPES } from '../data/enemies';
 import { getHeroDef } from '../data/heroes';
 import { ITEMS } from '../data/items';
-import { getMetaTarget } from '../data/metaMissions';
+import { getMetaReward, getMetaTarget } from '../data/metaMissions';
 import { hasKey, t } from '../i18n';
 import type { SpriteBank } from '../render/spriteBaker';
 import {
@@ -18,7 +21,6 @@ import {
   formatArchiveNum,
   makeSpecimenEl
 } from './dossierVisuals';
-import { grantMetaReward } from './metaMissionsModal';
 
 declare const __APP_VERSION__: string;
 
@@ -96,7 +98,46 @@ export function renderDossierLeftPage(
   return page;
 }
 
-/** Renders the right aged-parchment page: classified report sheet, inline Meta bar, discovery reward, and index drawer. */
+function buildMetaBoxHtml(sim: GameSimulation, entry: DossierEntry, unlocked: boolean): string {
+  if (!hasEntryMeta(entry) || !entry.enemyKind) return '';
+  if (!unlocked) {
+    return `
+      <div class="fw-meta-box locked">
+        <div class="fw-meta-box-top"><span>${t('dossier.meta_locked_title')}</span></div>
+        <p class="fw-meta-locked-desc">${t('dossier.meta_locked_desc')}</p>
+      </div>
+    `;
+  }
+  const k = entry.enemyKind;
+  const claimedTier = sim.meta.claimed[k] ?? 0;
+  const kills = sim.meta.kills[k] ?? 0;
+  const target = getMetaTarget(claimedTier);
+  const pct = Math.min(100, Math.round((kills / target) * 100));
+  const ready = kills >= target;
+  const rwd = getMetaReward(k, claimedTier);
+  const mItems = rwd.items.map((it) => `<span class="fw-meta-chip"><img src="${ITEMS[it.id].icon}" alt="" />x${it.qty}</span>`).join('');
+  return `
+    <div class="fw-meta-box${ready ? ' ready' : ''}">
+      <div class="fw-meta-box-top">
+        <span>${t('dossier.meta_box_title', { m: claimedTier + 1, n: target.toLocaleString() })}</span>
+        <strong>${kills.toLocaleString()} / ${target.toLocaleString()}</strong>
+      </div>
+      <div class="fw-meta-track-bar"><i style="width:${pct}%"></i></div>
+      <div class="fw-meta-box-bot">
+        <div class="fw-meta-rewards">
+          <span class="fw-meta-chip rivet"><img src="assets/ui/rivet_icon.png?v=${__APP_VERSION__}" alt="" />+${rwd.rivets.toLocaleString()}</span>
+          <span class="fw-meta-chip xp">+${rwd.xp.toLocaleString()} ${t('dossier.xp_label')}</span>
+          ${mItems}
+        </div>
+        ${ready
+          ? `<button type="button" class="fw-btn small fw-meta-claim" data-claim-meta="${k}">${t('dossier.claim_meta')}</button>`
+          : `<span class="fw-meta-box-pct">${pct}%</span>`}
+      </div>
+    </div>
+  `;
+}
+
+/** Renders the right aged-parchment page: report sheet, Discovery Reward, full Meta Quest box, and archive index. */
 export function renderDossierRightPage(
   sim: GameSimulation,
   sprites: SpriteBank,
@@ -111,7 +152,6 @@ export function renderDossierRightPage(
     onRender(scrollMobileTop: boolean): void;
     onSelect(id: string): void;
     onFilter(filter: DossierFilter): void;
-    onJumpMeta(): void;
   }
 ): HTMLElement {
   const page = document.createElement('section');
@@ -122,31 +162,6 @@ export function renderDossierRightPage(
   const fbKind = entry.fallbackKind ?? 'enemy';
   const desc = unlocked ? resolveText(entry.descKey, `dossier.fallback.${fbKind}.desc`) : t('dossier.unknown_desc');
   const tip = unlocked ? resolveText(entry.tipKey, `dossier.fallback.${fbKind}.tip`) : t('dossier.unknown_tip');
-
-  let inlineMetaHtml = '';
-  const hasMeta = !!(entry.enemyKind && !ENEMY_ARCHETYPES[entry.enemyKind].isMunition);
-  if (hasMeta && entry.enemyKind) {
-    const k = entry.enemyKind;
-    const claimedTier = sim.meta.claimed[k] ?? 0;
-    const kills = sim.meta.kills[k] ?? 0;
-    const target = getMetaTarget(claimedTier);
-    const pct = Math.min(100, Math.round((kills / target) * 100));
-    const ready = kills >= target;
-    inlineMetaHtml = `
-      <div class="fw-inline-meta${ready ? ' ready' : ''}">
-        <div class="fw-inline-meta-top">
-          <span>${t('dossier.inline_meta', { m: claimedTier + 1 })}</span>
-          <strong>${kills.toLocaleString()} / ${target.toLocaleString()}</strong>
-        </div>
-        <div class="fw-inline-meta-row">
-          <div class="fw-ledger-bar"><i style="width:${pct}%"></i></div>
-          ${ready
-            ? `<button type="button" class="fw-btn small fw-meta-claim" data-inline-meta="${k}">${t('dossier.claim_meta')}</button>`
-            : `<button type="button" class="fw-ledger-link" data-jump-meta="1">${t('dossier.section_meta')} &rsaquo;</button>`}
-        </div>
-      </div>
-    `;
-  }
 
   const itemsHtml = entry.reward.items.map((it) =>
     `<span class="fw-meta-chip"><img src="${ITEMS[it.id].icon}" alt="" />x${it.qty}</span>`
@@ -163,7 +178,6 @@ export function renderDossierRightPage(
         <div class="fw-report-tip-lbl">${t('dossier.tip_label')}</div>
         <p>${tip}</p>
       </div>
-      ${inlineMetaHtml}
       <div class="fw-report-reward">
         <div class="fw-report-reward-blk">
           <div class="fw-report-reward-lbl">${t('dossier.reward_label')}</div>
@@ -175,6 +189,7 @@ export function renderDossierRightPage(
         </div>
         <div class="fw-report-act"></div>
       </div>
+      ${buildMetaBoxHtml(sim, entry, unlocked)}
     </div>
     <div class="fw-index-section">
       <div class="fw-index-head">${t('dossier.index_header', { n: list.length })}</div>
@@ -201,10 +216,9 @@ export function renderDossierRightPage(
     actSlot.innerHTML = `<span class="fw-dos-status">${t('dossier.unknown_tag')}</span>`;
   }
 
-  page.querySelector('[data-inline-meta]')?.addEventListener('click', () => {
-    if (entry.enemyKind && grantMetaReward(sim, entry.enemyKind)) { cbs.onChanged(); cbs.onRender(false); }
+  page.querySelector('[data-claim-meta]')?.addEventListener('click', () => {
+    if (entry.enemyKind && claimMetaForEntry(sim, entry.enemyKind)) { cbs.onChanged(); cbs.onRender(false); }
   });
-  page.querySelector('[data-jump-meta]')?.addEventListener('click', () => cbs.onJumpMeta());
   page.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => {
     b.addEventListener('click', () => cbs.onFilter((b.dataset.tab as DossierFilter) || 'all'));
   });
@@ -212,7 +226,10 @@ export function renderDossierRightPage(
   const idxList = page.querySelector('.fw-index-list') as HTMLElement;
   list.forEach((item, i) => {
     const u = isDossierDiscovered(sim.dossier, item.id);
-    const c = isDossierClaimable(sim.dossier, item.id);
+    const hasAlert = isDossierClaimable(sim.dossier, item.id) || isEntryMetaClaimable(sim, item);
+    const codeExtra = u && hasEntryMeta(item) && item.enemyKind
+      ? ` · ${(sim.meta.kills[item.enemyKind] ?? 0).toLocaleString()}/${getMetaTarget(sim.meta.claimed[item.enemyKind] ?? 0).toLocaleString()}`
+      : '';
     const row = document.createElement('button');
     row.type = 'button';
     row.className = `fw-index-row p${item.prestige}${u ? ' unlocked' : ' locked'}${item.id === selectedId ? ' active' : ''}`;
@@ -221,9 +238,9 @@ export function renderDossierRightPage(
     thumbWrap.appendChild(makeSpecimenEl(item.visual, u ? t(item.nameKey) : t('dossier.unknown_name'), sprites, 32, !u));
     const info = document.createElement('span');
     info.className = 'fw-index-info';
-    info.innerHTML = `<span class="fw-index-code">#${formatArchiveNum(i + 1)}</span><span class="fw-index-name">${u ? t(item.nameKey) : t('dossier.unknown_name')}</span>`;
+    info.innerHTML = `<span class="fw-index-code">#${formatArchiveNum(i + 1)}${codeExtra}</span><span class="fw-index-name">${u ? t(item.nameKey) : t('dossier.unknown_name')}</span>`;
     row.append(thumbWrap, info);
-    if (c) {
+    if (hasAlert) {
       const alert = document.createElement('span');
       alert.className = 'fw-dos-alert';
       alert.textContent = '!';

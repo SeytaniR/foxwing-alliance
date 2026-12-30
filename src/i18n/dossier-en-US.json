@@ -98,8 +98,6 @@
   "dossier.hazard.honey_trap.tip": "Never stall inside resin near bosses; use Dash to regain dodging room.",
   "dossier.book_title": "Alliance Archive",
   "dossier.book_serial": "CLASSIFIED ARCHIVE · AIR COMMAND",
-  "dossier.section_dossier": "Dossier",
-  "dossier.section_meta": "Hunt Goals",
   "dossier.stamp_secret": "TOP SECRET",
   "dossier.stamp_logged": "CATALOGED",
   "dossier.stamp_claimed": "ARCHIVED",
@@ -111,9 +109,9 @@
   "dossier.page_counter": "Page {cur} / {tot}",
   "dossier.domain_air": "Airborne",
   "dossier.domain_ground": "Ground",
-  "dossier.inline_meta": "Hunt Goal #{m}",
+  "dossier.meta_box_title": "Hunt Goal #{m} · Target {n}",
+  "dossier.meta_locked_title": "Hunt Goal · Locked",
+  "dossier.meta_locked_desc": "Discover this threat to unlock its progressive Hunt Goal (10 → 100 → 1,000...).",
   "dossier.claim_meta": "Claim Goal",
-  "dossier.view_dossier": "View File",
-  "dossier.meta_summary": "{kills} kills · {ready} ready",
   "gm.dossier_sample": "Dossier: +7 Sample"
 }

@@ -30,7 +30,7 @@ import { ENEMY_ARCHETYPES, isGroundEnemy } from '../data/enemies';
 import { createMetaState, MetaMissionState, recordMetaKill } from '../data/metaMissions';
 import { grantAirshipVaultLoot, spawnVaultAirship, updateAirshipSystems } from './bossAirshipSystem';
 import { checkVeilBaseReturn, createVeilState, recordVeilPlayerBossDmg, updateVeilSystem } from './veilSystem';
-import { createDossierState, DossierState, scanDossierEncounters } from './dossierSystem';
+import { createDossierState, discoverDossier, DossierState, scanDossierEncounters } from './dossierSystem';
 import { t } from '../i18n';
 
 export class GameSimulation {
@@ -193,7 +193,7 @@ export class GameSimulation {
   private onKill = (x: number, y: number, xp: number, rivets = 0, isBoss = false, isMega = false, kind?: PooledEnemy['kind']): void => {
     const p = this.player; const gain = Math.max(1, Math.round(xp * this.stats.xpMult));
     p.kills++; this.sortie.kills++; if (isBoss) { this.sortie.bossKills++; if (kind === 'vault_airship') grantAirshipVaultLoot(this.inventory, p, getZoneAt(x, y, this.worldTier).ring, this.worldTier, x, y, this.cb); else rollEnemyLootDrops(isMega ? 'mega_boss' : 'boss', this.inventory, x, y, this.cb); }
-    if (kind && recordMetaKill(this.meta, kind)) this.events.push({ type: 'skill_fx', fx: 'tactical' });
+    if (kind) { discoverDossier(this, `enemy:${kind}`); if (recordMetaKill(this.meta, kind)) this.events.push({ type: 'skill_fx', fx: 'tactical' }); }
     recordAllyCombatKill(this.encounters, this.relationships, this.heroId);
     if (rivets > 0) { p.rivets += rivets; this.sortie.rivetsEarned += rivets; }
     this.grantPilotXp(gain);

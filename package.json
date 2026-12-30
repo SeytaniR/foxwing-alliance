@@ -1,7 +1,7 @@
 {
   "name": "foxwing-alliance",
   "private": true,
-  "version": "0.28.0-alpha",
+  "version": "0.28.1-alpha",
   "type": "module",
   "scripts": {
     "dev": "VITE_GM_MODE=true vite",

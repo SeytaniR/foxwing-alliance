@@ -9,8 +9,7 @@ import { getAlliedPilots, getInteractableEncounter } from '../core/encounterActi
 import { computeSquadRelationBuffs } from '../core/relationshipSystem';
 import { AMMO_DAMAGE_MULT, ITEMS } from '../data/items';
 import { MINING_TIERS } from '../data/miningStation';
-import { countClaimableMeta } from '../data/metaMissions';
-import { countClaimableDossier } from '../core/dossierSystem';
+import { countTotalArchiveClaimable } from '../core/dossierSystem';
 
 export interface WorldBannerEls {
   zoneBtn: HTMLButtonElement;
@@ -75,7 +74,7 @@ export function updateWorldAndBannerHud(
     }
   }
 
-  const totalClaim = countClaimableDossier(sim) + countClaimableMeta(sim.meta);
+  const totalClaim = countTotalArchiveClaimable(sim);
   const dKey = `${totalClaim}:${getLocale()}`;
   if (st.lastDossierKey !== dKey) {
     st.lastDossierKey = dKey;

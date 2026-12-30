@@ -28,13 +28,13 @@
 
 .fw-book-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 0 2px;
+  padding: 0 2px 8px;
   flex-shrink: 0;
 }
-.fw-book-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; padding-bottom: 7px; }
+.fw-book-title-wrap { display: flex; align-items: center; gap: 9px; min-width: 0; flex: 1; }
 .fw-dos-emblem { width: 46px; height: 46px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.65)); }
 .fw-book-title-meta { min-width: 0; flex: 1; }
 .fw-book-serial {
@@ -49,29 +49,7 @@
 .fw-book-prog { display: flex; align-items: center; gap: 7px; margin-top: 3px; font-size: 10px; font-weight: 700; color: #dfc99b; }
 .fw-book-prog .fw-meta-bar { max-width: 140px; height: 5px; background: rgba(0, 0, 0, 0.45); }
 
-.fw-book-bookmarks { display: flex; align-items: flex-end; gap: 5px; flex-shrink: 0; }
-.fw-book-tab {
-  position: relative; appearance: none; cursor: pointer;
-  padding: 7px 14px 8px; border-radius: 10px 10px 0 0;
-  border: 1.5px solid #9e7332; border-bottom: none;
-  background: linear-gradient(180deg, #4b331d, #2d1d10);
-  color: #d6bc8c; font-size: 12px; font-weight: 800; letter-spacing: 0.04em;
-  transition: background 0.14s, color 0.14s;
-}
-.fw-book-tab:hover { color: #fff2ce; }
-.fw-book-tab.active {
-  background: linear-gradient(180deg, #f6ecd2 0%, #ead8b2 100%);
-  border-color: #d4a852; color: #2b1a0c; z-index: 2; padding-bottom: 10px; margin-bottom: -2px;
-}
-.fw-book-tab-badge {
-  position: absolute; top: -7px; right: -5px; min-width: 16px; height: 16px; border-radius: 999px;
-  background: linear-gradient(180deg, #ffe26a, #e28612); color: #1f1103;
-  font-size: 10px; font-weight: 900; display: flex; align-items: center; justify-content: center;
-  border: 1.5px solid #fff3c0; box-shadow: 0 0 8px rgba(255, 198, 68, 0.78);
-  animation: fwMetaPulse 1.15s ease-in-out infinite alternate;
-}
-
-.fw-book-head-actions { display: flex; align-items: center; gap: 6px; padding-bottom: 7px; flex-shrink: 0; }
+.fw-book-head-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 .fw-book-close { background: linear-gradient(180deg, #4b301c, #2b1a0e); border-color: #b8883b; color: #f6e2b8; }
 
 .fw-book-body {

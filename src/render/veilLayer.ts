@@ -161,6 +161,8 @@ export class VeilLayer {
         const isAlly = v.mode === 'global_boss' || (v.mode === 'clan_vs_clan' && f.species === playerSp);
         const col = CLAN_META[f.species].hex;
         fxG.circle(f.x, f.y, 44).stroke({ width: isAlly ? 2.6 : 2.2, color: isAlly ? 0x58ffd2 : col, alpha: 0.78 });
+        if (f.aiLevel >= 4) fxG.circle(f.x, f.y, 38).stroke({ width: 1.6, color: f.aiLevel === 5 ? 0xffdf68 : 0xffaa44, alpha: 0.72 });
+        if (f.ai.dashTimer > 0) fxG.circle(f.x, f.y, 54).stroke({ width: 2.0, color: 0x98f6ff, alpha: 0.6 });
         drawEnemyArcHp(fxG, f.x, f.y, 50, f.hp / Math.max(1, f.maxHp));
       }
     }

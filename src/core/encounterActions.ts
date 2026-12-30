@@ -16,8 +16,15 @@ import {
   adjustRelation,
   getAllianceAcceptChance,
   getRelationScore,
+  getRelationTier,
   REL_DELTA
 } from './relationshipSystem';
+import {
+  AI_TIER_CONFIGS,
+  computePilotAiLevel,
+  createPilotAiRuntime,
+  type AiLevel
+} from '../data/pilotAiProfiles';
 
 export function getAlliedPilots(enc: EncounterState): NpcPilot[] {
   return enc.pilots.filter((n) => n.stance === 'ally');
@@ -58,7 +65,7 @@ export function spawnPilotEncounter(
   playerHeroId: HeroId,
   player: PlayerState,
   worldTier: number,
-  opts: { forceClan?: 'same' | 'enemy'; count?: number; dist?: number } = {},
+  opts: { forceClan?: 'same' | 'enemy'; count?: number; dist?: number; aiLevel?: AiLevel; forceHostile?: boolean } = {},
   cb?: SimCallbacks,
   rels?: Record<string, number>
 ): NpcPilot[] {
@@ -99,18 +106,21 @@ export function spawnPilotEncounter(
   const perpY = Math.cos(patrolAng);
   const groupId = enc.nextGroupId++;
   const zone = getZoneAt(player.x, player.y, worldTier);
-  const maxHp = Math.max(115, Math.round(Math.max(player.maxHp, 150) * (0.9 + zone.ring * 0.18)));
-  const xpValue = Math.round(65 + zone.enemyLevel * 8 + (worldTier - 1) * 30);
-  const rivetValue = 3 + zone.ring * 2 + (worldTier - 1) * 2;
-  const ambush = picked.some((h) => getRelationScore(rels, playerHeroId, h.id) <= -45);
+  const aiLevel = opts.aiLevel ?? computePilotAiLevel(zone.ring, worldTier, player.pilotLevel, false);
+  const tierMult = AI_TIER_CONFIGS[aiLevel].hpMult;
+  const maxHp = Math.round(Math.max(115, Math.round(Math.max(player.maxHp, 150) * (0.9 + zone.ring * 0.18))) * tierMult);
+  const xpValue = Math.round((65 + zone.enemyLevel * 8 + (worldTier - 1) * 30) * (0.8 + aiLevel * 0.16));
+  const rivetValue = 3 + zone.ring * 2 + (worldTier - 1) * 2 + Math.max(0, aiLevel - 2);
+  const ambush = !!opts.forceHostile || picked.some((h) => getRelationScore(rels, playerHeroId, h.id) <= -45);
   const spawned: NpcPilot[] = [];
 
   for (let i = 0; i < picked.length; i++) {
     const h = picked[i];
-    const sideOff = (i - (picked.length - 1) * 0.5) * 92;
-    const backOff = Math.abs(i - (picked.length - 1) * 0.5) * 44;
+    const sideOff = (i - (picked.length - 1) * 0.5) * 116;
+    const backOff = Math.abs(i - (picked.length - 1) * 0.5) * 52;
+    const id = enc.nextId++;
     const n: NpcPilot = {
-      id: enc.nextId++,
+      id,
       groupId,
       heroId: h.id,
       species: h.species,
@@ -132,7 +142,9 @@ export function spawnPilotEncounter(
       patrolAngle: patrolAng,
       xpValue,
       rivetValue,
-      formationSlot: 0
+      formationSlot: 0,
+      aiLevel,
+      ai: createPilotAiRuntime(id, h.id, aiLevel, false)
     };
     enc.pilots.push(n);
     spawned.push(n);
@@ -189,6 +201,11 @@ export function resolveOfferTeam(
       n.dismissed = false;
       n.formationSlot = slot;
       n.leftBase = Math.hypot(player.x, player.y) >= 420;
+      const tier = getRelationTier(getRelationScore(rels, playerHeroId, n.heroId));
+      if (tier === 'trusted' || tier === 'bonded') {
+        n.aiLevel = Math.min(5, n.aiLevel + 1) as AiLevel;
+        n.ai.level = n.aiLevel;
+      }
       if (rels) adjustRelation(rels, playerHeroId, n.heroId, sameClan ? REL_DELTA.joinSameClan : REL_DELTA.joinRival);
       cb?.spawnParticle('ring', n.x, n.y, 0, 0, 18, '#58ffd2', 0.45, 72);
       cb?.spawnFloat(n.x, n.y - 30, t('enc.ally_joined', { name: t(getHeroDef(n.heroId).nameKey) }), '#7affdf');

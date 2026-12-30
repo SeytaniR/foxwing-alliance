@@ -1,5 +1,6 @@
 import { createDefaultBuild, type AircraftBuild } from '../data/modules';
 import type { HeroId, HeroSpecies } from '../data/heroes';
+import type { AiLevel, PilotAiRuntime } from '../data/pilotAiProfiles';
 
 export type NpcStance = 'neutral' | 'ally' | 'hostile';
 
@@ -30,6 +31,8 @@ export interface NpcPilot {
   missionTag?: 'raid' | 'sweep' | 'rebel' | 'airship_rebel' | 'airship_rival';
   isRebel?: boolean;
   customLabel?: string;
+  aiLevel: AiLevel;
+  ai: PilotAiRuntime;
 }
 
 export interface EncounterState {

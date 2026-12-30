@@ -17,6 +17,7 @@ import type { GameSimulation } from './simulation';
 import { createVeilState, GLOBAL_BOSS_POOL, VEIL_MIN_PILOT_LEVEL, type VeilMode } from './veilTypes';
 import { finishVeilMatch, recordVeilPlayerBossDmg, setupVeilFighters, stepVeilCombat } from './veilCombat';
 import { scanDossierEncounters } from './dossierSystem';
+import { createPilotAiRuntime } from '../data/pilotAiProfiles';
 
 export { createVeilState, finishVeilMatch, recordVeilPlayerBossDmg };
 
@@ -81,7 +82,8 @@ export function acceptVeilInvite(sim: GameSimulation): void {
     x: p.x + px * ((i - 1) * 78) - Math.cos(ang) * (58 + (i === 1 ? 30 : 0)),
     y: p.y + py * ((i - 1) * 78) - Math.sin(ang) * (58 + (i === 1 ? 30 : 0)),
     angle: ang, speed: 260, bank: 0, hp: 100, maxHp: 100, radius: 34, flash: 0, fireCd: 1,
-    strafePhase: 0, alive: true, kills: 0, damageDealt: 0, build: buildNpcAircraftForHero(h.id)
+    strafePhase: 0, alive: true, kills: 0, damageDealt: 0, build: buildNpcAircraftForHero(h.id),
+    aiLevel: 3, ai: createPilotAiRuntime(100 + i, h.id, 3, false)
   }));
   sim.events.push({ type: 'boss_beam' }, { type: 'shake', mag: 7, dur: 0.4 });
 }

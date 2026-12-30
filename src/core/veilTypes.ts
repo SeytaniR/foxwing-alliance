@@ -2,6 +2,7 @@ import type { AircraftBuild } from '../data/modules';
 import type { HeroId, HeroSpecies } from '../data/heroes';
 import type { EnemyKind } from '../data/enemies';
 import type { ItemId } from '../data/items';
+import type { AiLevel, PilotAiRuntime } from '../data/pilotAiProfiles';
 
 export type VeilMode = 'clan_vs_clan' | 'free_for_all' | 'global_boss';
 export type VeilStage = 'idle' | 'entering' | 'warping' | 'countdown' | 'active' | 'phase_break' | 'ended';
@@ -37,6 +38,8 @@ export interface VeilFighter {
   kills: number;
   damageDealt: number;
   build: AircraftBuild;
+  aiLevel: AiLevel;
+  ai: PilotAiRuntime;
 }
 
 export interface VeilInvite {

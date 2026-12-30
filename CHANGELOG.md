@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.27.0-alpha] - 2026-12-30
+### Adicionado e Melhorado
+- **IA de Pilotos Avançada — Anti-Agrupamento (Boids), Personalidades Ocultas e 5 Níveis (`src/data/pilotAiProfiles.ts`, `src/core/pilotAiBrain.ts`, `src/core/pilotAiCombat.ts`):**
+  - **Fim dos aviões acavalados (Boids Separation):** todo piloto ativo mantém bolha de separação (`138px`, empurrão quadrático + reforço de pânico abaixo de `84px` + desvios tangenciais determinísticos) e ocupa **setores angulares únicos por ângulo áureo**, raios e direções CW/CCW próprios — especialmente visível com 15 pilotos enfrentando o **Boss Global**.
+  - **6 personalidades ocultas fiéis à lore dos 16 pilotos:** `kamikaze` (Kira, Ragnar, Tauron — mergulhos agressivos e fúria com HP baixo), `aggressor` (Fenrik, Valkor, Zephira), `flanker` (Lyra, Sable, Pip — inversões e zigue-zague), `sniper` (Aquila, Nivalis — perímetro longo e tiros preditivos), `defensive` (Boreas, Aurelia, Valerius — desvio forte e proteção) e `tactician` (Vespera, Orin — troca de setor se cercado). Rebeldes recebem estilos distribuídos deterministicamente.
+  - **5 níveis de habilidade de IA (`1–5`):** escalam antecipação de mira (`leadFactor 0.20 → 0.98`), percepção de desvio de projéteis (`110 → 285px`), **Dash tático evasivo/ofensivo** (Nv. 3+), velocidade, giro, rajadas, HP e **uso de armas laterais infinitas** (Tesla, Lança-Chamas, Micro-Mísseis e Canhões de Asa a partir do Nv. 3).
+  - **Aliados inteligentes e zero fogo amigo no Véu:** asas aliadas quebram formação para flanquear ameaças próximas e depois retornam sem sobrepor; trava `p.targetId < 200` em `src/core/combatSystems.ts` impede que tiros de pilotos NPC do Boss Global machuquem o jogador ou dupliquem colisão.
+  - Halo interno dourado/âmbar em pilotos **Ás/Lenda (Nv. 4–5)** e anel ciano durante Dash em `src/render/encounterLayer.ts` e `src/render/veilLayer.ts`, além de bônus `+1 Nível de IA` ao recrutar aliados `Confiável`/`Laço de Asa`.
+  - Botão QA `+ Esquadrão Ás (Nv.5)` adicionado em `src/gm/gmPanel.ts` (removido no build de produção).
+
 ## [0.26.0-alpha] - 2026-12-30
 ### Adicionado e Ajustado
 - **Canhão Tesla movido para Armas Laterais (`src/data/modules.ts`, `src/core/combatSystems.ts`, `src/render/spriteBaker.ts`, `src/core/encounterTypes.ts`, `src/core/encounterSystem.ts`, `src/ui/menuStyles.css`):**

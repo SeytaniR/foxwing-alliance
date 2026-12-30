@@ -126,7 +126,7 @@ export class GameSimulation {
     this.recall.active = false; this.recall.timer = 0; resetSkillRuntimeState(this.skills);
     resetSortieAtBase(this.player, this.sortie, this.stats.cruiseSpeed, this.cb);
   }
-  spawnEncounter(clan: 'same' | 'enemy', count = 1): void { spawnPilotEncounter(this.encounters, this.heroId, this.player, this.worldTier, { forceClan: clan, count, dist: 270 }, this.cb, this.relationships); }
+  spawnEncounter(clan: 'same' | 'enemy', count = 1, aiLevel?: import('../data/pilotAiProfiles').AiLevel, forceHostile = false): void { spawnPilotEncounter(this.encounters, this.heroId, this.player, this.worldTier, { forceClan: clan, count, dist: forceHostile ? 420 : 270, aiLevel, forceHostile }, this.cb, this.relationships); }
   useWeldKit(): boolean { const r = useWeldingKit(this.inventory, this.player, this.build, this.getDockContext().kind === 'base', this.cb, this.veil.active); if (r.crossedRepair) this.recomputeStats(false); return r.used; }
   cycleAmmo(): void { cycleEquippedAmmo(this.inventory); this.events.push({ type: 'skill_fx', fx: 'tactical' }); }
   getDockContext(): DockContext { return getDockContext(this.player, this.pois); }

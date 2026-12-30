@@ -1,10 +1,13 @@
-import { angleDiff, clamp, lerp } from './math';
+import { clamp } from './math';
 import { t } from '../i18n';
 import { ENEMY_ARCHETYPES, isGroundEnemy, type EnemyKind } from '../data/enemies';
 import { HERO_SPECIES, HEROES, getHeroDef, type HeroSpecies } from '../data/heroes';
+import { AI_TIER_CONFIGS, computePilotAiLevel, createPilotAiRuntime, type AiLevel } from '../data/pilotAiProfiles';
 import { buildNpcAircraftForHero } from './encounterTypes';
 import { spawnSparks, type SimCallbacks } from './enemyHelpers';
 import { spawnEnemyFromPool } from './enemySystems';
+import { stepPilotFlightAi, type AiNeighbor, type AiTarget } from './pilotAiBrain';
+import { firePilotAiWeapons } from './pilotAiCombat';
 import type { GameSimulation } from './simulation';
 import { finishVeilMatch } from './veilResults';
 import {
@@ -44,6 +47,7 @@ export function setupVeilFighters(sim: GameSimulation, mode: VeilMode, phase: 1 
   sim.player.kbVx = 0; sim.player.kbVy = 0; sim.player.hooked = false;
 
   const baseNpcHp = Math.max(1200, Math.round(Math.max(sim.stats.maxHp, 160) * 0.92 * hpMult));
+  const baseAiLvl = computePilotAiLevel(2, sim.worldTier, sim.player.pilotLevel, false);
   const corners: Array<[number, number]> = [[-1360, -1360], [1360, -1360], [-1360, 1360], [1360, 1360]];
   const spawnList = mode === 'clan_vs_clan' && phase === 2 && finalists?.length === 2
     ? HEROES.filter((h) => finalists.includes(h.species))
@@ -60,8 +64,8 @@ export function setupVeilFighters(sim: GameSimulation, mode: VeilMode, phase: 1 
       const [cx, cy] = phase === 2 ? (cIdx === 0 ? [-1240, 0] : [1240, 0]) : corners[Math.max(0, cIdx) % 4];
       const baseA = Math.atan2(-cy, -cx);
       const px = -Math.sin(baseA); const py = Math.cos(baseA);
-      x = cx + px * ((slot - 1.5) * 86) - Math.cos(baseA) * (slot % 2) * 58;
-      y = cy + py * ((slot - 1.5) * 86) - Math.sin(baseA) * (slot % 2) * 58;
+      x = cx + px * ((slot - 1.5) * 102) - Math.cos(baseA) * (slot % 2) * 68;
+      y = cy + py * ((slot - 1.5) * 102) - Math.sin(baseA) * (slot % 2) * 68;
       ang = baseA;
     } else if (mode === 'free_for_all') {
       const a = (i / spawnList.length) * Math.PI * 2;
@@ -73,12 +77,17 @@ export function setupVeilFighters(sim: GameSimulation, mode: VeilMode, phase: 1 
     if (h.id === sim.heroId) {
       sim.player.x = x; sim.player.y = y; sim.player.angle = ang;
     } else {
+      const fId = 200 + i;
+      const aiLevel = clamp(baseAiLvl + ((i % 3) - 1), 2, 5) as AiLevel;
+      const fMaxHp = Math.round(baseNpcHp * (0.88 + AI_TIER_CONFIGS[aiLevel].hpMult * 0.14));
+      const sectorAng = (i / spawnList.length) * Math.PI * 2;
       v.fighters.push({
-        id: 200 + i, heroId: h.id, species: h.species,
+        id: fId, heroId: h.id, species: h.species,
         team: mode === 'clan_vs_clan' ? h.species : (mode === 'global_boss' ? 'alliance' : `f_${i}`),
-        x, y, angle: ang, speed: 225, bank: 0, hp: baseNpcHp, maxHp: baseNpcHp, radius: 34,
-        flash: 0, fireCd: 0.4 + Math.random() * 0.6, strafePhase: Math.random() * 6.28,
-        alive: true, kills: 0, damageDealt: 0, build: buildNpcAircraftForHero(h.id)
+        x, y, angle: ang, speed: 225, bank: 0, hp: fMaxHp, maxHp: fMaxHp, radius: 34,
+        flash: 0, fireCd: 0.35 + Math.random() * 0.55, strafePhase: Math.random() * 6.28,
+        alive: true, kills: 0, damageDealt: 0, build: buildNpcAircraftForHero(h.id),
+        aiLevel, ai: createPilotAiRuntime(fId, h.id, aiLevel, false, sectorAng)
       });
     }
   }
@@ -156,43 +165,42 @@ export function stepVeilCombat(dt: number, sim: GameSimulation, cb: SimCallbacks
     v.spectateId = mate ? mate.id : 0;
   }
 
-  // Update AI fighters (Tournament dogfights or Global Boss co-op DPS)
+  // Shared neighbor list for Boids anti-clumping separation
+  const neighbors: AiNeighbor[] = [];
+  if (v.playerAlive) neighbors.push({ id: -1, x: p.x, y: p.y, radius: 22 });
+  for (const f of v.fighters) if (f.alive) neighbors.push({ id: f.id, x: f.x, y: f.y, radius: f.radius });
+
+  // Update AI fighters with varied personalities, skill tiers & zero-clumping Boids
   const boss = v.mode === 'global_boss' ? sim.enemyPool.items.find((o) => o.active && !o.defeated && o.id === v.bossId) : undefined;
+  const bounds = { centerX: 0, centerY: 0, maxRadius: v.mode === 'global_boss' ? v.arenaRadius - 200 : Math.max(160, v.stormRadius - 95) };
   for (const f of v.fighters) {
     if (!f.alive) continue;
-    f.flash = Math.max(0, f.flash - dt * 5); f.fireCd -= dt; f.strafePhase += dt;
-    let tx = 0; let ty = 0; let tgtR = 0; let hasTgt = false;
-    if (v.mode === 'global_boss' && boss) { tx = boss.x; ty = boss.y; hasTgt = true; }
-    else {
+    f.flash = Math.max(0, f.flash - dt * 5); f.fireCd = Math.max(0, f.fireCd - dt); f.strafePhase += dt;
+    let tgt: AiTarget | null = null;
+    if (v.mode === 'global_boss' && boss) {
+      tgt = { x: boss.x, y: boss.y, vx: boss.vx, vy: boss.vy, radius: boss.radius };
+    } else {
       let best = Infinity;
-      if (v.playerAlive && pTeam !== f.team) { const d = (p.x - f.x) ** 2 + (p.y - f.y) ** 2; best = d; tx = p.x; ty = p.y; hasTgt = true; }
+      if (v.playerAlive && pTeam !== f.team) {
+        best = (p.x - f.x) ** 2 + (p.y - f.y) ** 2;
+        tgt = { x: p.x, y: p.y, vx: Math.cos(p.angle) * p.speed, vy: Math.sin(p.angle) * p.speed, radius: 22 };
+      }
       for (const o of v.fighters) {
         if (!o.alive || o.team === f.team) continue;
         const d = (o.x - f.x) ** 2 + (o.y - f.y) ** 2;
-        if (d < best) { best = d; tx = o.x; ty = o.y; hasTgt = true; }
+        if (d < best) { best = d; tgt = { x: o.x, y: o.y, vx: Math.cos(o.angle) * o.speed, vy: Math.sin(o.angle) * o.speed, radius: o.radius }; }
       }
     }
-    const distC = Math.hypot(f.x, f.y);
-    const outStorm = v.mode !== 'global_boss' && distC > v.stormRadius - 120;
-    const desired = outStorm ? Math.atan2(-f.y, -f.x) : (hasTgt ? Math.atan2(ty - f.y, tx - f.x) + (f.id % 2 === 0 ? 0.55 : -0.55) * (Math.hypot(tx - f.x, ty - f.y) < 320 ? 1.8 : 0.45) : Math.atan2(-f.y, -f.x));
-    const turn = clamp(angleDiff(f.angle, desired) * 3.8, -3.1, 3.1);
-    f.angle += turn * dt; f.bank = lerp(f.bank, clamp(turn / 3.1, -1, 1), Math.min(1, dt * 8));
-    f.x += Math.cos(f.angle) * f.speed * dt; f.y += Math.sin(f.angle) * f.speed * dt;
-    if (hasTgt && f.fireCd <= 0) {
-      const aim = Math.atan2(ty - f.y, tx - f.x);
-      if (Math.hypot(tx - f.x, ty - f.y) < 760) {
-        f.fireCd = v.mode === 'global_boss' ? 0.34 : 0.55;
-        const pr = sim.projPool.acquire();
-        if (pr) {
-          pr.fromPlayer = f.team === pTeam && v.mode === 'clan_vs_clan'; pr.kind = 'tracer';
-          pr.x = f.x + Math.cos(aim) * 26; pr.y = f.y + Math.sin(aim) * 26; pr.x0 = pr.x; pr.y0 = pr.y; pr.tx = pr.x; pr.ty = pr.y;
-          pr.angle = aim; pr.speed = 640; pr.vx = Math.cos(aim) * 640; pr.vy = Math.sin(aim) * 640;
-          pr.damage = Math.max(18, Math.round(sim.stats.dmgMult * (v.mode === 'global_boss' ? 52 : 28)));
-          pr.radius = 5; pr.life = 0; pr.maxLife = 1.25; pr.z = 1; pr.vz = f.id; pr.targetId = f.id; pr.hitChecked = false; pr.flybyDone = false;
-        }
-      }
-    }
-    void tgtR;
+    stepPilotFlightAi(
+      dt, f, tgt, neighbors, sim.projPool,
+      (pr) => pr.targetId !== f.id && (v.mode === 'global_boss' ? (!pr.fromPlayer && pr.targetId < 200) : (pr.targetId === 0 ? pTeam !== f.team : (v.fighters.find((x) => x.id === pr.targetId)?.team ?? '') !== f.team)),
+      228, cb, bounds
+    );
+    const dmgBase = Math.max(18, Math.round(sim.stats.dmgMult * (v.mode === 'global_boss' ? 46 : 26)));
+    firePilotAiWeapons(dt, f, f.build, tgt, sim.projPool, {
+      fromPlayer: f.team === pTeam && v.mode === 'clan_vs_clan',
+      targetId: f.id, baseDmg: dmgBase, friendlySpeedBoost: true, maxRange: v.mode === 'global_boss' ? 880 : 780
+    });
   }
 
   // Resolve Veil projectile collisions (exact team check — zero friendly fire in Clan vs Clan!)

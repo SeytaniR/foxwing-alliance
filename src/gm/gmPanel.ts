@@ -72,6 +72,7 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.enc_clan'), (s) => s.spawnEncounter('same', 1));
   mk(t('gm.enc_rival'), (s) => s.spawnEncounter('enemy', 1));
   mk(t('gm.enc_rival_squad'), (s) => s.spawnEncounter('enemy', 2));
+  mk(t('gm.enc_ace_squad'), (s) => s.spawnEncounter('enemy', 3, 5, true));
   mk(t('gm.spawn_mining_ally'), (s) => { spawnMiningStation(s, { forceSameClan: true, forceTier: MINING_TIER_ORDER[miningTierIdx++ % MINING_TIER_ORDER.length], dist: 380 }); });
   mk(t('gm.spawn_mining_rival'), (s) => { spawnMiningStation(s, { forceSameClan: false, forceTier: MINING_TIER_ORDER[miningTierIdx++ % MINING_TIER_ORDER.length], dist: 380 }); });
   mk(t('gm.rel_up'), (s) => { shiftAllRelations(s.relationships, s.heroId, 25, false); onBuildChange(); });

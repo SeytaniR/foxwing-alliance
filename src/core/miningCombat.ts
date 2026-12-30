@@ -8,6 +8,7 @@ import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import { spawnSparks, type SimCallbacks } from './enemyHelpers';
 import { buildNpcAircraftForHero, type EncounterState, type NpcPilot } from './encounterTypes';
 import { getRelationScore } from './relationshipSystem';
+import { AI_TIER_CONFIGS, computePilotAiLevel, createPilotAiRuntime } from '../data/pilotAiProfiles';
 import type { MiningStation } from './miningTypes';
 
 function shootEnemyProj(
@@ -199,15 +200,18 @@ export function spawnRebelFighter(
   const candidates = HEROES.filter((h) => clanPool ? h.species === clanPool : h.id !== playerHeroId);
   const hero = heroOverride ? getHeroDef(heroOverride) : candidates[Math.floor(Math.random() * candidates.length)] ?? HEROES[0];
   const z = getZoneAt(x, y, worldTier);
-  const hpBase = Math.round((240 + z.ring * 75) * (1 + (worldTier - 1) * 0.35) * (tag === 'raid' ? 0.78 : 0.58));
+  const aiLevel = computePilotAiLevel(z.ring, worldTier, 1 + z.ring * 4, true);
+  const hpBase = Math.round((240 + z.ring * 75) * (1 + (worldTier - 1) * 0.35) * (tag === 'raid' ? 0.78 : 0.58) * AI_TIER_CONFIGS[aiLevel].hpMult);
+  const id = enc.nextId++;
   const npc: NpcPilot = {
-    id: enc.nextId++, groupId: enc.nextGroupId++, heroId: hero.id, species: hero.species,
+    id, groupId: enc.nextGroupId++, heroId: hero.id, species: hero.species,
     stance: 'hostile', dismissed: true, leftBase: false,
     build: buildOverride ?? buildNpcAircraftForHero(hero.id),
     x, y, angle, speed: 220, bank: 0, hp: hpBase, maxHp: hpBase, radius: 34, flash: 0,
     fireCd: 0.9 + Math.random() * 0.5, strafePhase: Math.random() * 6.28, patrolAngle: angle,
     xpValue: Math.round(58 + z.ring * 20), rivetValue: Math.round(3 + z.ring * 2),
-    formationSlot: 0, missionTag: tag, isRebel: true
+    formationSlot: 0, missionTag: tag, isRebel: true,
+    aiLevel, ai: createPilotAiRuntime(id, hero.id, aiLevel, true)
   };
   enc.pilots.push(npc);
   return npc;
@@ -222,15 +226,18 @@ export function spawnRivalLooter(
   if (haters.length === 0) return null;
   const hero = haters[Math.floor(Math.random() * haters.length)];
   const z = getZoneAt(x, y, worldTier);
-  const hpBase = Math.round((290 + z.ring * 95) * (1 + (worldTier - 1) * 0.35));
+  const aiLevel = computePilotAiLevel(z.ring, worldTier, 1 + z.ring * 5, false);
+  const hpBase = Math.round((290 + z.ring * 95) * (1 + (worldTier - 1) * 0.35) * AI_TIER_CONFIGS[aiLevel].hpMult);
+  const id = enc.nextId++;
   const npc: NpcPilot = {
-    id: enc.nextId++, groupId: enc.nextGroupId++, heroId: hero.id, species: hero.species,
+    id, groupId: enc.nextGroupId++, heroId: hero.id, species: hero.species,
     stance: 'hostile', dismissed: true, leftBase: false,
     build: buildNpcAircraftForHero(hero.id),
     x, y, angle, speed: 235, bank: 0, hp: hpBase, maxHp: hpBase, radius: 34, flash: 0,
     fireCd: 0.75, strafePhase: Math.random() * 6.28, patrolAngle: angle,
     xpValue: Math.round(95 + z.ring * 32), rivetValue: Math.round(7 + z.ring * 3),
-    formationSlot: 0, missionTag: 'rebel', isRebel: false
+    formationSlot: 0, missionTag: 'rebel', isRebel: false,
+    aiLevel, ai: createPilotAiRuntime(id, hero.id, aiLevel, false)
   };
   enc.pilots.push(npc);
   return npc;

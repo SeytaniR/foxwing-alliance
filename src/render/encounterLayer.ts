@@ -97,6 +97,8 @@ export class EncounterLayer {
         this.drawArcBar(ag, n.x, n.y, 48, hpRatio, tier === 'bonded' ? 0xffdf72 : 0x4dff98);
       } else if (n.stance === 'hostile') {
         pg.circle(n.x, n.y, 44 + pulse * 3).stroke({ width: 2.4, color: 0xff463c, alpha: 0.72 });
+        if (n.aiLevel >= 4) pg.circle(n.x, n.y, 38).stroke({ width: 1.8, color: n.aiLevel === 5 ? 0xffd858 : 0xff9a38, alpha: 0.82 });
+        if (n.ai.dashTimer > 0) pg.circle(n.x, n.y, 54).stroke({ width: 2.0, color: 0x96f6ff, alpha: 0.65 });
         drawEnemyArcHp(ag, n.x, n.y, 48, hpRatio);
       }
 

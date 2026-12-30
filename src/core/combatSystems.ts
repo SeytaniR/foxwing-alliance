@@ -290,7 +290,7 @@ export function updateProjectiles(
           }
         }
       }
-    } else if (player.hp > 0) {
+    } else if (player.hp > 0 && p.targetId < 200) {
       if ((p.x - player.x) ** 2 + (p.y - player.y) ** 2 <= (hitboxR + p.radius * 0.8) ** 2) {
         cb.damagePlayer(p.damage); cb.spawnExplosion(p.x, p.y, 0.45); projPool.release(p);
       }

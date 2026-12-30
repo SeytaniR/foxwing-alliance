@@ -95,12 +95,14 @@ export function firePlayerWeapons(
   }
 
   player.flamerCd = Math.max(0, player.flamerCd - dt);
-  if (found && build.slots.side === 'flamer' && Math.hypot(found.px - player.x, found.py - player.y) < 340 && player.flamerCd <= 0) {
-    for (const side of [-1, 1]) {
-      spawn('flamer', player.x - cosA * sk.wingY * sScale + perpX * (side * sk.sideX * sScale), player.y - sinA * sk.wingY * sScale + perpY * (side * sk.sideX * sScale), player.angle + (Math.random() - 0.5) * 0.22, 340, 10 * dmgM, 9, 0.46);
+  if (found && build.slots.side === 'flamer' && player.flamerCd <= 0) {
+    const fd = Math.hypot(found.px - player.x, found.py - player.y);
+    const fDiff = angleDiff(player.angle, Math.atan2(found.py - player.y, found.px - player.x));
+    if (fd < 540 && (Math.abs(fDiff) < 1.08 || fd < 210)) {
+      const fAim = player.angle + clamp(fDiff, -0.52, 0.52); const fSpd = Math.max(660, player.speed + 680 * spdM);
+      for (const side of [-1, 1]) spawn('flamer', player.x - cosA * sk.wingY * sScale + perpX * (side * sk.sideX * sScale), player.y - sinA * sk.wingY * sScale + perpY * (side * sk.sideX * sScale), fAim + (Math.random() - 0.5) * 0.26, fSpd, 10 * dmgM, 11, 0.82);
+      player.flamerCd = 0.085 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'flamer' });
     }
-    player.flamerCd = 0.09 / stats.fireRateMult;
-    cb.emitEvent({ type: 'shoot', weapon: 'flamer' });
   }
 
   player.rearCd = Math.max(0, player.rearCd - dt);
@@ -254,6 +256,8 @@ export function updateProjectiles(
       p.angle += p.vz * dt; p.vx = Math.cos(p.angle) * p.speed; p.vy = Math.sin(p.angle) * p.speed;
     } else if (p.kind === 'mine') {
       const d = Math.pow(0.06, dt); p.vx *= d; p.vy *= d; p.angle += dt * 1.5;
+    } else if (p.kind === 'flamer' && p.fromPlayer) {
+      const d = Math.pow(0.5, dt); p.vx *= d; p.vy *= d; p.radius += dt * 30;
     } else if (p.kind === 'flame' || p.kind === 'flamer' || p.kind === 'arc_pulse') {
       const d = Math.pow(0.24, dt); p.vx *= d; p.vy *= d; p.radius += dt * 18;
     }

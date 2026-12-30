@@ -281,9 +281,9 @@ export class EntityLayer {
       else if (pr.kind === 'heavy') { pg.circle(pr.x, pr.y, 8).fill({ color: 0xff9232, alpha: 0.5 }); pg.circle(pr.x, pr.y, 5).fill({ color: 0xfff4be }); }
       else if (pr.kind === 'missile') { pg.circle(pr.x, pr.y, 5.5).fill({ color: 0xffb85c }).stroke({ width: 1.5, color: 0xd93a2e }); }
       else if (pr.kind === 'flamer' || pr.kind === 'flame') {
-        const fa = Math.max(0, 1 - pr.life / pr.maxLife);
-        pg.circle(pr.x, pr.y, pr.radius * 1.15).fill({ color: pr.fromPlayer ? 0xff7c28 : 0xff4c18, alpha: fa * 0.65 });
-        pg.circle(pr.x, pr.y, pr.radius * 0.62).fill({ color: 0xffd858, alpha: fa * 0.85 });
+        const u = pr.life / pr.maxLife; const fa = Math.max(0, 1 - u);
+        pg.circle(pr.x, pr.y, pr.radius * 1.2).fill({ color: pr.fromPlayer ? (u > 0.62 ? 0xd93818 : 0xff7420) : 0xff4418, alpha: fa * 0.62 });
+        pg.circle(pr.x, pr.y, pr.radius * 0.62).fill({ color: u < 0.28 ? 0xfff4b0 : 0xffcc42, alpha: fa * 0.84 });
       }
       else if (pr.kind === 'arc_pulse') { pg.circle(pr.x, pr.y, pr.radius).fill({ color: 0x5ee0ff, alpha: Math.max(0, 1 - pr.life / pr.maxLife) * 0.65 }); }
       else if (pr.kind === 'mine') { pg.circle(pr.x, pr.y, 24).stroke({ width: 1.2, color: 0xffa838, alpha: 0.35 }); pg.circle(pr.x, pr.y, 9).fill({ color: 0x2c343a }).stroke({ width: 1.5, color: 0xffc84a }); }

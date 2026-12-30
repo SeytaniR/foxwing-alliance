@@ -142,7 +142,7 @@ export function updateUltimateSystems(dt: number, ctx: SkillContext): void {
       if (s.ultTick <= 0) {
         s.ultTick = 0.08;
         for (let i = -1; i <= 1; i++) {
-          spawnSkillProj(ctx, 'flamer', p.x + cos * 32, p.y + sin * 32, p.angle + i * 0.16, 420, 22 * dmgM, 14, 0.55);
+          spawnSkillProj(ctx, 'flamer', p.x + cos * 32, p.y + sin * 32, p.angle + i * 0.16, Math.max(680, p.speed + 660), 22 * dmgM, 14, 0.85);
         }
       }
       break;

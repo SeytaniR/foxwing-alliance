@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.25.1-alpha] - 2026-12-30
+### Melhorado e Corrigido
+- **Alcance, Física e Mira do Lança-Chamas (`src/core/combatSystems.ts`, `src/core/ultimateSystems.ts`, `src/render/entityLayer.ts`):**
+  - Confirmado que o **Lança-Chamas** já ocupa o slot de **Armas Laterais** (`MODULES.side`) com **munição infinita** (apenas a arma frontal consome munição).
+  - Corrigida a causa do alcance curto: os jatos agora **herdam a velocidade da aeronave** (`max(660, player.speed + 680 * spdM)`), ganharam arrasto suave (`0.5^dt`), duração maior (`0.46s → 0.82s`), expansão de cone mais larga (`radius += 30/s`), alcance de disparo ampliado (`340px → 540px`), verificação de cone frontal/proximidade e leve rastreamento angular (`±0.52 rad`) dos bocais — sem alterar o lança-chamas da Estrela-do-Mar nem rastros de motor.
+  - Ultimate **Inferno Dracônico (`dragon_inferno`)** alinhada à mesma herança de velocidade (`max(680, p.speed + 660)`, `maxLife: 0.85s`).
+  - Gradiente visual de chama atualizado (núcleo branco-quente → âmbar → laranja → brasa avermelhada na ponta).
+- **Clareza no Hangar (`src/i18n/pt-BR.json`, `src/i18n/en-US.json`):**
+  - Dicas das abas **Frontal**, **Lateral** e **Traseira** agora indicam explicitamente qual slot consome munição e quais são infinitos, e a tag do Lança-Chamas foi atualizada para **Cone de Fogo** / **Flame Cone**.
+
 ## [0.25.0-alpha] - 2026-12-29
 ### Adicionado
 - **Dimensão "O Véu" — Buraco de Minhoca, Campeonato & Boss Global (`tools/extract_veil.py`, `public/assets/veil/*.png`, `src/core/veilTypes.ts`, `src/core/veilCombat.ts`, `src/core/veilSystem.ts`, `src/render/veilLayer.ts`, `src/ui/veilHud.ts`, `src/ui/veilModal.ts`, `src/ui/veilStyles.css`):**

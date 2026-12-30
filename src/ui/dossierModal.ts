@@ -1,92 +1,27 @@
 import type { GameSimulation } from '../core/simulation';
 import {
   claimAllDossierRewards,
-  claimDossierEntry,
   countClaimableDossier,
   countDiscoveredDossier,
   isDossierClaimable,
   isDossierDiscovered
 } from '../core/dossierSystem';
-import {
-  getDossierEntries,
-  PRESTIGE_META,
-  REBEL_DOSSIER_BUILD,
-  type DossierCategory,
-  type DossierEntry,
-  type DossierPrestige
-} from '../data/dossierData';
-import { ENEMY_ARCHETYPES } from '../data/enemies';
-import { getHeroDef } from '../data/heroes';
-import { ITEMS } from '../data/items';
-import { hasKey, t } from '../i18n';
+import { getDossierEntries, type DossierEntry } from '../data/dossierData';
+import { countClaimableMeta } from '../data/metaMissions';
+import { t } from '../i18n';
 import type { SpriteBank } from '../render/spriteBaker';
+import { renderDossierLeftPage, renderDossierRightPage, type DossierFilter } from './dossierPages';
+import { claimAllMetaRewards, renderMetaBookView, type MetaFilter } from './metaMissionsModal';
 
 declare const __APP_VERSION__: string;
 
-type DossierFilter = 'all' | DossierCategory;
-
-function buildCornerOrnament(prestige: DossierPrestige): string {
-  if (prestige < 3) return '';
-  const color = PRESTIGE_META[prestige].color;
-  const strokeW = prestige === 5 ? 2 : 1.5;
-  const crown = prestige >= 4
-    ? `<svg class="fw-dos-orn-top" viewBox="0 0 64 14" aria-hidden="true"><path d="M4 11 L20 11 L32 2 L44 11 L60 11" fill="none" stroke="${color}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="7" r="2.2" fill="${color}"/></svg>`
-    : '';
-  const c = (cls: string) =>
-    `<svg class="fw-dos-corner ${cls}" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 16 L2 4 Q2 2 4 2 L16 2" fill="none" stroke="${color}" stroke-width="${strokeW}"/><circle cx="4.5" cy="4.5" r="1.4" fill="${color}"/></svg>`;
-  return `${crown}${c('tl')}${c('tr')}${c('bl')}${c('br')}`;
-}
-
-function makeVisualEl(entry: DossierEntry, sprites: SpriteBank, size: number, locked: boolean): HTMLElement {
-  const wrap = document.createElement('div');
-  wrap.className = `fw-dos-art${locked ? ' locked' : ''}`;
-  wrap.style.width = `${size}px`;
-  wrap.style.height = `${size}px`;
-
-  if (entry.visual.kind === 'img') {
-    const img = document.createElement('img');
-    img.src = entry.visual.src;
-    img.alt = locked ? t('dossier.unknown_name') : t(entry.nameKey);
-    img.loading = 'lazy';
-    img.onerror = () => {
-      img.onerror = null;
-      img.src = `assets/dossier/dossier_emblem.png?v=${__APP_VERSION__}`;
-    };
-    wrap.appendChild(img);
-    return wrap;
-  }
-
-  const c = document.createElement('canvas');
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext('2d')!;
-  if (entry.visual.kind === 'rebel_plane') {
-    const baked = sprites.bakeAircraft(REBEL_DOSSIER_BUILD);
-    const pad = size * 0.08;
-    ctx.drawImage(baked.canvas, pad, pad, size - pad * 2, size - pad * 2);
-  } else {
-    const drawLayer = (key: string) => {
-      if (!sprites.isReady(key)) return;
-      const src = sprites.images[key];
-      const sc = Math.min((size * 0.88) / src.width, (size * 0.88) / src.height);
-      const dw = src.width * sc;
-      const dh = src.height * sc;
-      ctx.drawImage(src, (size - dw) * 0.5, (size - dh) * 0.5, dw, dh);
-    };
-    drawLayer(entry.visual.key);
-    if (entry.visual.overlayKey) drawLayer(entry.visual.overlayKey);
-  }
-  wrap.appendChild(c);
-  return wrap;
-}
-
-function resolveText(key: string, fallbackKey: string): string {
-  return hasKey(key) ? t(key) : t(fallbackKey);
-}
+type BookSection = 'dossier' | 'meta';
 
 /**
- * Automatic Threat Dossier ("Bestiário") modal with 5-tier prestige borders,
- * silhouette mystery entries, survival tips, discovery rewards, and zero emojis.
+ * Unified Open-Book Classified Archive modal ("Arquivo da Aliança").
+ * Hosts both the Threat Dossier (two-page leather-and-parchment intelligence report)
+ * and the procedural "Metas de Caça" bounty ledger under raised brass bookmark tabs.
+ * Strictly zero emojis.
  */
 export function createDossierModal(
   sim: GameSimulation,
@@ -95,110 +30,117 @@ export function createDossierModal(
   onClose: () => void
 ): HTMLElement {
   const backdrop = document.createElement('div');
-  backdrop.className = 'fw-modal-bg';
+  backdrop.className = 'fw-modal-bg fw-book-backdrop';
   const shell = document.createElement('div');
-  shell.className = 'fw-panel fw-dos-shell';
+  shell.className = 'fw-book-shell';
 
-  let filter: DossierFilter = 'all';
+  let section: BookSection =
+    countClaimableDossier(sim) === 0 && countClaimableMeta(sim.meta) > 0 ? 'meta' : 'dossier';
+  let dossierFilter: DossierFilter = 'all';
+  let metaFilter: MetaFilter = 'all';
   let selectedId = '';
+  let lastRenderedId = '';
+  let lastFilter: DossierFilter = 'all';
+  let currentList: DossierEntry[] = [];
 
-  const renderInspector = (entry: DossierEntry | undefined, container: HTMLElement) => {
-    container.innerHTML = '';
-    if (!entry) {
-      container.className = 'fw-dos-inspector empty';
-      container.textContent = t('dossier.select_hint');
-      return;
-    }
-    const unlocked = isDossierDiscovered(sim.dossier, entry.id);
-    const claimable = isDossierClaimable(sim.dossier, entry.id);
-    const claimed = !!sim.dossier.claimed[entry.id];
-    const pMeta = PRESTIGE_META[entry.prestige];
-    container.className = `fw-dos-inspector prestige-${entry.prestige}${unlocked ? '' : ' locked'}`;
-    container.innerHTML = buildCornerOrnament(unlocked ? entry.prestige : 1);
-
-    const artWrap = document.createElement('div');
-    artWrap.className = 'fw-dos-insp-art';
-    artWrap.appendChild(makeVisualEl(entry, sprites, 92, !unlocked));
-
-    const body = document.createElement('div');
-    body.className = 'fw-dos-insp-body';
-
-    const fbKind = entry.fallbackKind ?? 'enemy';
-    const title = unlocked ? t(entry.nameKey) : t('dossier.unknown_name');
-    const desc = unlocked
-      ? resolveText(entry.descKey, `dossier.fallback.${fbKind}.desc`)
-      : t('dossier.unknown_desc');
-    const tip = unlocked
-      ? resolveText(entry.tipKey, `dossier.fallback.${fbKind}.tip`)
-      : t('dossier.unknown_tip');
-
-    let extraTag = '';
-    if (unlocked && entry.enemyKind) {
-      const a = ENEMY_ARCHETYPES[entry.enemyKind];
-      extraTag = a.isGround
-        ? `<span class="fw-dos-stat">${a.maxPips ?? a.maxHp} HP</span>`
-        : `<span class="fw-dos-stat">${a.maxHp.toLocaleString()} HP</span>`;
-    } else if (unlocked && entry.heroId) {
-      const h = getHeroDef(entry.heroId);
-      extraTag = `<span class="fw-dos-stat">${t(h.roleKey)}</span>`;
-    }
-
-    const itemsHtml = entry.reward.items.map((it) =>
-      `<span class="fw-meta-chip"><img src="${ITEMS[it.id].icon}" alt="" />x${it.qty}</span>`
-    ).join('');
-
-    body.innerHTML = `
-      <div class="fw-dos-insp-head">
-        <strong>${title}</strong>
-        <span class="fw-dos-prestige-tag p${entry.prestige}">${t(pMeta.labelKey)}</span>
-        ${extraTag}
-      </div>
-      <p class="fw-dos-desc">${desc}</p>
-      <div class="fw-dos-tip"><span>${t('dossier.tip_label')}:</span> ${tip}</div>
-      <div class="fw-dos-insp-foot">
-        <div class="fw-meta-rewards">
-          <span class="fw-meta-chip rivet"><img src="assets/ui/rivet_icon.png?v=${__APP_VERSION__}" alt="" />+${entry.reward.rivets}</span>
-          <span class="fw-meta-chip xp">+${entry.reward.xp} ${t('dossier.xp_label')}</span>
-          ${itemsHtml}
-        </div>
-        <div class="fw-dos-insp-act"></div>
-      </div>
-    `;
-
-    const actSlot = body.querySelector('.fw-dos-insp-act')!;
-    if (claimable) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'fw-btn small fw-meta-claim';
-      btn.textContent = t('dossier.claim');
-      btn.addEventListener('click', () => {
-        if (claimDossierEntry(sim, entry.id)) { onChanged(); render(); }
-      });
-      actSlot.appendChild(btn);
-    } else if (claimed) {
-      const tag = document.createElement('span');
-      tag.className = 'fw-dos-status done';
-      tag.textContent = t('dossier.claimed');
-      actSlot.appendChild(tag);
-    } else {
-      const tag = document.createElement('span');
-      tag.className = 'fw-dos-status';
-      tag.textContent = t('dossier.unknown_tag');
-      actSlot.appendChild(tag);
-    }
-
-    container.append(artWrap, body);
+  const handleClose = () => {
+    window.removeEventListener('keydown', handleKeyDown);
+    onClose();
   };
 
-  const render = () => {
+  const flipPage = (dir: -1 | 1) => {
+    if (currentList.length <= 1) return;
+    const idx = Math.max(0, currentList.findIndex((e) => e.id === selectedId));
+    const next = (idx + dir + currentList.length) % currentList.length;
+    selectedId = currentList[next].id;
+    render(true);
+  };
+
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (!backdrop.isConnected) { window.removeEventListener('keydown', handleKeyDown); return; }
+    if (e.key === 'Escape') { e.preventDefault(); handleClose(); return; }
+    if (section === 'dossier' && currentList.length > 1) {
+      if (e.key === 'ArrowLeft') { e.preventDefault(); flipPage(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); flipPage(1); }
+    }
+  };
+
+  const render = (scrollMobileTop: boolean) => {
+    const prevIndexScroll = lastFilter === dossierFilter
+      ? (shell.querySelector('.fw-index-list')?.scrollTop ?? 0)
+      : 0;
+    lastFilter = dossierFilter;
+
     const allEntries = getDossierEntries(sim.heroId);
     const discCount = countDiscoveredDossier(sim);
-    const claimableCount = countClaimableDossier(sim);
+    const dossierClaimable = countClaimableDossier(sim);
+    const metaClaimable = countClaimableMeta(sim.meta);
     const totalCount = allEntries.length;
     const pct = totalCount > 0 ? Math.round((discCount / totalCount) * 100) : 0;
+    const activeClaimable = section === 'dossier' ? dossierClaimable : metaClaimable;
+
+    shell.innerHTML = `
+      <header class="fw-book-header">
+        <div class="fw-book-title-wrap">
+          <img class="fw-dos-emblem" src="assets/dossier/dossier_emblem.png?v=${__APP_VERSION__}" alt="" />
+          <div class="fw-book-title-meta">
+            <div class="fw-book-serial">${t('dossier.book_serial')}</div>
+            <div class="fw-book-title">${t('dossier.book_title')}</div>
+            <div class="fw-book-prog">
+              <div class="fw-meta-bar"><i style="width:${pct}%"></i></div>
+              <span>${t('dossier.progress', { cur: discCount, tot: totalCount })}</span>
+            </div>
+          </div>
+        </div>
+        <nav class="fw-book-bookmarks" aria-label="${t('dossier.book_title')}">
+          <button type="button" class="fw-book-tab${section === 'dossier' ? ' active' : ''}" data-section="dossier">
+            <span>${t('dossier.section_dossier')}</span>
+            ${dossierClaimable > 0 ? '<span class="fw-book-tab-badge">!</span>' : ''}
+          </button>
+          <button type="button" class="fw-book-tab${section === 'meta' ? ' active' : ''}" data-section="meta">
+            <span>${t('dossier.section_meta')}</span>
+            ${metaClaimable > 0 ? '<span class="fw-book-tab-badge">!</span>' : ''}
+          </button>
+        </nav>
+        <div class="fw-book-head-actions">
+          ${activeClaimable > 0 ? `<button type="button" class="fw-btn small fw-meta-claim" data-claim-all="1">${t('dossier.claim_all', { n: activeClaimable })}</button>` : ''}
+          <button type="button" class="fw-btn small fw-book-close" data-close="1">${t('settings.close')}</button>
+        </div>
+      </header>
+      <div class="fw-book-body"></div>
+    `;
+
+    shell.querySelector('[data-close="1"]')?.addEventListener('click', handleClose);
+    shell.querySelector('[data-claim-all="1"]')?.addEventListener('click', () => {
+      const n = section === 'dossier' ? claimAllDossierRewards(sim) : claimAllMetaRewards(sim);
+      if (n > 0) { onChanged(); render(false); }
+    });
+    shell.querySelectorAll<HTMLButtonElement>('[data-section]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const next = b.dataset.section as BookSection;
+        if (next && next !== section) { section = next; render(false); }
+      });
+    });
+
+    const bodyEl = shell.querySelector('.fw-book-body') as HTMLElement;
+    if (section === 'meta') {
+      const ledger = document.createElement('div');
+      renderMetaBookView(ledger, sim, sprites, metaFilter, {
+        onFilter: (f) => { metaFilter = f; render(false); },
+        onChanged: () => { onChanged(); render(false); },
+        onInspectEnemy: (kind) => {
+          section = 'dossier';
+          dossierFilter = 'all';
+          selectedId = `enemy:${kind}`;
+          render(true);
+        }
+      });
+      bodyEl.appendChild(ledger);
+      return;
+    }
 
     const list = allEntries
-      .filter((e) => filter === 'all' || e.category === filter)
+      .filter((e) => dossierFilter === 'all' || e.category === dossierFilter)
       .sort((a, b) => {
         const ca = isDossierClaimable(sim.dossier, a.id) ? 1 : 0;
         const cb = isDossierClaimable(sim.dossier, b.id) ? 1 : 0;
@@ -208,11 +150,15 @@ export function createDossierModal(
         if (da !== db) return db - da;
         return b.prestige - a.prestige;
       });
+    currentList = list;
 
     if (!list.some((e) => e.id === selectedId)) {
       selectedId = list.find((e) => isDossierDiscovered(sim.dossier, e.id))?.id ?? list[0]?.id ?? '';
     }
-    const selected = list.find((e) => e.id === selectedId);
+    const selIdx = Math.max(0, list.findIndex((e) => e.id === selectedId));
+    const selected = list[selIdx];
+    const isFlip = lastRenderedId !== '' && lastRenderedId !== selectedId;
+    lastRenderedId = selectedId;
 
     const tabs: Array<{ id: DossierFilter; label: string }> = [
       { id: 'all', label: t('dossier.tab_all') },
@@ -223,66 +169,34 @@ export function createDossierModal(
       { id: 'hazards', label: t('dossier.tab_hazards') }
     ];
 
-    shell.innerHTML = `
-      <div class="fw-modal-head fw-dos-head">
-        <div class="fw-dos-title-wrap">
-          <img class="fw-dos-emblem" src="assets/dossier/dossier_emblem.png?v=${__APP_VERSION__}" alt="" />
-          <div>
-            <div class="fw-modal-title">${t('dossier.title')}</div>
-            <div class="fw-helper-text">${t('dossier.subtitle')}</div>
-            <div class="fw-dos-prog">
-              <div class="fw-meta-bar"><i style="width:${pct}%"></i></div>
-              <span>${t('dossier.progress', { cur: discCount, tot: totalCount })}</span>
-            </div>
-          </div>
-        </div>
-        <div class="fw-modal-head-actions">
-          ${claimableCount > 0 ? `<button type="button" class="fw-btn small fw-meta-claim" data-claim-all="1">${t('dossier.claim_all', { n: claimableCount })}</button>` : ''}
-          <button type="button" class="fw-btn small" data-close="1">${t('settings.close')}</button>
-        </div>
-      </div>
-      <div class="fw-dos-tabs">
-        ${tabs.map((tb) => `<button type="button" class="fw-btn small${filter === tb.id ? ' primary' : ''}" data-tab="${tb.id}">${tb.label}</button>`).join('')}
-      </div>
-      <div class="fw-dos-inspector"></div>
-      <div class="fw-dos-grid"></div>
-    `;
-
-    shell.querySelector('[data-close="1"]')?.addEventListener('click', onClose);
-    shell.querySelector('[data-claim-all="1"]')?.addEventListener('click', () => {
-      if (claimAllDossierRewards(sim) > 0) { onChanged(); render(); }
-    });
-    shell.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => {
-      b.addEventListener('click', () => { filter = (b.dataset.tab as DossierFilter) || 'all'; render(); });
-    });
-
-    const inspEl = shell.querySelector('.fw-dos-inspector') as HTMLElement;
-    renderInspector(selected, inspEl);
-
-    const grid = shell.querySelector('.fw-dos-grid') as HTMLElement;
-    for (const entry of list) {
-      const unlocked = isDossierDiscovered(sim.dossier, entry.id);
-      const claimable = isDossierClaimable(sim.dossier, entry.id);
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = `fw-dos-card prestige-${entry.prestige}${unlocked ? ' unlocked' : ' locked'}${entry.id === selectedId ? ' selected' : ''}${claimable ? ' claimable' : ''}`;
-      card.innerHTML = `${buildCornerOrnament(unlocked ? entry.prestige : 1)}${claimable ? '<span class="fw-dos-alert">!</span>' : ''}`;
-
-      card.appendChild(makeVisualEl(entry, sprites, 64, !unlocked));
-      const meta = document.createElement('div');
-      meta.className = 'fw-dos-card-meta';
-      meta.innerHTML = `
-        <div class="fw-dos-card-name">${unlocked ? t(entry.nameKey) : t('dossier.unknown_name')}</div>
-        <div class="fw-dos-card-sub p${entry.prestige}">${unlocked ? t(PRESTIGE_META[entry.prestige].labelKey).split(' · ')[0] : t('dossier.unknown_tag')}</div>
-      `;
-      card.appendChild(meta);
-      card.addEventListener('click', () => { selectedId = entry.id; render(); });
-      grid.appendChild(card);
+    const spread = document.createElement('div');
+    spread.className = 'fw-book-spread';
+    if (selected) {
+      const spine = document.createElement('div');
+      spine.className = 'fw-book-spine';
+      spine.innerHTML = '<span></span><span></span><span></span>';
+      spread.append(
+        renderDossierLeftPage(sim, sprites, selected, selIdx, list.length, isFlip, flipPage),
+        spine,
+        renderDossierRightPage(sim, sprites, selected, list, dossierFilter, selectedId, tabs, isFlip, {
+          onChanged,
+          onRender: render,
+          onSelect: (id) => { selectedId = id; render(true); },
+          onFilter: (f) => { dossierFilter = f; render(false); },
+          onJumpMeta: () => { section = 'meta'; render(false); }
+        })
+      );
     }
+    bodyEl.appendChild(spread);
+
+    const newIdxList = spread.querySelector('.fw-index-list') as HTMLElement | null;
+    if (newIdxList && prevIndexScroll > 0) newIdxList.scrollTop = prevIndexScroll;
+    if (scrollMobileTop && window.innerWidth <= 760) spread.scrollTop = 0;
   };
 
-  render();
+  render(false);
   backdrop.appendChild(shell);
-  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) onClose(); });
+  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) handleClose(); });
+  window.addEventListener('keydown', handleKeyDown);
   return backdrop;
 }

@@ -30,7 +30,7 @@ export class HudView {
   private readonly pilotChip = document.createElement('button');
   private readonly hangarBtn = document.createElement('button');
   private readonly recallBtn = document.createElement('button');
-  private readonly metaBtn = document.createElement('button'); private readonly dossierBtn = document.createElement('button');
+  private readonly dossierBtn = document.createElement('button');
   private readonly weldBtn = document.createElement('button');
   private readonly ammoBtn = document.createElement('button');
   private readonly squadStrip = document.createElement('div');
@@ -43,7 +43,7 @@ export class HudView {
   private customLayout: Record<string, ControlPosition>;
   private keybinds: KeyBinds;
   private lastChipKey = '';
-  private readonly wbState: WorldBannerState = { lastZoneKey: '', lastWeatherKey: '', lastWeather: '', lastDockKey: '', lastMetaKey: '', lastDossierKey: '', lastPoiKey: '', lastRing: -1, toastTimer: 0 };
+  private readonly wbState: WorldBannerState = { lastZoneKey: '', lastWeatherKey: '', lastWeather: '', lastDockKey: '', lastDossierKey: '', lastPoiKey: '', lastRing: -1, toastTimer: 0 };
   private readonly encState: EncounterHudState = { lastPromptKey: '', lastSquadKey: '', activeGroupId: 0 };
   private readonly gearState = { lastGearKey: '' };
   private readonly miningState = { lastMiningKey: '' };
@@ -54,7 +54,7 @@ export class HudView {
     private readonly input: InputManager,
     layout: Record<string, ControlPosition>,
     keybinds: KeyBinds,
-    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onOpenMeta(): void; onOpenDossier(): void; onExitVeil(): void; onTriggerRecall(): void; onInteractEncounter(groupId: number): void; onInteractMining(): void; onUseWeld(): void; onCycleAmmo(): void }
+    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onOpenDossier(): void; onExitVeil(): void; onTriggerRecall(): void; onInteractEncounter(groupId: number): void; onInteractMining(): void; onUseWeld(): void; onCycleAmmo(): void }
   ) {
     this.customLayout = { ...layout };
     this.keybinds = { ...keybinds };
@@ -97,11 +97,9 @@ export class HudView {
     this.recallBtn.textContent = t('dock.btn_recall');
     this.recallBtn.style.display = 'none';
     this.recallBtn.addEventListener('click', () => this.cbs.onTriggerRecall());
-    this.metaBtn.type = 'button'; this.metaBtn.className = 'fw-btn small fw-hud-meta'; this.metaBtn.textContent = t('meta.hud_btn');
-    this.metaBtn.addEventListener('click', () => this.cbs.onOpenMeta());
     this.dossierBtn.type = 'button'; this.dossierBtn.className = 'fw-btn small fw-hud-dossier'; this.dossierBtn.textContent = t('dossier.hud_btn');
     this.dossierBtn.addEventListener('click', () => this.cbs.onOpenDossier());
-    tlActions.append(this.hangarBtn, this.recallBtn, this.metaBtn, this.dossierBtn);
+    tlActions.append(this.hangarBtn, this.recallBtn, this.dossierBtn);
     const gearStrip = document.createElement('div'); gearStrip.className = 'fw-flight-gear';
     this.weldBtn.type = 'button'; this.ammoBtn.type = 'button';
     this.weldBtn.addEventListener('click', (e) => { e.stopPropagation(); this.cbs.onUseWeld(); });
@@ -124,7 +122,7 @@ export class HudView {
     ring.appendChild(this.minimap.canvas);
     this.gearBtn.type = 'button';
     this.gearBtn.className = 'fw-btn fw-map-gear';
-    this.gearBtn.textContent = '⚙';
+    this.gearBtn.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7"/></svg>';
     this.gearBtn.setAttribute('aria-label', t('settings.title'));
     this.gearBtn.addEventListener('click', () => this.cbs.onOpenSettings());
     mapWrap.append(ring, this.gearBtn);
@@ -208,7 +206,7 @@ export class HudView {
     this.borderWarn.textContent = t('hud.border_warn');
     this.hangarBtn.textContent = t('hud.hangar');
     this.gearBtn.setAttribute('aria-label', t('settings.title'));
-    this.lastChipKey = ''; this.wbState.lastZoneKey = ''; this.wbState.lastWeatherKey = ''; this.wbState.lastDockKey = ''; this.wbState.lastMetaKey = ''; this.wbState.lastDossierKey = ''; this.wbState.lastPoiKey = ''; this.miningState.lastMiningKey = '';
+    this.lastChipKey = ''; this.wbState.lastZoneKey = ''; this.wbState.lastWeatherKey = ''; this.wbState.lastDockKey = ''; this.wbState.lastDossierKey = ''; this.wbState.lastPoiKey = ''; this.miningState.lastMiningKey = '';
   }
 
   private bindJoystick(): void {
@@ -244,7 +242,7 @@ export class HudView {
     const p = sim.player;
     this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
     this.borderWarn.classList.toggle('visible', p.borderWarn);
-    updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, hangarBtn: this.hangarBtn, recallBtn: this.recallBtn, metaBtn: this.metaBtn, dossierBtn: this.dossierBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
+    updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, hangarBtn: this.hangarBtn, recallBtn: this.recallBtn, dossierBtn: this.dossierBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
     this.veilHud.update(sim);
     updateEncounterHud(sim, this.encounterBtn, this.squadStrip, this.encState);
     updateMiningPromptHud(sim, this.miningBtn, this.miningState);

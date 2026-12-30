@@ -1,4 +1,5 @@
 import type { GameSimulation } from '../core/simulation';
+import { getEnemyVisual } from '../data/dossierData';
 import { ENEMY_ARCHETYPES, type EnemyKind, type EnemyTier, getEnemyTier } from '../data/enemies';
 import { ITEMS } from '../data/items';
 import {
@@ -10,12 +11,15 @@ import {
   isMetaClaimable
 } from '../data/metaMissions';
 import { t } from '../i18n';
+import type { SpriteBank } from '../render/spriteBaker';
+import { makeSpecimenEl } from './dossierVisuals';
 
 declare const __APP_VERSION__: string;
 
-type MetaFilter = 'all' | EnemyTier;
+export type MetaFilter = 'all' | EnemyTier;
 
-function grantReward(sim: GameSimulation, kind: EnemyKind): boolean {
+/** Claims a single enemy milestone reward and grants Rivets, XP, and crafting items. */
+export function grantMetaReward(sim: GameSimulation, kind: EnemyKind): boolean {
   const reward = claimMetaMilestone(sim.meta, kind);
   if (!reward) return false;
   sim.player.rivets += reward.rivets;
@@ -28,120 +32,130 @@ function grantReward(sim: GameSimulation, kind: EnemyKind): boolean {
   return true;
 }
 
+/** Claims every ready procedural Meta milestone across all enemies. */
+export function claimAllMetaRewards(sim: GameSimulation): number {
+  let claimed = 0;
+  for (const k of getMetaEnemyKinds()) {
+    while (grantMetaReward(sim, k)) claimed++;
+  }
+  return claimed;
+}
+
 /**
- * Procedural Meta Missions modal listing every archetype in ENEMY_ARCHETYPES
- * with infinite 10 -> 100 -> 1,000 -> 10,000... kill milestones and rewards.
+ * Renders the procedural "Metas de Caça" bounty ledger as parchment pages inside
+ * the unified open-book Threat Dossier modal. Zero emojis.
  */
-export function createMetaMissionsModal(
+export function renderMetaBookView(
+  container: HTMLElement,
   sim: GameSimulation,
-  onChanged: () => void,
-  onClose: () => void
-): HTMLElement {
-  const backdrop = document.createElement('div');
-  backdrop.className = 'fw-modal-bg';
+  sprites: SpriteBank,
+  filter: MetaFilter,
+  cbs: {
+    onFilter(next: MetaFilter): void;
+    onChanged(): void;
+    onInspectEnemy(kind: EnemyKind): void;
+  }
+): void {
+  const allKinds = getMetaEnemyKinds();
+  const totalKills = allKinds.reduce((sum, k) => sum + (sim.meta.kills[k] ?? 0), 0);
+  const readyCount = countClaimableMeta(sim.meta);
 
-  const shell = document.createElement('div');
-  shell.className = 'fw-panel fw-meta-shell';
+  const tabs: Array<{ id: MetaFilter; label: string }> = [
+    { id: 'all', label: t('meta.tab_all') },
+    { id: 'normal', label: t('meta.tab_normal') },
+    { id: 'boss', label: t('meta.tab_boss') },
+    { id: 'mega_boss', label: t('meta.tab_mega') }
+  ];
 
-  let filter: MetaFilter = 'all';
+  const kinds = allKinds
+    .filter((k) => filter === 'all' || getEnemyTier(k) === filter)
+    .sort((a, b) => {
+      const ca = isMetaClaimable(sim.meta, a) ? 1 : 0;
+      const cb = isMetaClaimable(sim.meta, b) ? 1 : 0;
+      if (ca !== cb) return cb - ca;
+      const ra = (sim.meta.kills[a] ?? 0) / getMetaTarget(sim.meta.claimed[a] ?? 0);
+      const rb = (sim.meta.kills[b] ?? 0) / getMetaTarget(sim.meta.claimed[b] ?? 0);
+      return rb - ra;
+    });
 
-  const render = () => {
-    const claimableTotal = countClaimableMeta(sim.meta);
-    const tabs: Array<{ id: MetaFilter; label: string }> = [
-      { id: 'all', label: t('meta.tab_all') },
-      { id: 'normal', label: t('meta.tab_normal') },
-      { id: 'boss', label: t('meta.tab_boss') },
-      { id: 'mega_boss', label: t('meta.tab_mega') }
-    ];
+  container.className = 'fw-ledger-spread';
+  container.innerHTML = `
+    <div class="fw-ledger-head">
+      <div class="fw-ledger-title-blk">
+        <div class="fw-ledger-title">${t('meta.title')}</div>
+        <div class="fw-ledger-sub">${t('meta.subtitle')}</div>
+      </div>
+      <div class="fw-ledger-meta-pill">${t('dossier.meta_summary', { kills: totalKills.toLocaleString(), ready: readyCount })}</div>
+    </div>
+    <div class="fw-ledger-tabs">
+      ${tabs.map((tb) => `<button type="button" class="fw-idx-tab${filter === tb.id ? ' active' : ''}" data-mtab="${tb.id}">${tb.label}</button>`).join('')}
+    </div>
+    <div class="fw-ledger-grid"></div>
+  `;
 
-    const kinds = getMetaEnemyKinds()
-      .filter((k) => filter === 'all' || getEnemyTier(k) === filter)
-      .sort((a, b) => {
-        const ca = isMetaClaimable(sim.meta, a) ? 1 : 0;
-        const cb = isMetaClaimable(sim.meta, b) ? 1 : 0;
-        if (ca !== cb) return cb - ca;
-        const ra = (sim.meta.kills[a] ?? 0) / getMetaTarget(sim.meta.claimed[a] ?? 0);
-        const rb = (sim.meta.kills[b] ?? 0) / getMetaTarget(sim.meta.claimed[b] ?? 0);
-        return rb - ra;
-      });
+  container.querySelectorAll<HTMLButtonElement>('[data-mtab]').forEach((b) => {
+    b.addEventListener('click', () => cbs.onFilter((b.dataset.mtab as MetaFilter) || 'all'));
+  });
 
-    const rowsHtml = kinds.map((k) => {
-      const arch = ENEMY_ARCHETYPES[k];
-      const tier = getEnemyTier(k);
-      const claimedTier = sim.meta.claimed[k] ?? 0;
-      const kills = sim.meta.kills[k] ?? 0;
-      const target = getMetaTarget(claimedTier);
-      const pct = Math.min(100, Math.round((kills / target) * 100));
-      const ready = kills >= target;
-      const reward = getMetaReward(k, claimedTier);
-      const itemsHtml = reward.items.map((it) =>
-        `<span class="fw-meta-chip"><img src="${ITEMS[it.id].icon}" alt="" />x${it.qty}</span>`
-      ).join('');
-      return `
-        <div class="fw-meta-card${ready ? ' ready' : ''} tier-${tier}">
-          <div class="fw-meta-card-top">
-            <div class="fw-meta-enemy">
-              <strong>${t(arch.nameKey)}</strong>
-              <span class="fw-meta-tier ${tier}">${t(`meta.tier_${tier}`)}</span>
-            </div>
-            <span class="fw-meta-milestone">${t('meta.milestone_badge', { m: claimedTier + 1, n: target.toLocaleString() })}</span>
-          </div>
-          <div class="fw-meta-prog-row">
-            <div class="fw-meta-bar"><i style="width:${pct}%"></i></div>
-            <span class="fw-meta-count">${kills.toLocaleString()} / ${target.toLocaleString()}</span>
-          </div>
-          <div class="fw-meta-card-bot">
-            <div class="fw-meta-rewards">
-              <span class="fw-meta-chip rivet"><img src="assets/ui/rivet_icon.png?v=${__APP_VERSION__}" alt="" />+${reward.rivets.toLocaleString()}</span>
-              <span class="fw-meta-chip xp">+${reward.xp.toLocaleString()} ${t('meta.xp_label')}</span>
-              ${itemsHtml}
-            </div>
-            ${ready
-              ? `<button type="button" class="fw-btn small fw-meta-claim" data-claim="${k}">${t('meta.claim')}</button>`
-              : `<span class="fw-meta-pct">${pct}%</span>`}
-          </div>
+  const grid = container.querySelector('.fw-ledger-grid') as HTMLElement;
+  for (const k of kinds) {
+    const arch = ENEMY_ARCHETYPES[k];
+    const tier = getEnemyTier(k);
+    const claimedTier = sim.meta.claimed[k] ?? 0;
+    const kills = sim.meta.kills[k] ?? 0;
+    const target = getMetaTarget(claimedTier);
+    const pct = Math.min(100, Math.round((kills / target) * 100));
+    const ready = kills >= target;
+    const reward = getMetaReward(k, claimedTier);
+    const itemsHtml = reward.items.map((it) =>
+      `<span class="fw-meta-chip"><img src="${ITEMS[it.id].icon}" alt="" />x${it.qty}</span>`
+    ).join('');
+
+    const card = document.createElement('div');
+    card.className = `fw-ledger-card${ready ? ' ready' : ''} tier-${tier}`;
+
+    const thumbBtn = document.createElement('button');
+    thumbBtn.type = 'button';
+    thumbBtn.className = 'fw-ledger-thumb';
+    thumbBtn.title = t('dossier.view_dossier');
+    thumbBtn.appendChild(makeSpecimenEl(getEnemyVisual(k), t(arch.nameKey), sprites, 48, false));
+    thumbBtn.addEventListener('click', () => cbs.onInspectEnemy(k));
+
+    const body = document.createElement('div');
+    body.className = 'fw-ledger-body';
+    body.innerHTML = `
+      <div class="fw-ledger-top">
+        <div class="fw-ledger-enemy">
+          <strong>${t(arch.nameKey)}</strong>
+          <span class="fw-ledger-tier ${tier}">${t(`meta.tier_${tier}`)}</span>
         </div>
-      `;
-    }).join('');
-
-    shell.innerHTML = `
-      <div class="fw-modal-head">
-        <div>
-          <div class="fw-modal-title">${t('meta.title')}</div>
-          <div class="fw-helper-text">${t('meta.subtitle')}</div>
+        <span class="fw-ledger-milestone">${t('meta.milestone_badge', { m: claimedTier + 1, n: target.toLocaleString() })}</span>
+      </div>
+      <div class="fw-ledger-prog">
+        <div class="fw-ledger-bar"><i style="width:${pct}%"></i></div>
+        <span class="fw-ledger-count">${kills.toLocaleString()} / ${target.toLocaleString()}</span>
+      </div>
+      <div class="fw-ledger-bot">
+        <div class="fw-meta-rewards">
+          <span class="fw-meta-chip rivet"><img src="assets/ui/rivet_icon.png?v=${__APP_VERSION__}" alt="" />+${reward.rivets.toLocaleString()}</span>
+          <span class="fw-meta-chip xp">+${reward.xp.toLocaleString()} ${t('meta.xp_label')}</span>
+          ${itemsHtml}
         </div>
-        <div class="fw-modal-head-actions">
-          ${claimableTotal > 0 ? `<button type="button" class="fw-btn small fw-meta-claim" data-claim-all="1">${t('meta.claim_all', { n: claimableTotal })}</button>` : ''}
-          <button type="button" class="fw-btn small" data-close="1">${t('settings.close')}</button>
+        <div class="fw-ledger-actions">
+          <button type="button" class="fw-ledger-link" data-inspect="${k}">${t('dossier.view_dossier')}</button>
+          ${ready
+            ? `<button type="button" class="fw-btn small fw-meta-claim" data-claim="${k}">${t('meta.claim')}</button>`
+            : `<span class="fw-ledger-pct">${pct}%</span>`}
         </div>
       </div>
-      <div class="fw-meta-tabs">
-        ${tabs.map((tb) => `<button type="button" class="fw-btn small${filter === tb.id ? ' primary' : ''}" data-tab="${tb.id}">${tb.label}</button>`).join('')}
-      </div>
-      <div class="fw-meta-list">${rowsHtml}</div>
     `;
 
-    shell.querySelector('[data-close="1"]')?.addEventListener('click', onClose);
-    shell.querySelector('[data-claim-all="1"]')?.addEventListener('click', () => {
-      let claimedAny = false;
-      for (const k of getMetaEnemyKinds()) {
-        while (grantReward(sim, k)) claimedAny = true;
-      }
-      if (claimedAny) { onChanged(); render(); }
+    body.querySelector(`[data-inspect="${k}"]`)?.addEventListener('click', () => cbs.onInspectEnemy(k));
+    body.querySelector(`[data-claim="${k}"]`)?.addEventListener('click', () => {
+      if (grantMetaReward(sim, k)) cbs.onChanged();
     });
-    shell.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => {
-      b.addEventListener('click', () => { filter = (b.dataset.tab as MetaFilter) || 'all'; render(); });
-    });
-    shell.querySelectorAll<HTMLButtonElement>('[data-claim]').forEach((b) => {
-      b.addEventListener('click', () => {
-        const k = b.dataset.claim as EnemyKind;
-        if (grantReward(sim, k)) { onChanged(); render(); }
-      });
-    });
-  };
 
-  render();
-  backdrop.appendChild(shell);
-  backdrop.addEventListener('click', (e) => { if (e.target === backdrop) onClose(); });
-  return backdrop;
+    card.append(thumbBtn, body);
+    grid.appendChild(card);
+  }
 }

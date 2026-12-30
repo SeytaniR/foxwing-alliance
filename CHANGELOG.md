@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.28.0-alpha] - 2026-12-30
+### Adicionado e Redesenhado
+- **Arquivo da Aliança — Livro Aberto Ultra-Secreto (`src/ui/dossierVisuals.ts`, `src/ui/dossierPages.ts`, `src/ui/dossierModal.ts`, `src/ui/dossierStyles.css`, `src/ui/dossierPlateStyles.css`, `src/ui/dossierBookPages.css`, `src/i18n/dossier-*.json`):**
+  - Substituída a grade escura simples por um **livro dieselpunk aberto** em capa de couro rebitado com **páginas de pergaminho envelhecido**, lombada central metálica com 3 argolas de latão e carimbos angulados (`ULTRA SECRETO`, `CATALOGADO`, `ARQUIVADO`).
+  - **Destaque total para cada objeto/ameaça:** placa de reconhecimento ampliada (`214×214` desktop / `162×162` mobile) com retículo aeronáutico SVG, pinos de latão, **5 molduras de prestígio** (brilho/filigrana SVG nas Classes III–V) e carimbo vermelho central sobre a silhueta quando desconhecido.
+  - Navegação fluida com **índice compacto do arquivo**, botões **`Anterior` / `Próxima`** e atalhos de teclado (`ArrowLeft` / `ArrowRight` / `Escape`).
+- **Unificação de `Dossiê` + `Metas de Caça` em 1 único modal e 1 único botão no HUD (`src/ui/metaMissionsModal.ts`, `src/ui/metaStyles.css`, `src/ui/hud.ts`, `src/ui/hudBannerHelper.ts`, `src/main.ts`, `src/i18n/meta-*.json`):**
+  - Removido o botão duplicado **`Metas`** do HUD superior esquerdo; o botão único **`Dossiê`** exibe `!` pulsante quando há recompensa pronta **em qualquer uma das abas**.
+  - Abas-marcador em latão no topo do livro alternam entre **`Dossiê`** e **`Metas de Caça`**, com `!` individual por aba, miniaturas de inimigos em cada contrato (com salto rápido `Ver Ficha`) e barra inline de **`Meta de Caça`** direto na página do inimigo no Dossiê.
+  - Ícone de engrenagem no HUD trocado por SVG minimalista para manter **zero emojis** estrito em todos os arquivos editados.
+
 ## [0.27.0-alpha] - 2026-12-30
 ### Adicionado e Melhorado
 - **IA de Pilotos Avançada — Anti-Agrupamento (Boids), Personalidades Ocultas e 5 Níveis (`src/data/pilotAiProfiles.ts`, `src/core/pilotAiBrain.ts`, `src/core/pilotAiCombat.ts`):**

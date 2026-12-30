@@ -61,7 +61,7 @@ function ver(path: string): string {
   return `${path}?v=${__APP_VERSION__}`;
 }
 
-function getEnemyVisual(kind: EnemyKind): DossierVisual {
+export function getEnemyVisual(kind: EnemyKind): DossierVisual {
   switch (kind) {
     case 'aa_turret': return { kind: 'atlas', key: 'aa_base', overlayKey: 'aa_turret' };
     case 'kamikaze': return { kind: 'atlas', key: 'kamikaze_0' };

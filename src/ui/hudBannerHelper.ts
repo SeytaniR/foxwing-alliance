@@ -17,7 +17,6 @@ export interface WorldBannerEls {
   weatherPill: HTMLElement;
   hangarBtn: HTMLButtonElement;
   recallBtn: HTMLButtonElement;
-  metaBtn: HTMLButtonElement;
   dossierBtn: HTMLButtonElement;
   zoneToast: HTMLElement;
   poiBanner: HTMLElement;
@@ -28,7 +27,6 @@ export interface WorldBannerState {
   lastWeatherKey: string;
   lastWeather: string;
   lastDockKey: string;
-  lastMetaKey: string;
   lastDossierKey: string;
   lastPoiKey: string;
   lastRing: number;
@@ -77,17 +75,11 @@ export function updateWorldAndBannerHud(
     }
   }
 
-  const claimable = countClaimableMeta(sim.meta);
-  const metaKey = `${claimable}:${getLocale()}`;
-  if (st.lastMetaKey !== metaKey) {
-    st.lastMetaKey = metaKey;
-    els.metaBtn.innerHTML = `${t('meta.hud_btn')}${claimable > 0 ? `<span class="fw-meta-badge">!</span>` : ''}`;
-  }
-  const dClaim = countClaimableDossier(sim);
-  const dKey = `${dClaim}:${getLocale()}`;
+  const totalClaim = countClaimableDossier(sim) + countClaimableMeta(sim.meta);
+  const dKey = `${totalClaim}:${getLocale()}`;
   if (st.lastDossierKey !== dKey) {
     st.lastDossierKey = dKey;
-    els.dossierBtn.innerHTML = `${t('dossier.hud_btn')}${dClaim > 0 ? `<span class="fw-meta-badge">!</span>` : ''}`;
+    els.dossierBtn.innerHTML = `${t('dossier.hud_btn')}${totalClaim > 0 ? '<span class="fw-meta-badge">!</span>' : ''}`;
   }
 
   const z = getZoneAt(p.x, p.y, sim.worldTier);

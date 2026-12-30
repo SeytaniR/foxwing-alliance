@@ -285,8 +285,8 @@
 
 @media (max-width: 680px) {
   .fw-dos-shell { padding: 10px; gap: 8px; }
-  .fw-dos-head { flex-wrap: wrap; }
-  .fw-dos-head .fw-modal-head-actions { margin-left: auto; }
+  .fw-dos-head { flex-direction: column; align-items: stretch; gap: 6px; }
+  .fw-dos-head .fw-modal-head-actions { justify-content: flex-end; }
   .fw-dos-emblem { width: 40px; height: 40px; }
   .fw-dos-inspector { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; }
   .fw-dos-insp-art { align-self: center; }

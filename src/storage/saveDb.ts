@@ -1,4 +1,4 @@
-import type { AircraftBuild } from '../data/modules';
+import { migrateAircraftBuild, type AircraftBuild } from '../data/modules';
 import type { HeroId } from '../data/heroes';
 import type { LocaleId } from '../i18n';
 import type { WeatherKind } from '../data/weather';
@@ -53,6 +53,8 @@ export interface SaveSlotData {
   introSeen?: boolean;
   enemyKills?: Record<string, number>;
   metaClaimed?: Record<string, number>;
+  dossierDiscovered?: Record<string, number>;
+  dossierClaimed?: Record<string, boolean>;
   build: AircraftBuild;
   updatedAt: number;
 }
@@ -104,7 +106,10 @@ export async function loadAllSaves(): Promise<(SaveSlotData | null)[]> {
       const req = tx.objectStore(STORE_SAVES).getAll();
       req.onsuccess = () => {
         for (const row of (req.result as SaveSlotData[]) || []) {
-          if (row.slot >= 0 && row.slot < MAX_SAVE_SLOTS) out[row.slot] = row;
+          if (row.slot >= 0 && row.slot < MAX_SAVE_SLOTS) {
+            row.build = migrateAircraftBuild(row.build);
+            out[row.slot] = row;
+          }
         }
         resolve();
       };

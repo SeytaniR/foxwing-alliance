@@ -6,8 +6,7 @@ import './ui/dockStyles.css';
 import './ui/encounterStyles.css';
 import './ui/itemsStyles.css';
 import './ui/miningStyles.css';
-import './ui/metaStyles.css';
-import './ui/veilStyles.css';
+import './ui/metaStyles.css'; import './ui/veilStyles.css'; import './ui/dossierStyles.css';
 import { setLocale } from './i18n';
 import { WORLD_CONFIG } from './data/balance';
 import { AircraftBuild, createDefaultBuild } from './data/modules';
@@ -33,6 +32,7 @@ import { createEncounterModal } from './ui/encounterModal';
 import { createMiningOobModal, createMiningStationModal } from './ui/miningModal';
 import { createIntroBriefingModal } from './ui/introBriefingModal';
 import { createMetaMissionsModal } from './ui/metaMissionsModal';
+import { createDossierModal } from './ui/dossierModal';
 import { pollVeilModals } from './ui/veilModal';
 import { exitVeilToBase } from './core/veilSystem';
 import { failActiveMiningMission, returnToMissionArea } from './core/miningSystem';
@@ -99,6 +99,7 @@ async function bootstrap(): Promise<void> {
       relationships: sim.relationships,
       inventory: sim.inventory,
       introSeen: sim.introSeen, enemyKills: sim.meta.kills, metaClaimed: sim.meta.claimed,
+      dossierDiscovered: sim.dossier.discovered, dossierClaimed: sim.dossier.claimed,
       build: sim.build, updatedAt: Date.now()
     };
     saves[activeSlot] = data;
@@ -153,24 +154,10 @@ async function bootstrap(): Promise<void> {
     }
   };
 
-  const openPilot = () => {
-    if (!sim) return;
-    openModal(new PilotTreeModal(sim, () => persistCurrent(), closeModal).el);
-  };
-
-  const openWorld = () => {
-    if (!sim) return;
-    openModal(new WorldThreatModal(sim, () => persistCurrent(), closeModal).el);
-  };
-
-  const openMeta = () => {
-    if (!sim) return;
-    audio.playUi('click');
-    openModal(createMetaMissionsModal(sim, () => {
-      persistCurrent();
-      if (sim) hud?.update(0, sim, renderer.terrain);
-    }, closeModal));
-  };
+  const openPilot = () => { if (sim) openModal(new PilotTreeModal(sim, () => persistCurrent(), closeModal).el); };
+  const openWorld = () => { if (sim) openModal(new WorldThreatModal(sim, () => persistCurrent(), closeModal).el); };
+  const openMeta = () => { if (!sim) return; audio.playUi('click'); openModal(createMetaMissionsModal(sim, () => { persistCurrent(); if (sim) hud?.update(0, sim, renderer.terrain); }, closeModal)); };
+  const openDossier = () => { if (!sim) return; audio.playUi('click'); openModal(createDossierModal(sim, sprites, () => { persistCurrent(); if (sim) hud?.update(0, sim, renderer.terrain); }, closeModal)); };
 
   const launchGame = async (slot: number, heroId: HeroId, existing?: SaveSlotData, initialBuild?: AircraftBuild) => {
     setupHangarEl?.remove(); setupHangarEl = null;
@@ -200,11 +187,11 @@ async function bootstrap(): Promise<void> {
       existing?.pilotLevel ?? 1, existing?.pilotXp ?? 0, existing?.kills ?? 0, existing?.playTimeSec ?? 0,
       existing?.rivets ?? 0, existing?.talents ?? {}, existing?.worldTier ?? 1, existing?.clearedPoiIds ?? [],
       existing?.dayProgress ?? 0.35, existing?.weather ?? 'clear', existing?.relationships ?? {}, existing?.inventory,
-      { kills: existing?.enemyKills, claimed: existing?.metaClaimed, introSeen: existing ? (existing.introSeen ?? true) : false }
+      { kills: existing?.enemyKills, claimed: existing?.metaClaimed, introSeen: existing ? (existing.introSeen ?? true) : false, dossierDiscovered: existing?.dossierDiscovered, dossierClaimed: existing?.dossierClaimed }
     );
     renderer.attachWorld(sim);
     ui.innerHTML = '';
-    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onOpenMeta: openMeta, onExitVeil: () => { if (sim) { exitVeilToBase(sim); persistCurrent(); } }, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); }, onInteractMining: () => { if (sim) openModal(createMiningStationModal(sim, closeModal, persistCurrent)); }, onUseWeld: () => { if (sim?.useWeldKit()) persistCurrent(); }, onCycleAmmo: () => { sim?.cycleAmmo(); persistCurrent(); } });
+    hud = new HudView(input, settings.controlLayout, settings.keybinds, { onOpenSettings: openSettings, onOpenHangar: openHangar, onOpenPilot: openPilot, onOpenWorld: openWorld, onOpenMeta: openMeta, onOpenDossier: openDossier, onExitVeil: () => { if (sim) { exitVeilToBase(sim); persistCurrent(); } }, onTriggerRecall: () => { sim?.toggleRecall(); }, onInteractEncounter: (gid) => { if (sim) openModal(createEncounterModal(sim, gid, closeModal, persistCurrent)); }, onInteractMining: () => { if (sim) openModal(createMiningStationModal(sim, closeModal, persistCurrent)); }, onUseWeld: () => { if (sim?.useWeldKit()) persistCurrent(); }, onCycleAmmo: () => { sim?.cycleAmmo(); persistCurrent(); } });
     ui.appendChild(hud.el);
     renderer.render(sim, 0.016);
     hud.update(0.016, sim, renderer.terrain);

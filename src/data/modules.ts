@@ -1,5 +1,5 @@
 import { clamp } from '../core/math';
-import { RarityId, moduleLevelMultiplier } from './balance';
+import { RarityId, RARITY_ORDER, moduleLevelMultiplier } from './balance';
 import type { HeroDef } from './heroes';
 import { DEFAULT_ULTIMATE_ID, ULTIMATE_MODULE_DEFS } from './ultimates';
 import { computeTalentBonuses } from './pilotTree';
@@ -72,14 +72,14 @@ export const MODULES: Record<SlotId, readonly ModuleDef[]> = {
   front: [
     { id: 'mg',      slot: 'front', nameKey: 'mod.front.mg',      tagKey: 'tag.front.mg',      weight: 0.2,  firepower: 28 },
     { id: 'cannon',  slot: 'front', nameKey: 'mod.front.cannon',  tagKey: 'tag.front.cannon',  weight: 0.5,  firepower: 36 },
-    { id: 'gatling', slot: 'front', nameKey: 'mod.front.gatling', tagKey: 'tag.front.gatling', weight: 0.55, firepower: 35 },
-    { id: 'tesla',   slot: 'front', nameKey: 'mod.front.tesla',   tagKey: 'tag.front.tesla',   weight: 0.5,  firepower: 38 }
+    { id: 'gatling', slot: 'front', nameKey: 'mod.front.gatling', tagKey: 'tag.front.gatling', weight: 0.55, firepower: 35 }
   ],
   side: [
     { id: 'none',      slot: 'side', nameKey: 'mod.side.none',      tagKey: 'tag.side.none',      weight: 0.0,  speed: 15,  firepower: 0 },
     { id: 'wing_guns', slot: 'side', nameKey: 'mod.side.wing_guns', tagKey: 'tag.side.wing_guns', weight: 0.4,  speed: -8,  firepower: 22 },
     { id: 'missiles',  slot: 'side', nameKey: 'mod.side.missiles',  tagKey: 'tag.side.missiles',  weight: 0.5,  speed: -10, firepower: 26 },
-    { id: 'flamer',    slot: 'side', nameKey: 'mod.side.flamer',    tagKey: 'tag.side.flamer',    weight: 0.45, speed: -9,  firepower: 25 }
+    { id: 'flamer',    slot: 'side', nameKey: 'mod.side.flamer',    tagKey: 'tag.side.flamer',    weight: 0.45, speed: -9,  firepower: 25 },
+    { id: 'tesla',     slot: 'side', nameKey: 'mod.side.tesla',     tagKey: 'tag.side.tesla',     weight: 0.48, speed: -9,  firepower: 27 }
   ],
   rear: [
     { id: 'none',   slot: 'rear', nameKey: 'mod.rear.none',   tagKey: 'tag.rear.none',   weight: 0.0,  speed: 12,  turn: 0.35,  maxShield: 0,  firepower: 0 },
@@ -116,6 +116,35 @@ export function createDefaultBuild(): AircraftBuild {
     slots: { hull: 'crimson', cabin: 'ace', lift: 'biplane', prop: 'propeller', front: 'mg', side: 'missiles', rear: 'shield', ultimate: DEFAULT_ULTIMATE_ID },
     states
   };
+}
+
+export function migrateAircraftBuild(build: AircraftBuild): AircraftBuild {
+  const states: Record<string, ModuleState> = { ...(build.states ?? {}) };
+  for (const slot of SLOT_ORDER) {
+    for (const m of MODULES[slot]) {
+      const k = `${slot}:${m.id}`;
+      if (!states[k]) states[k] = { level: 1, rarity: 'common' };
+    }
+  }
+  const oldFrontTesla = states['front:tesla'];
+  if (oldFrontTesla) {
+    const cur = states['side:tesla'];
+    const oldRank = RARITY_ORDER.indexOf(oldFrontTesla.rarity);
+    const curRank = RARITY_ORDER.indexOf(cur.rarity);
+    if (oldFrontTesla.level > cur.level || (oldFrontTesla.level === cur.level && oldRank > curRank)) {
+      states['side:tesla'] = { ...oldFrontTesla };
+    }
+    delete states['front:tesla'];
+  }
+  const slots: Record<SlotId, string> = { ...build.slots };
+  if (slots.front === 'tesla') {
+    slots.front = 'mg';
+    slots.side = 'tesla';
+  }
+  for (const slot of SLOT_ORDER) {
+    if (!MODULES[slot].some((m) => m.id === slots[slot])) slots[slot] = MODULES[slot][0].id;
+  }
+  return { slots, states };
 }
 
 export function getModuleMaxDurability(rarity: RarityId): number {

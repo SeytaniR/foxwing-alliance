@@ -197,7 +197,7 @@ export function updateEncounters(
         if (f === 'cannon') {
           spawnNpcShot(projPool, true, 'heavy', n.x + Math.cos(aim) * 26, n.y + Math.sin(aim) * 26, aim, 580, dmgBase * 1.8, 6.5, 1.2);
           n.fireCd = 0.56 / relBuff.fireRateMult;
-        } else if (f === 'tesla') {
+        } else if (n.build.slots.side === 'tesla') {
           spawnNpcShot(projPool, true, 'lightning', n.x + Math.cos(aim) * 24, n.y + Math.sin(aim) * 24, aim, 630, dmgBase * 1.35, 6, 1.0);
           n.fireCd = 0.46 / relBuff.fireRateMult;
         } else {

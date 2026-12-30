@@ -1,5 +1,5 @@
 /* Contextual Docking Actions, Base Hub (Workshop/Shop), Outpost Field Hub & Read-only Flight Inventory */
-.fw-hud-tl-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; }
+.fw-hud-tl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; max-width: calc(100vw - 138px); }
 .fw-hud-hangar.dock-base {
   border-color: #ffd966; color: #fff5ce;
   background: linear-gradient(180deg, rgba(164, 114, 28, 0.92), rgba(74, 48, 12, 0.95));

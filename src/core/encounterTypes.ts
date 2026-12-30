@@ -62,7 +62,7 @@ const NPC_LOADOUTS: Record<HeroId, Partial<AircraftBuild['slots']>> = {
   fox:     { hull: 'crimson',  cabin: 'ace',    lift: 'swept',   prop: 'rockets',   front: 'mg',      side: 'wing_guns', rear: 'none' },
   fox_2:   { hull: 'crimson',  cabin: 'gunner', lift: 'delta',   prop: 'rockets',   front: 'gatling', side: 'missiles',  rear: 'none' },
   fox_3:   { hull: 'stealth',  cabin: 'ace',    lift: 'swept',   prop: 'turbine',   front: 'mg',      side: 'flamer',    rear: 'turret' },
-  fox_4:   { hull: 'stealth',  cabin: 'tesla',  lift: 'delta',   prop: 'pulse',     front: 'tesla',   side: 'none',      rear: 'shield' },
+  fox_4:   { hull: 'stealth',  cabin: 'tesla',  lift: 'delta',   prop: 'pulse',     front: 'mg',      side: 'tesla',     rear: 'shield' },
   wolf:    { hull: 'ironclad', cabin: 'dome',   lift: 'biplane', prop: 'propeller', front: 'cannon',  side: 'wing_guns', rear: 'shield' },
   wolf_2:  { hull: 'royal',    cabin: 'dome',   lift: 'biplane', prop: 'turbine',   front: 'cannon',  side: 'missiles',  rear: 'turret' },
   wolf_3:  { hull: 'ironclad', cabin: 'gunner', lift: 'rotors',  prop: 'rockets',   front: 'gatling', side: 'flamer',    rear: 'mines' },
@@ -71,9 +71,9 @@ const NPC_LOADOUTS: Record<HeroId, Partial<AircraftBuild['slots']>> = {
   eagle_2: { hull: 'royal',    cabin: 'gunner', lift: 'biplane', prop: 'rockets',   front: 'cannon',  side: 'wing_guns', rear: 'shield' },
   eagle_3: { hull: 'stealth',  cabin: 'ace',    lift: 'delta',   prop: 'turbine',   front: 'gatling', side: 'none',      rear: 'none' },
   eagle_4: { hull: 'royal',    cabin: 'dome',   lift: 'swept',   prop: 'turbine',   front: 'mg',      side: 'missiles',  rear: 'turret' },
-  owl:     { hull: 'stealth',  cabin: 'tesla',  lift: 'rotors',  prop: 'pulse',     front: 'tesla',   side: 'wing_guns', rear: 'shield' },
+  owl:     { hull: 'stealth',  cabin: 'tesla',  lift: 'rotors',  prop: 'pulse',     front: 'mg',      side: 'tesla',     rear: 'shield' },
   owl_2:   { hull: 'ironclad', cabin: 'dome',   lift: 'rotors',  prop: 'propeller', front: 'mg',      side: 'none',      rear: 'turret' },
-  owl_3:   { hull: 'stealth',  cabin: 'tesla',  lift: 'swept',   prop: 'pulse',     front: 'tesla',   side: 'missiles',  rear: 'mines' },
+  owl_3:   { hull: 'stealth',  cabin: 'tesla',  lift: 'swept',   prop: 'pulse',     front: 'gatling', side: 'tesla',     rear: 'mines' },
   owl_4:   { hull: 'ironclad', cabin: 'gunner', lift: 'biplane', prop: 'pulse',     front: 'gatling', side: 'flamer',    rear: 'shield' }
 };
 

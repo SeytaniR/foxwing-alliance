@@ -11,6 +11,7 @@ export const VEIL_MIN_STORM_RADIUS = 240;
 export const GLOBAL_BOSS_DURATION = 180; // 3 minutes
 export const GLOBAL_BOSS_HP_MULT = 300;
 export const GLOBAL_BOSS_DMG_MULT = 0.22;
+export const VEIL_MIN_PILOT_LEVEL = 6;
 
 export const GLOBAL_BOSS_POOL: readonly EnemyKind[] = [
   'crab', 'centipede', 'leviathan', 'wasp_queen', 'hive_carrier', 'bee_queen', 'starfish', 'vault_airship'

@@ -2,6 +2,22 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.26.0-alpha] - 2026-12-30
+### Adicionado e Ajustado
+- **Canhão Tesla movido para Armas Laterais (`src/data/modules.ts`, `src/core/combatSystems.ts`, `src/render/spriteBaker.ts`, `src/core/encounterTypes.ts`, `src/core/encounterSystem.ts`, `src/ui/menuStyles.css`):**
+  - `Canhão Tesla` (`tesla`) transferido do slot **Frontal** para o slot **Lateral** com **munição infinita** e disparo duplo de raios em cadeia a partir das asas.
+  - Adicionada migração automática de saves (`migrateAircraftBuild`) preservando nível/raridade/durabilidade de `front:tesla` ao mover para `side:tesla`.
+  - Grade de módulos no Hangar agora possui rolagem limitada (`max-height: 248px`) para comportar 5 armas laterais sem estourar o modal.
+- **Trava de Nível no Véu (`src/core/veilTypes.ts`, `src/core/veilSystem.ts`):**
+  - Jogadores com **nível <= 5** agora têm **0%** de chance natural de receber convites de Campeonato ou Boss Global no Véu (`VEIL_MIN_PILOT_LEVEL = 6`; botões manuais do Painel GM seguem ativos para QA).
+- **Dossiê de Ameaças Automático — Zero Emojis (`src/data/dossierData.ts`, `src/core/dossierSystem.ts`, `src/ui/dossierModal.ts`, `src/ui/dossierStyles.css`, `src/i18n/dossier-*.json`, `tools/extract_dossier.py`, `public/assets/dossier/*.png`):**
+  - Novo arquivo tático automático alimentado diretamente por `ENEMY_ARCHETYPES` (inimigos normais, chefes, mega chefes e munições destrutíveis), `Batedor Rebelde`, pilotos **rivais** de `HEROES` e todos os perigos ambientais/táticos (barris/cristais/minas radioativas, raios, feixes solares, Tempestade Ácida do Véu, morteiros, nuvens tóxicas e resina de mel), com fallback automático para futuros inimigos/climas.
+  - Artes exclusivas geradas e extraídas em `public/assets/dossier/` (`dossier_emblem.png` + 6 placas de perigos ambientais/combate).
+  - Cartões começam **desconhecidos** (silhueta escura + `???`); o primeiro encontro por proximidade (mundo aberto ou Véu) desbloqueia descrição, **Dica de Sobrevivência** e recompensa resgatável com emblema `!` pulsante no botão **Dossiê**.
+  - **5 classes de molduras de prestígio** (Classe I Bronze-Esmeralda até Classe V Mítico Carmesim-Ouro com ornamentos SVG e brilho animado nas Classes IV e V).
+  - Removido também o emoji de cadeado residual em `src/ui/hudBannerHelper.ts` (zero emojis em todo o sistema do Dossiê).
+  - Botão QA `Dossiê: +7 Amostra` adicionado em `src/gm/gmPanel.ts` (removido no build de produção).
+
 ## [0.25.1-alpha] - 2026-12-30
 ### Melhorado e Corrigido
 - **Alcance, Física e Mira do Lança-Chamas (`src/core/combatSystems.ts`, `src/core/ultimateSystems.ts`, `src/render/entityLayer.ts`):**

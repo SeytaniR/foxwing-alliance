@@ -98,11 +98,11 @@ export class SpriteBank {
     if (s.side === 'missiles') { draw('mod_wpn_side_pod', -sk.sideX, sy, 38, 38); draw('mod_wpn_side_pod', sk.sideX, sy, 38, 38); }
     else if (s.side === 'wing_guns') { draw('mod_wpn_mg', -sk.sideX, sy - 2, 34, 34); draw('mod_wpn_mg', sk.sideX, sy - 2, 34, 34); }
     else if (s.side === 'flamer') { draw('mod_wpn_flamer', -sk.sideX, sy - 2, 36, 36); draw('mod_wpn_flamer', sk.sideX, sy - 2, 36, 36); }
+    else if (s.side === 'tesla') { draw('mod_wpn_tesla', -sk.sideX, sy - 2, 36, 36); draw('mod_wpn_tesla', sk.sideX, sy - 2, 36, 36); }
 
     if (s.front === 'mg') draw('mod_wpn_mg', 0, sk.frontY, 36, 36);
     else if (s.front === 'cannon') draw('mod_wpn_cannon', 0, sk.frontY - 3, 44, 44);
     else if (s.front === 'gatling') draw('mod_wpn_gatling', 0, sk.frontY - 4, 44, 46);
-    else if (s.front === 'tesla') draw('mod_wpn_tesla', 0, sk.frontY - 3, 42, 44);
 
     draw('mod_hull_' + s.hull, 0, 0, sk.hullSize, sk.hullSize);
     draw('mod_cabin_' + s.cabin, 0, sk.cabY, sk.cabSize + (s.cabin === 'dome' ? 2 : 0), sk.cabSize + (s.cabin === 'dome' ? 2 : 0));

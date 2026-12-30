@@ -26,12 +26,14 @@ import metaPtBR from './meta-pt-BR.json';
 import metaEnUS from './meta-en-US.json';
 import veilPtBR from './veil-pt-BR.json';
 import veilEnUS from './veil-en-US.json';
+import dossierPtBR from './dossier-pt-BR.json';
+import dossierEnUS from './dossier-en-US.json';
 
 export type LocaleId = 'pt-BR' | 'en-US';
 
 const DICTS: Record<LocaleId, Record<string, string>> = {
-  'pt-BR': { ...ptBR, ...heroesPtBR, ...skillsPtBR, ...ultimatesPtBR, ...talentsPtBR, ...worldPtBR, ...weatherPtBR, ...dockPtBR, ...bossesPtBR, ...encountersPtBR, ...itemsPtBR, ...miningPtBR, ...metaPtBR, ...veilPtBR },
-  'en-US': { ...enUS, ...heroesEnUS, ...skillsEnUS, ...ultimatesEnUS, ...talentsEnUS, ...worldEnUS, ...weatherEnUS, ...dockEnUS, ...bossesEnUS, ...encountersEnUS, ...itemsEnUS, ...miningEnUS, ...metaEnUS, ...veilEnUS }
+  'pt-BR': { ...ptBR, ...heroesPtBR, ...skillsPtBR, ...ultimatesPtBR, ...talentsPtBR, ...worldPtBR, ...weatherPtBR, ...dockPtBR, ...bossesPtBR, ...encountersPtBR, ...itemsPtBR, ...miningPtBR, ...metaPtBR, ...veilPtBR, ...dossierPtBR },
+  'en-US': { ...enUS, ...heroesEnUS, ...skillsEnUS, ...ultimatesEnUS, ...talentsEnUS, ...worldEnUS, ...weatherEnUS, ...dockEnUS, ...bossesEnUS, ...encountersEnUS, ...itemsEnUS, ...miningEnUS, ...metaEnUS, ...veilEnUS, ...dossierEnUS }
 };
 
 let currentLocale: LocaleId = 'pt-BR';
@@ -51,6 +53,10 @@ export function setLocale(loc: LocaleId): void {
 export function onLocaleChange(cb: (loc: LocaleId) => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
+}
+
+export function hasKey(key: string): boolean {
+  return key in DICTS[currentLocale] || key in DICTS['pt-BR'];
 }
 
 export function t(key: string, vars?: Record<string, string | number>): string {

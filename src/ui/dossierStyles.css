@@ -1,0 +1,291 @@
+/* Automatic Threat Dossier ("Dossie de Ameacas") — 5 Prestige Frame Tiers, Zero Emojis */
+.fw-hud-dossier {
+  position: relative;
+  border-color: rgba(186, 152, 245, 0.58);
+  color: #e8dcff;
+}
+
+.fw-dos-shell {
+  width: min(860px, 95vw);
+  max-height: min(90vh, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.fw-dos-head {
+  align-items: center;
+  gap: 10px;
+}
+
+.fw-dos-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.fw-dos-emblem {
+  width: 50px;
+  height: 50px;
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+}
+
+.fw-dos-prog {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #bcd6ec;
+}
+.fw-dos-prog .fw-meta-bar { max-width: 190px; height: 6px; }
+
+.fw-dos-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Detail Inspector Panel */
+.fw-dos-inspector {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(16, 26, 40, 0.96), rgba(9, 16, 26, 0.98));
+  border: 2px solid rgba(130, 168, 200, 0.35);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.fw-dos-inspector.empty {
+  justify-content: center;
+  font-size: 12px;
+  color: #9ab9d4;
+}
+.fw-dos-insp-art {
+  flex-shrink: 0;
+  padding: 6px;
+  border-radius: 10px;
+  background: radial-gradient(circle, rgba(44, 62, 86, 0.48), rgba(6, 12, 20, 0.85));
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.fw-dos-insp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.fw-dos-insp-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  color: #fff5d8;
+  font-size: 15px;
+}
+.fw-dos-prestige-tag {
+  font-size: 9.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border: 1px solid currentColor;
+  background: rgba(8, 14, 24, 0.65);
+}
+.fw-dos-prestige-tag.p1, .fw-dos-card-sub.p1 { color: #6fd89c; }
+.fw-dos-prestige-tag.p2, .fw-dos-card-sub.p2 { color: #62b8ff; }
+.fw-dos-prestige-tag.p3, .fw-dos-card-sub.p3 { color: #c486ff; }
+.fw-dos-prestige-tag.p4, .fw-dos-card-sub.p4 { color: #ffb54c; }
+.fw-dos-prestige-tag.p5, .fw-dos-card-sub.p5 { color: #ff6b78; }
+
+.fw-dos-stat {
+  font-size: 10px;
+  font-weight: 800;
+  color: #d6e8f8;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.fw-dos-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #ddeaf5;
+}
+.fw-dos-tip {
+  font-size: 11px;
+  line-height: 1.35;
+  color: #ffe39a;
+  background: rgba(235, 184, 72, 0.1);
+  border-left: 3px solid #e8b84b;
+  padding: 4px 8px;
+  border-radius: 0 6px 6px 0;
+}
+.fw-dos-tip span { font-weight: 800; }
+.fw-dos-insp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+.fw-dos-status {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #8fb0cc;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fw-dos-status.done { color: #7ef2a8; }
+
+/* Card Grid */
+.fw-dos-grid {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  padding: 4px 4px 8px 2px;
+  touch-action: pan-y;
+}
+
+.fw-dos-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  cursor: pointer;
+  text-align: left;
+  color: #eef5fc;
+  background: linear-gradient(160deg, rgba(16, 26, 38, 0.94), rgba(9, 15, 24, 0.96));
+  border: 2px solid #4c6478;
+  overflow: hidden;
+  transition: transform 0.12s, box-shadow 0.15s;
+}
+.fw-dos-card:hover { transform: translateY(-1px); }
+.fw-dos-card.selected {
+  box-shadow: 0 0 0 2px rgba(255, 238, 178, 0.72), 0 8px 18px rgba(0, 0, 0, 0.48);
+}
+
+/* 5 Prestige Border / Frame Tiers */
+.prestige-1.unlocked, .fw-dos-inspector.prestige-1:not(.locked) {
+  border: 2px solid #59be88;
+  box-shadow: inset 0 0 0 1px rgba(138, 232, 180, 0.25);
+}
+.prestige-2.unlocked, .fw-dos-inspector.prestige-2:not(.locked) {
+  border: 2px solid #4aa4f0;
+  box-shadow: inset 0 0 0 1px rgba(154, 212, 255, 0.34), 0 0 12px rgba(74, 164, 240, 0.18);
+}
+.prestige-3.unlocked, .fw-dos-inspector.prestige-3:not(.locked) {
+  border: 2px solid #b478f0;
+  box-shadow: inset 0 0 0 1px rgba(235, 198, 120, 0.35), 0 0 15px rgba(180, 120, 240, 0.26);
+}
+.prestige-4.unlocked, .fw-dos-inspector.prestige-4:not(.locked) {
+  border: 2.5px solid #f5a638;
+  background: linear-gradient(155deg, rgba(42, 28, 14, 0.96), rgba(14, 18, 28, 0.98));
+  box-shadow: inset 0 0 0 1px rgba(255, 230, 140, 0.5), 0 0 18px rgba(245, 166, 56, 0.32);
+}
+.prestige-5.unlocked, .fw-dos-inspector.prestige-5:not(.locked) {
+  border: 2.5px solid #ff5464;
+  background: linear-gradient(145deg, rgba(48, 14, 22, 0.97), rgba(20, 14, 28, 0.98) 65%, rgba(46, 30, 10, 0.96));
+  box-shadow: inset 0 0 0 1px rgba(255, 210, 110, 0.65), 0 0 22px rgba(255, 72, 92, 0.38);
+  animation: fwDosMythicPulse 2.4s ease-in-out infinite alternate;
+}
+@keyframes fwDosMythicPulse {
+  from { box-shadow: inset 0 0 0 1px rgba(255, 210, 110, 0.55), 0 0 16px rgba(255, 72, 92, 0.28); }
+  to { box-shadow: inset 0 0 0 1px rgba(255, 232, 150, 0.85), 0 0 24px rgba(255, 116, 72, 0.48); }
+}
+
+.fw-dos-card.prestige-4.unlocked::after,
+.fw-dos-card.prestige-5.unlocked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 232, 160, 0.14) 50%, transparent 65%);
+  animation: fwDosSheen 4.2s linear infinite;
+}
+@keyframes fwDosSheen {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+
+.fw-dos-card.locked, .fw-dos-inspector.locked {
+  border: 2px dashed rgba(130, 154, 178, 0.34);
+  background: rgba(8, 13, 21, 0.9);
+}
+
+/* Inline SVG Prestige Corner Ornaments */
+.fw-dos-corner { position: absolute; width: 15px; height: 15px; pointer-events: none; opacity: 0.9; }
+.fw-dos-corner.tl { top: 2px; left: 2px; }
+.fw-dos-corner.tr { top: 2px; right: 2px; transform: scaleX(-1); }
+.fw-dos-corner.bl { bottom: 2px; left: 2px; transform: scaleY(-1); }
+.fw-dos-corner.br { bottom: 2px; right: 2px; transform: scale(-1, -1); }
+.fw-dos-orn-top {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 58px; height: 12px; pointer-events: none;
+}
+
+.fw-dos-art {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(6, 12, 20, 0.55);
+}
+.fw-dos-art img {
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: center top; display: block;
+}
+.fw-dos-art canvas { width: 100%; height: 100%; display: block; }
+.fw-dos-art.locked img, .fw-dos-art.locked canvas {
+  filter: brightness(0) saturate(0) opacity(0.32);
+}
+
+.fw-dos-card-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fw-dos-card-name {
+  font-size: 12px; font-weight: 800; color: #fff6df;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.fw-dos-card.locked .fw-dos-card-name { color: #7a94ac; letter-spacing: 0.08em; }
+.fw-dos-card-sub { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+.fw-dos-card.locked .fw-dos-card-sub { color: #5f768c; }
+
+.fw-dos-alert {
+  position: absolute; top: 4px; right: 4px;
+  min-width: 16px; height: 16px; border-radius: 999px;
+  background: linear-gradient(180deg, #ffe26a, #f09520);
+  color: #201204; font-size: 10.5px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 8px rgba(255, 200, 68, 0.8);
+  animation: fwMetaPulse 1.1s ease-in-out infinite alternate;
+}
+
+@media (max-width: 680px) {
+  .fw-dos-shell { padding: 10px; gap: 8px; }
+  .fw-dos-head { flex-wrap: wrap; }
+  .fw-dos-head .fw-modal-head-actions { margin-left: auto; }
+  .fw-dos-emblem { width: 40px; height: 40px; }
+  .fw-dos-inspector { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; }
+  .fw-dos-insp-art { align-self: center; }
+  .fw-dos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .fw-dos-card { padding: 7px; gap: 6px; }
+  .fw-dos-art { width: 48px !important; height: 48px !important; }
+  .fw-dos-card-name { font-size: 10.5px; }
+}

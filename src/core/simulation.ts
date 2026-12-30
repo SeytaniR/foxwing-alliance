@@ -2,7 +2,7 @@ import { angleDiff, clamp, lerp } from './math';
 import { ObjectPool } from './pool';
 import { FiniteWorldMap } from './worldGen';
 import { COMBAT_BALANCE, pilotXpForNextLevel, WORLD_CONFIG } from '../data/balance';
-import { AircraftBuild, ComputedStats, computeAircraftStats } from '../data/modules';
+import { AircraftBuild, ComputedStats, computeAircraftStats, migrateAircraftBuild } from '../data/modules';
 import { getHeroDef, HeroId } from '../data/heroes';
 import type { InputCommand } from './netAdapter';
 import type { FloatTextItem, GroundRuin, PlayerState, PooledEnemy, PooledParticle, PooledProjectile, SimEvent } from './simTypes';
@@ -30,13 +30,13 @@ import { ENEMY_ARCHETYPES, isGroundEnemy } from '../data/enemies';
 import { createMetaState, MetaMissionState, recordMetaKill } from '../data/metaMissions';
 import { grantAirshipVaultLoot, spawnVaultAirship, updateAirshipSystems } from './bossAirshipSystem';
 import { checkVeilBaseReturn, createVeilState, recordVeilPlayerBossDmg, updateVeilSystem } from './veilSystem';
-import type { WeatherKind } from '../data/weather';
+import { createDossierState, DossierState, scanDossierEncounters } from './dossierSystem';
 import { t } from '../i18n';
 
 export class GameSimulation {
   readonly enemyPool: ObjectPool<PooledEnemy>; readonly projPool: ObjectPool<PooledProjectile>; readonly particlePool: ObjectPool<PooledParticle>;
   readonly skills = createSkillRuntimeState(); readonly ascension = createAscensionState(); readonly weather: WeatherState; readonly recall = createRecallState(); readonly bossHazards = createBossHazardState();
-  readonly sortie = createSortieStats(); readonly encounters = createEncounterState(); readonly mining = createMiningState(); readonly veil = createVeilState(); readonly inventory: InventoryState; readonly meta: MetaMissionState; readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
+  readonly sortie = createSortieStats(); readonly encounters = createEncounterState(); readonly mining = createMiningState(); readonly veil = createVeilState(); readonly inventory: InventoryState; readonly meta: MetaMissionState; readonly dossier: DossierState; readonly ruins: GroundRuin[] = []; readonly floats: FloatTextItem[] = []; readonly events: SimEvent[] = []; readonly world: FiniteWorldMap;
   heroId: HeroId; build: AircraftBuild; talents: Record<string, number>; relationships: Record<string, number>; stats: ComputedStats; player: PlayerState;
   worldTier: number; pois: PoiSystemState; introSeen: boolean; time = 0; lensFlashAlpha = 0;
   private nextEnemyId = 1; private spawnTimer = 0.9; private readonly cb: SimCallbacks;
@@ -44,11 +44,11 @@ export class GameSimulation {
     world: FiniteWorldMap, heroId: HeroId, build: AircraftBuild, posX = 0, posY = 0,
     pilotLevel = 1, pilotXp = 0, kills = 0, playTimeSec = 0, rivets = 0,
     talents: Record<string, number> = {}, worldTier = 1, clearedPoiIds: string[] = [],
-    dayProgress = 0.35, weatherKind: WeatherKind = 'clear', relationships: Record<string, number> = {},
-    savedInventory?: Partial<InventoryState>, metaInit?: { kills?: Record<string, number>; claimed?: Record<string, number>; introSeen?: boolean }
+    dayProgress = 0.35, weatherKind: import('../data/weather').WeatherKind = 'clear', relationships: Record<string, number> = {},
+    savedInventory?: Partial<InventoryState>, metaInit?: { kills?: Record<string, number>; claimed?: Record<string, number>; introSeen?: boolean; dossierDiscovered?: Record<string, number>; dossierClaimed?: Record<string, boolean> }
   ) {
-    this.world = world; this.heroId = heroId; this.build = build; this.talents = { ...talents }; this.relationships = { ...relationships }; this.inventory = createInitialInventory(savedInventory);
-    this.meta = createMetaState(metaInit?.kills, metaInit?.claimed); this.introSeen = metaInit?.introSeen ?? true;
+    this.world = world; this.heroId = heroId; this.build = migrateAircraftBuild(build); this.talents = { ...talents }; this.relationships = { ...relationships }; this.inventory = createInitialInventory(savedInventory);
+    this.meta = createMetaState(metaInit?.kills, metaInit?.claimed); this.dossier = createDossierState(metaInit?.dossierDiscovered, metaInit?.dossierClaimed, metaInit?.kills); this.introSeen = metaInit?.introSeen ?? true;
     this.worldTier = Math.max(1, Math.floor(worldTier));
     this.pois = createPoiState(world.seed, this.worldTier, clearedPoiIds);
     this.weather = createWeatherState(dayProgress, weatherKind);
@@ -206,6 +206,7 @@ export class GameSimulation {
     if (this.veil.active) { updateVeilSystem(dt, this, cmd, this.cb, this.skillCtx(), this.onKill); return; }
     checkVeilBaseReturn(this, dt);
     if (this.meta.lastToast) { this.meta.lastToast.ttl -= dt; if (this.meta.lastToast.ttl <= 0) this.meta.lastToast = null; }
+    scanDossierEncounters(this, dt);
     const p = this.player; const relBuff = computeSquadRelationBuffs(this.relationships, this.heroId, getAlliedPilots(this.encounters));
     if (p.hp > 0) { p.playTimeSec += dt; recordSortieStep(this.sortie, dt, p.x, p.y); } else stepPlayerDeath(dt, p, this.cb);
     p.invuln = Math.max(0, p.invuln - dt); p.flash = Math.max(0, p.flash - dt * 5);

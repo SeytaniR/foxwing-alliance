@@ -69,9 +69,6 @@ export function firePlayerWeapons(
       } else if (f === 'gatling') {
         spawn('tracer', player.x + cosA * 36, player.y + sinA * 36, aim + (Math.random() - 0.5) * 0.14, 780 * spdM, 8 * fDmg, 4, 1.0);
         player.fireCd = 0.075 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'gatling' });
-      } else if (f === 'tesla') {
-        spawn('lightning', player.x + cosA * 34, player.y + sinA * 34, aim, 670 * spdM, 26 * fDmg, 7, 1.05);
-        player.fireCd = 0.36 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'tesla' });
       } else {
         for (const side of [-10, 10]) spawn('tracer', player.x + cosA * 22 + perpX * side, player.y + sinA * 22 + perpY * side, aim, 740 * spdM, 12 * fDmg, 4.5, 1.05);
         player.fireCd = 0.14 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'mg' });
@@ -86,12 +83,16 @@ export function firePlayerWeapons(
   }
 
   player.sideCd = Math.max(0, player.sideCd - dt);
-  if (found && build.slots.side === 'missiles' && player.sideCd <= 0) {
-    for (const side of [-1, 1]) {
-      spawn('missile', player.x - cosA * sk.wingY * sScale + perpX * (side * sk.sideX * sScale), player.y - sinA * sk.wingY * sScale + perpY * (side * sk.sideX * sScale), player.angle + side * 0.28, 450 * spdM, 34 * dmgM, 6, 2.3);
+  if (found && player.sideCd <= 0) {
+    if (build.slots.side === 'missiles') {
+      for (const side of [-1, 1]) spawn('missile', player.x - cosA * sk.wingY * sScale + perpX * (side * sk.sideX * sScale), player.y - sinA * sk.wingY * sScale + perpY * (side * sk.sideX * sScale), player.angle + side * 0.28, 450 * spdM, 34 * dmgM, 6, 2.3);
+      player.sideCd = 1.65 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'missile' });
+    } else if (build.slots.side === 'tesla') {
+      const tDiff = angleDiff(player.angle, Math.atan2(found.py - player.y, found.px - player.x));
+      const tAim = Math.abs(tDiff) < 0.85 ? player.angle + clamp(tDiff, -0.5, 0.5) : player.angle;
+      for (const side of [-1, 1]) spawn('lightning', player.x - cosA * sk.wingY * sScale + perpX * (side * sk.sideX * sScale), player.y - sinA * sk.wingY * sScale + perpY * (side * sk.sideX * sScale), tAim + side * 0.08, 670 * spdM, 17 * dmgM, 7, 1.05);
+      player.sideCd = 0.52 / stats.fireRateMult; cb.emitEvent({ type: 'shoot', weapon: 'tesla' });
     }
-    player.sideCd = 1.65 / stats.fireRateMult;
-    cb.emitEvent({ type: 'shoot', weapon: 'missile' });
   }
 
   player.flamerCd = Math.max(0, player.flamerCd - dt);

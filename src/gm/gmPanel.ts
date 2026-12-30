@@ -10,6 +10,7 @@ import { MINING_TIER_ORDER } from '../data/miningStation';
 import { spawnMiningStation } from '../core/miningSystem';
 import { spawnVaultAirship } from '../core/bossAirshipSystem';
 import { finishVeilMatch, triggerVeilInvite } from '../core/veilSystem';
+import { grantDossierTestSample } from '../core/dossierSystem';
 
 /**
  * Isolated GM QA Panel (Rule 17).
@@ -81,6 +82,7 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
   mk(t('gm.kill_player'), (s) => { s.player.godMode = false; s.player.shield = 0; s.player.hp = 0; });
   mk(t('gm.add_rivets'), (s) => { s.player.rivets += 100; onBuildChange(); });
   mk(t('gm.meta_kills'), (s) => { for (const k of ['kamikaze', 'aa_turret', 'crab', 'mining_crane'] as const) s.meta.kills[k] = (s.meta.kills[k] ?? 0) + 10; onBuildChange(); });
+  mk(t('gm.dossier_sample'), (s) => { grantDossierTestSample(s); onBuildChange(); });
   mk(t('gm.give_items'), (s) => { grantGmTestPack(s.inventory); onBuildChange(); });
   mk(t('gm.wear_modules'), (s) => { damageAllEquippedDurability(s.build, 0.5); s.recomputeStats(false); onBuildChange(); });
   mk(t('gm.goto_poi'), (s) => {

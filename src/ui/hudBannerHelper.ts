@@ -10,6 +10,7 @@ import { computeSquadRelationBuffs } from '../core/relationshipSystem';
 import { AMMO_DAMAGE_MULT, ITEMS } from '../data/items';
 import { MINING_TIERS } from '../data/miningStation';
 import { countClaimableMeta } from '../data/metaMissions';
+import { countClaimableDossier } from '../core/dossierSystem';
 
 export interface WorldBannerEls {
   zoneBtn: HTMLButtonElement;
@@ -17,6 +18,7 @@ export interface WorldBannerEls {
   hangarBtn: HTMLButtonElement;
   recallBtn: HTMLButtonElement;
   metaBtn: HTMLButtonElement;
+  dossierBtn: HTMLButtonElement;
   zoneToast: HTMLElement;
   poiBanner: HTMLElement;
 }
@@ -27,6 +29,7 @@ export interface WorldBannerState {
   lastWeather: string;
   lastDockKey: string;
   lastMetaKey: string;
+  lastDossierKey: string;
   lastPoiKey: string;
   lastRing: number;
   toastTimer: number;
@@ -69,7 +72,7 @@ export function updateWorldAndBannerHud(
         ? 'fw-btn small fw-hud-recall locked'
         : (sim.recall.active ? 'fw-btn small fw-hud-recall active' : 'fw-btn small fw-hud-recall');
       els.recallBtn.textContent = onMission
-        ? `🔒 ${t('dock.btn_recall')}`
+        ? t('dock.btn_recall')
         : (sim.recall.active ? t('dock.btn_recalling', { s: remRecall }) : t('dock.btn_recall'));
     }
   }
@@ -79,6 +82,12 @@ export function updateWorldAndBannerHud(
   if (st.lastMetaKey !== metaKey) {
     st.lastMetaKey = metaKey;
     els.metaBtn.innerHTML = `${t('meta.hud_btn')}${claimable > 0 ? `<span class="fw-meta-badge">!</span>` : ''}`;
+  }
+  const dClaim = countClaimableDossier(sim);
+  const dKey = `${dClaim}:${getLocale()}`;
+  if (st.lastDossierKey !== dKey) {
+    st.lastDossierKey = dKey;
+    els.dossierBtn.innerHTML = `${t('dossier.hud_btn')}${dClaim > 0 ? `<span class="fw-meta-badge">!</span>` : ''}`;
   }
 
   const z = getZoneAt(p.x, p.y, sim.worldTier);
@@ -118,6 +127,10 @@ export function updateWorldAndBannerHud(
   } else if (sim.meta.lastToast && sim.meta.lastToast.ttl > 0) {
     els.zoneToast.textContent = sim.meta.lastToast.text;
     els.zoneToast.style.borderColor = sim.meta.lastToast.color;
+    els.zoneToast.classList.add('visible'); st.toastTimer = Math.max(st.toastTimer, 0.3);
+  } else if (sim.dossier.lastToast && sim.dossier.lastToast.ttl > 0) {
+    els.zoneToast.textContent = sim.dossier.lastToast.text;
+    els.zoneToast.style.borderColor = sim.dossier.lastToast.color;
     els.zoneToast.classList.add('visible'); st.toastTimer = Math.max(st.toastTimer, 0.3);
   }
   if (st.toastTimer > 0) {

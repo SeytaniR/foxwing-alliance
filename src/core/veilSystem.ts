@@ -14,14 +14,16 @@ import { updateAirshipSystems } from './bossAirshipSystem';
 import type { InputCommand } from './netAdapter';
 import type { SimCallbacks } from './enemyHelpers';
 import type { GameSimulation } from './simulation';
-import { createVeilState, GLOBAL_BOSS_POOL, type VeilMode } from './veilTypes';
+import { createVeilState, GLOBAL_BOSS_POOL, VEIL_MIN_PILOT_LEVEL, type VeilMode } from './veilTypes';
 import { finishVeilMatch, recordVeilPlayerBossDmg, setupVeilFighters, stepVeilCombat } from './veilCombat';
+import { scanDossierEncounters } from './dossierSystem';
 
 export { createVeilState, finishVeilMatch, recordVeilPlayerBossDmg };
 
 /** Triggers an invite from a random same-clan ally for Tournament or Global Boss in The Veil. */
 export function triggerVeilInvite(sim: GameSimulation, forceMode?: VeilMode): void {
   if (sim.veil.active || sim.mining.mission || sim.veil.pendingInvite) return;
+  if (!forceMode && sim.player.pilotLevel < VEIL_MIN_PILOT_LEVEL) return;
   const pSp = getHeroDef(sim.heroId).species;
   const mates = HEROES.filter((h) => h.species === pSp && h.id !== sim.heroId);
   const ally = mates[Math.floor(Math.random() * mates.length)] ?? HEROES[0];
@@ -50,6 +52,7 @@ export function checkVeilBaseReturn(sim: GameSimulation, dt: number): void {
   if (d > 520) v.leftBase = true;
   else if (v.leftBase && d < 360) {
     v.leftBase = false;
+    if (sim.player.pilotLevel < VEIL_MIN_PILOT_LEVEL) return;
     if (v.inviteCooldown <= 0 && Math.random() < 0.25) triggerVeilInvite(sim);
   }
 }
@@ -188,6 +191,7 @@ export function updateVeilSystem(
     updateAirshipSystems(dt, sim, cb, onKill);
   }
   stepVeilCombat(dt, sim, cb);
+  scanDossierEncounters(sim, dt);
   updateProjectiles(dt, p, sim.stats.hitboxRadius, sim.enemyPool, sim.projPool, cb, onKill, sim.skills.radarTargetId);
   for (const pt of sim.particlePool.items) { if (!pt.active) continue; pt.life += dt; if (pt.life >= pt.maxLife) sim.particlePool.release(pt); else { pt.x += pt.vx * dt; pt.y += pt.vy * dt; } }
   for (let i = sim.floats.length - 1; i >= 0; i--) { const f = sim.floats[i]; f.life += dt; f.y += f.vy * dt; if (f.life >= f.maxLife) sim.floats.splice(i, 1); }

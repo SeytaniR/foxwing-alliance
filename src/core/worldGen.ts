@@ -65,13 +65,25 @@ export class FiniteWorldMap {
 
     const base = this.elevNoise.fbm(wx * 0.00072, wy * 0.00072, 4);
     const det = this.detailNoise.sample2D(wx * 0.0028, wy * 0.0028) * 0.14;
-    const elev = clamp((base * 0.9 + det) * edgeFalloff, 0, 1);
+    let elev = clamp((base * 0.9 + det) * edgeFalloff, 0, 1);
 
     const moist = this.moistNoise.fbm(wx * 0.00022, wy * 0.00022, 3);
     let biomeId = 'emerald';
     if (moist > 0.64) biomeId = 'cobalt';
     else if (moist < 0.34) biomeId = 'bronze';
     else if (elev > 0.66 && moist < 0.48) biomeId = 'ash';
+
+    // Biome-specific landform architecture (not just palette swaps)
+    if (biomeId === 'bronze' && elev > 0.54) {
+      const stepE = Math.floor(elev * 13) / 13;
+      elev = elev * 0.62 + stepE * 0.38;
+    } else if (biomeId === 'ash' && elev > 0.56) {
+      const ridge = 1 - Math.abs(this.detailNoise.sample2D(wx * 0.0042, wy * 0.0042) * 2 - 1);
+      elev = clamp(elev + (ridge - 0.5) * 0.08, 0, 1);
+    } else if (biomeId === 'cobalt' && elev > 0.38 && elev < 0.54) {
+      const fjord = this.detailNoise.sample2D(wx * 0.0052, wy * 0.0052) - 0.5;
+      elev = clamp(elev + fjord * 0.055, 0, 1);
+    }
 
     out.elevation = elev;
     out.moisture = moist;
@@ -102,8 +114,18 @@ export class FiniteWorldMap {
       c0 = b.sand; c1 = b.grassLow; t = (e - 0.48) / 0.06;
     } else if (e < 0.69) {
       c0 = b.grassLow; c1 = b.grassHigh; t = (e - 0.54) / 0.15;
+    } else if (e < 0.84) {
+      c0 = b.grassHigh; c1 = b.rock; t = clamp((e - 0.69) / 0.15, 0, 1);
     } else {
-      c0 = b.grassHigh; c1 = b.rock; t = clamp((e - 0.69) / 0.16, 0, 1);
+      c0 = b.rock;
+      if (sample.biomeId === 'cobalt' || sample.biomeId === 'emerald') {
+        c1 = [210, 218, 224];
+      } else if (sample.biomeId === 'bronze') {
+        c1 = [212, 168, 114];
+      } else {
+        c1 = [48, 44, 46];
+      }
+      t = clamp((e - 0.84) / 0.14, 0, 1);
     }
 
     out[0] = Math.round(c0[0] + (c1[0] - c0[0]) * t);

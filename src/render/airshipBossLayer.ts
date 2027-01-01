@@ -114,13 +114,14 @@ export class AirshipBossLayer {
         const drawH = 320;
         const drawW = e.phase2 ? drawH * 0.4414 : drawH * 0.627;
 
-        // Ground shadow below clouds
+        // Ground shadow below altitude haze & clouds
         let sh = this.shadows.get(e.id);
-        if (!sh) { sh = new Sprite(Texture.EMPTY); sh.anchor.set(0.5); sh.alpha = 0.34; this.groundContainer.addChild(sh); this.shadows.set(e.id, sh); }
+        if (!sh) { sh = new Sprite(Texture.EMPTY); sh.anchor.set(0.5); sh.alpha = 0.30; this.groundContainer.addChild(sh); this.shadows.set(e.id, sh); }
         const sTex = this.shad[e.phase2 ? 'airship_p2' : 'airship_p1'];
         if (sTex && sh.texture !== sTex) sh.texture = sTex;
-        sh.width = drawW * 0.92; sh.height = drawH * 0.92;
-        sh.position.set(e.x + 62, e.y + 72 + bob); sh.rotation = rot;
+        sh.alpha = 0.30;
+        sh.width = drawW * 0.82; sh.height = drawH * 0.82;
+        sh.position.set(e.x + 116, e.y + 134 + bob); sh.rotation = rot;
 
         // Magnetic Force-Field & Shrapnel World Rings (behind hull)
         if (!e.defeated && e.state === 1) {

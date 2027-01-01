@@ -161,8 +161,8 @@ export class NewBossLayer {
       if (e.kind === 'starfish') {
         seenShad.add(e.id);
         const sh = this.ensureShadow(e);
-        sh.width = 180; sh.height = 180;
-        sh.position.set(e.x + 54, e.y + 62 + bob);
+        sh.alpha = 0.30; sh.width = 156; sh.height = 156;
+        sh.position.set(e.x + 98, e.y + 114 + bob);
         sh.rotation = e.turretAngle;
 
         const rig = this.ensureRig(e);
@@ -175,8 +175,8 @@ export class NewBossLayer {
       } else if (e.kind === 'leviathan') {
         seenShad.add(e.id);
         const sh = this.ensureShadow(e);
-        sh.width = 250; sh.height = 250;
-        sh.position.set(e.x + 62, e.y + 72 + bob);
+        sh.alpha = 0.30; sh.width = 216; sh.height = 216;
+        sh.position.set(e.x + 114, e.y + 132 + bob);
         sh.rotation = e.angle + Math.PI * 0.5;
 
         const rig = this.ensureRig(e);
@@ -192,8 +192,8 @@ export class NewBossLayer {
         const flap = Math.sin(t * freq + e.id * 1.3);
 
         const sh = this.ensureShadow(e);
-        sh.width = 144 + flap * 10; sh.height = 144 - flap * 5;
-        sh.position.set(e.x + 50, e.y + 58 + bob);
+        sh.alpha = 0.30; sh.width = 126 + flap * 8; sh.height = 126 - flap * 4;
+        sh.position.set(e.x + 94, e.y + 110 + bob);
         sh.rotation = e.angle + Math.PI * 0.5;
 
         const rig = this.ensureRig(e);
@@ -219,10 +219,21 @@ export class NewBossLayer {
         drawWaspLocalFx(rig.underFx, rig.overFx, e, t);
         drawWaspWorldFx(pg, afx, ag, e, bob, t);
       } else {
-        // Ground AA Colossus — lives BELOW clouds!
-        if (e.seaPlatform) drawSeaPlatform(gg, e.x, e.y, 108);
+        // Ground AA Colossus — lives BELOW altitude haze & clouds!
+        if (e.seaPlatform) drawSeaPlatform(gg, e.x, e.y, 108, t);
         else gg.ellipse(e.x, e.y, 114, 114).fill({ color: 0x22261e, alpha: 0.42 }).stroke({ width: 2.5, color: 0x161a14, alpha: 0.55 });
         gg.circle(e.x + 6, e.y + 8, 92).fill({ color: 0x0a120c, alpha: 0.48 });
+        if (!e.defeated && Math.hypot(sim.player.x - e.x, sim.player.y - e.y) < 340) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 9);
+          const br = 114 + pulse * 6; const bl = 20;
+          for (const sx of [-1, 1]) {
+            for (const sy of [-1, 1]) {
+              const cx = e.x + sx * br; const cy = e.y + sy * br;
+              gg.moveTo(cx - sx * bl, cy).lineTo(cx, cy).lineTo(cx, cy - sy * bl);
+            }
+          }
+          gg.stroke({ width: 3.0, color: 0xffe478, alpha: 0.72 + pulse * 0.2 });
+        }
 
         const rumX = e.defeated ? shk : Math.sin(t * 42 + e.id) * 0.6;
         const rumY = e.defeated ? shk : Math.cos(t * 51 + e.id) * 0.6;
@@ -230,7 +241,7 @@ export class NewBossLayer {
         rig.container.position.set(e.x + rumX, e.y + rumY);
         rig.container.rotation = e.angle + Math.PI * 0.5;
         rig.hull.width = 224; rig.hull.height = 224;
-        rig.hull.tint = e.flash > 0.1 ? 0xfff0b8 : (e.phase2 ? 0xe8b8a8 : 0xd4e0e6);
+        rig.hull.tint = e.flash > 0.1 ? 0xfff0b8 : (e.phase2 ? 0xd8aea0 : 0xbecfd8);
         drawColossusLocalFx(rig.underFx, rig.overFx, e, t);
         if (!e.defeated) drawSegmentedPips(gfx, e.x, e.y + 116, e.pips, e.maxPips);
       }

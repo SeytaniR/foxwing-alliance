@@ -33,7 +33,11 @@ function dashedCircle(g: Graphics, cx: number, cy: number, r: number, segs: numb
   g.stroke({ width, color, alpha });
 }
 
-export function drawSeaPlatform(gg: Graphics, x: number, y: number, r: number): void {
+export function drawSeaPlatform(gg: Graphics, x: number, y: number, r: number, time = 0): void {
+  const wave = (time * 0.55) % 1;
+  gg.circle(x, y, r + 4 + wave * 18).stroke({ width: 2.0, color: 0xdcf4ff, alpha: (1 - wave) * 0.42 });
+  const w2 = (wave + 0.5) % 1;
+  gg.circle(x, y, r + 4 + w2 * 18).stroke({ width: 1.5, color: 0x9ee6f8, alpha: (1 - w2) * 0.30 });
   gg.circle(x + 4, y + 5, r + 5).fill({ color: 0x0a1a26, alpha: 0.35 });
   const pts: number[] = [];
   for (let i = 0; i < 8; i++) {
@@ -49,21 +53,21 @@ export function drawSeaPlatform(gg: Graphics, x: number, y: number, r: number): 
 
 export function drawAaGroundExtras(gg: Graphics, pg: Graphics, e: PooledEnemy, px: number, py: number, time: number): void {
   if (e.seaPlatform) {
-    drawSeaPlatform(gg, e.x, e.y, 36);
+    drawSeaPlatform(gg, e.x, e.y, 36, time);
   } else {
     // Recessed earthen/concrete foundation berm so bunker looks unmistakably embedded in ground
     gg.circle(e.x, e.y, 40).fill({ color: 0x262820, alpha: 0.38 });
     gg.circle(e.x, e.y, 33).fill({ color: 0x4b4e44, alpha: 0.55 }).stroke({ width: 2, color: 0x282c26, alpha: 0.65 });
   }
-  // Tight 3px ground contact shadow (contrasts starkly with long-offset flying shadows!)
+  // Tight 3px ground contact shadow (contrasts starkly with distant flying shadows!)
   gg.circle(e.x + 3, e.y + 3, 29).fill({ color: 0x0a120c, alpha: 0.5 });
 
   const dist = Math.hypot(px - e.x, py - e.y);
-  const near = dist < 220;
+  const near = dist < 250;
   const pulse = 0.5 + 0.5 * Math.sin(time * (near ? 10 : 4));
   dashedCircle(gg, e.x, e.y, near ? 58 + pulse * 4 : 52, 12, near ? 0xffe060 : 0xf0ae3e, near ? 2.4 : 1.5, near ? 0.62 + pulse * 0.3 : 0.25 + pulse * 0.14);
 
-  // Subtle corner bomb-run brackets when approaching ground target
+  // Bomb-run collimator brackets + discrete vector bomb icon above target when close
   if (near) {
     const br = 44 + pulse * 3;
     const bl = 10;
@@ -74,6 +78,9 @@ export function drawAaGroundExtras(gg: Graphics, pg: Graphics, e: PooledEnemy, p
       }
     }
     gg.stroke({ width: 2.2, color: 0xffe478, alpha: 0.78 });
+    const by = e.y - 54 - pulse * 3;
+    pg.ellipse(e.x, by, 4.5, 6.5).fill({ color: 0xffe066, alpha: 0.85 }).stroke({ width: 1.2, color: 0x1e1608 });
+    pg.poly([e.x - 4, by - 6, e.x + 4, by - 6, e.x + 2, by - 10, e.x - 2, by - 10], true).fill({ color: 0xff9836, alpha: 0.9 });
   }
 
   // Rising sightline from ground bunker up to fixed sky lock reticle while aiming!
@@ -89,6 +96,15 @@ export function drawAaGroundExtras(gg: Graphics, pg: Graphics, e: PooledEnemy, p
     pg.circle(e.lockX, e.lockY, 56 - ap * 10).stroke({ width: 1.2, color: 0xffbe55, alpha: 0.25 + ap * 0.25 });
   }
   drawSegmentedPips(gg, e.x, e.y + 38, e.pips, e.maxPips);
+}
+
+export function drawFallingBombFx(gg: Graphics, pg: Graphics, pr: PooledProjectile, time: number): void {
+  const ir = 8 + 26 * pr.z;
+  gg.circle(pr.tx, pr.ty, ir).stroke({ width: 2.0, color: 0xffe066, alpha: 0.42 + (1 - pr.z) * 0.5 });
+  gg.moveTo(pr.tx - 6, pr.ty).lineTo(pr.tx + 6, pr.ty).moveTo(pr.tx, pr.ty - 6).lineTo(pr.tx, pr.ty + 6)
+    .stroke({ width: 1.4, color: 0xffbe54, alpha: 0.55 });
+  gg.ellipse(pr.x + 26 * pr.z, pr.y + 30 * pr.z, 6 + 6 * pr.z, 4 + 4 * pr.z).fill({ color: 0x0a0e0c, alpha: 0.28 + (1 - pr.z) * 0.25 });
+  dashedLine(pg, pr.x, pr.y, pr.tx, pr.ty, 5, 5, time * 40, 0xffe066, 1.3, 0.42);
 }
 
 export function drawRisingFlak(gg: Graphics, pg: Graphics, pr: PooledProjectile, time: number): void {
@@ -116,7 +132,13 @@ export function drawRisingFlak(gg: Graphics, pg: Graphics, pr: PooledProjectile,
   const ringR = hitR + (1 - zn) * 32;
   pg.circle(pr.tx, pr.ty, ringR).stroke({ width: danger ? 2.6 : 1.8, color: danger ? 0xff4632 : 0xffc254, alpha: 0.48 + zn * 0.48 });
 
-  // 4. Depth-sorted shell: z < 0.48 UNDER clouds (gg); z >= 0.48 BREAKING ABOVE clouds (pg)!
+  // 4. Cloud-pierce shock ring bursting right as flak climbs through the cloud deck
+  if (pr.z >= 0.44 && pr.z <= 0.68) {
+    const cp = (pr.z - 0.44) / 0.24;
+    pg.circle(pr.x, pr.y, 10 + cp * 34).stroke({ width: 2.6 * (1 - cp) + 0.8, color: 0xfff0d4, alpha: (1 - cp) * 0.72 });
+  }
+
+  // 5. Depth-sorted shell: z < 0.48 UNDER clouds (gg); z >= 0.48 BREAKING ABOVE clouds (pg)!
   const targetG = pr.z < 0.48 ? gg : pg;
   const r = pr.z < 0.48 ? 2.5 + pr.z * 7.2 : 6 + (pr.z - 0.48) * 14.2;
   targetG.moveTo(pr.x0 + (pr.x - pr.x0) * Math.max(0, pr.z - 0.32), pr.y0 + (pr.y - pr.y0) * Math.max(0, pr.z - 0.32))

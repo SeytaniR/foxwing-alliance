@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.30.0-alpha] - 2027-01-01
+### Adicionado e Melhorado
+- **Reforma visual completa do cenário e mapa aberto (`public/assets/terrain/`, `src/core/worldGen.ts`, `src/render/terrainAssets.ts`, `src/render/terrainPropBaker.ts`, `src/render/terrainLayer.ts`):**
+  - 3 folhas de arte pintadas processadas e empacotadas em `public/assets/terrain/`: `surface_sheet.png` (4 texturas seamless de superfície), `props_sheet.png` (12 props dieselpunk recortados sem margem magenta) e `clouds_sheet.png` (4 cúmulos iluminados).
+  - Relevo arquitetural por bioma em `worldGen.ts` (platôs em degraus no Bronze, cristas vulcânicas nas Cinzas, fiordes recortados no Cobalto e picos destacados).
+  - Bake dos chunks `256x256` em cache LRU com iluminação direcional real (hillshade noroeste), recifes turquesa, espuma costeira orgânica, granulação pintada por superfície e carimbo determinístico de florestas, fazendas, moinhos, mesas, refinarias, fábricas, ruínas, faróis, fundições e crateras de magma (custo quase zero por frame).
+- **Vida ambiente no solo e oceano (`src/render/ambientGroundLayer.ts`):**
+  - 8 barcaças dieselpunk de carga navegando em águas profundas com esteiras em V e fumaça leve, reflexos de sol no mar, feixes giratórios de faróis costeiros, fumaça lenta de fábricas/fundições e pulso de magma em crateras vulcânicas.
+- **Nuvens pintadas em dois planos e separação Chão vs Ar (`src/render/cloudLayer.ts`, `src/render/pixiRenderer.ts`, `src/render/wingTrailHelper.ts`, `src/render/enemyVisuals.ts`, `src/render/entityLayer.ts`, `src/render/encounterLayer.ts`, `src/render/newBossLayer.ts`, `src/render/hiveBossLayer.ts`, `src/render/airshipBossLayer.ts`, `src/render/miningLayer.ts`, `src/ui/minimap.ts`):**
+  - Nuvens pintadas com paralaxe `0.78x` passando sobre solo/AA e abaixo das aeronaves, acompanhadas de sombras das nuvens no terreno (`0.92x`).
+  - Véu atmosférico de altitude (`altitudeHazeG`) separando plano terrestre e plano aéreo conforme hora do dia e clima.
+  - Sombras aéreas deslocadas para longe (`+82..+116, +96..+134`) e menores, tom frio recuado nas torres AA e Colosso, rastros de condensação nas pontas das asas em curvas/turbo, ondas de espuma animadas nas plataformas marítimas, colimador/ícone de bomba em alvos terrestres, linha tracejada vertical de queda nas bombas, anel de ruptura de nuvens no flak ascendente e marcadores quadrados de bunker no minimapa.
+
 ## [0.29.1-alpha] - 2027-01-01
 ### Corrigido
 - **Traços radiais indesejados nos arcos de HP no PixiJS v8 (`src/render/arcBars.ts`, `src/render/veilLayer.ts`, `src/render/encounterLayer.ts`, `src/render/skillVisuals.ts`, `src/render/structureLayer.ts`):**

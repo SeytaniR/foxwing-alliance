@@ -66,11 +66,12 @@ export class EncounterLayer {
         this.groundContainer.addChild(sh);
         this.shadowsMap.set(n.id, sh);
       }
+      sh.alpha = 0.28;
       if (pair) sh.texture = pair.shadow;
       const bankX = 1 - Math.abs(n.bank) * 0.16;
-      sh.position.set(n.x + 44, n.y + 52);
+      sh.position.set(n.x + 88, n.y + 104);
       sh.rotation = n.angle + Math.PI * 0.5;
-      sh.scale.set(bankX * (82 / 128), 82 / 128);
+      sh.scale.set(bankX * (70 / 128), 70 / 128);
 
       // Stance ring, HP arc & pilot nameplate
       const pName = n.isRebel ? tr('dossier.unit.rebel_scout.name') : tr(getHeroDef(n.heroId).nameKey);

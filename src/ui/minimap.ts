@@ -118,11 +118,17 @@ export class Minimap {
         ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       } else if (e.kind === 'colossus') {
         ctx.fillStyle = e.phase2 ? '#ff4e32' : '#ff9e38';
-        ctx.strokeStyle = '#fff0b8'; ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#181006'; ctx.lineWidth = 1.4;
         ctx.fillRect(cx + dx - 5, cy + dy - 5, 10, 10);
         ctx.strokeRect(cx + dx - 5, cy + dy - 5, 10, 10);
+        ctx.fillStyle = '#fff5cc';
+        ctx.fillRect(cx + dx - 1.5, cy + dy - 1.5, 3, 3);
       } else if (e.kind === 'aa_turret') {
-        ctx.fillStyle = '#ffc048'; ctx.fillRect(cx + dx - 3, cy + dy - 3, 6, 6);
+        ctx.fillStyle = '#ffc048'; ctx.strokeStyle = '#181006'; ctx.lineWidth = 1.1;
+        ctx.fillRect(cx + dx - 3.2, cy + dy - 3.2, 6.4, 6.4);
+        ctx.strokeRect(cx + dx - 3.2, cy + dy - 3.2, 6.4, 6.4);
+        ctx.fillStyle = '#2b1a08';
+        ctx.fillRect(cx + dx - 1, cy + dy - 1, 2, 2);
       } else if (e.kind === 'leviathan') {
         ctx.fillStyle = e.phase2 ? '#ff5228' : '#e0863a';
         ctx.strokeStyle = '#ffe8a4'; ctx.lineWidth = 1.2;

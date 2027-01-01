@@ -217,9 +217,10 @@ export class MiningLayer {
         const w = isMs ? 286 : 64; const h = isMs ? 131 : 52;
         const shKey = isMs ? 'mothership' : 'scout_drone';
         let sh = this.airShadows.get(e.id);
-        if (!sh) { sh = new Sprite(); sh.anchor.set(0.5); sh.alpha = 0.34; this.shadowContainer.addChild(sh); this.airShadows.set(e.id, sh); }
+        if (!sh) { sh = new Sprite(); sh.anchor.set(0.5); sh.alpha = 0.28; this.shadowContainer.addChild(sh); this.airShadows.set(e.id, sh); }
         if (this.shad[shKey]) sh.texture = this.shad[shKey]!;
-        sh.position.set(e.x + (isMs ? 54 : 42), e.y + (isMs ? 66 : 48)); sh.rotation = e.angle; sh.width = w * 0.9; sh.height = h * 0.9;
+        sh.alpha = 0.28;
+        sh.position.set(e.x + (isMs ? 102 : 82), e.y + (isMs ? 120 : 96)); sh.rotation = e.angle; sh.width = w * 0.80; sh.height = h * 0.80;
         if (isMs) {
           const ca = Math.cos(e.angle); const sa = Math.sin(e.angle);
           for (const oy of [-38, -14, 14, 38]) {

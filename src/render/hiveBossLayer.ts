@@ -150,8 +150,8 @@ export class HiveBossLayer {
 
       if (e.kind === 'hive_carrier') {
         const sh = this.ensureShadow(e);
-        sh.width = 230; sh.height = 230;
-        sh.position.set(e.x + 58, e.y + 68 + bob);
+        sh.alpha = 0.30; sh.width = 198; sh.height = 198;
+        sh.position.set(e.x + 108, e.y + 126 + bob);
         sh.rotation = e.angle + Math.PI * 0.5;
 
         const rig = this.ensureRig(e);
@@ -178,8 +178,8 @@ export class HiveBossLayer {
         const flap = Math.sin(t * freq + e.id * 1.3);
         const sweep = Math.cos(t * freq + e.id * 1.3);
         const sh = this.ensureShadow(e);
-        sh.width = 166 + flap * 10; sh.height = 166 - flap * 5;
-        sh.position.set(e.x + 50, e.y + 60 + bob);
+        sh.alpha = 0.30; sh.width = 144 + flap * 8; sh.height = 144 - flap * 4;
+        sh.position.set(e.x + 94, e.y + 112 + bob);
         sh.rotation = e.angle + Math.PI * 0.5;
 
         const rig = this.ensureRig(e);
@@ -216,11 +216,11 @@ export class HiveBossLayer {
         const falling = e.state === 4;
         const fallRatio = falling ? clamp(e.deathTimer / 1.15, 0, 1) : 1;
         const sh = this.ensureShadow(e);
-        sh.width = 48 * (falling ? 0.35 + 0.65 * fallRatio : 1);
-        sh.height = 48 * (falling ? 0.35 + 0.65 * fallRatio : 1);
-        sh.position.set(e.x + 36 * fallRatio, e.y + 42 * fallRatio + (falling ? 0 : bob * 0.6));
+        sh.width = 40 * (falling ? 0.35 + 0.65 * fallRatio : 1);
+        sh.height = 40 * (falling ? 0.35 + 0.65 * fallRatio : 1);
+        sh.position.set(e.x + 72 * fallRatio, e.y + 84 * fallRatio + (falling ? 0 : bob * 0.6));
         sh.rotation = e.angle + Math.PI * 0.5;
-        sh.alpha = falling ? 0.28 * fallRatio : 0.32;
+        sh.alpha = falling ? 0.24 * fallRatio : 0.28;
 
         const rig = this.ensureRig(e);
         rig.container.position.set(e.x, e.y + (falling ? 0 : bob * 0.6));

@@ -7,6 +7,7 @@ import type { AiFlightAgent, AiTarget } from './pilotAiBrain';
 
 export interface AiWeaponOpts {
   fromPlayer: boolean;
+  allyShot?: boolean;
   targetId: number;
   baseDmg: number;
   friendlySpeedBoost?: boolean;
@@ -37,6 +38,7 @@ export function computeLeadAngle(
 function spawnAiShot(
   projPool: ObjectPool<PooledProjectile>,
   fromPlayer: boolean,
+  allyShot: boolean,
   targetId: number,
   kind: PooledProjectile['kind'],
   x: number,
@@ -50,6 +52,7 @@ function spawnAiShot(
   const pr = projPool.acquire();
   if (!pr) return;
   pr.fromPlayer = fromPlayer;
+  pr.allyShot = allyShot;
   pr.kind = kind;
   pr.x = x; pr.y = y; pr.x0 = x; pr.y0 = y; pr.tx = x; pr.ty = y;
   pr.angle = ang; pr.speed = speed;
@@ -84,6 +87,7 @@ export function firePilotAiWeapons(
   const frMult = (opts.fireRateMult ?? 1) * tier.fireRateMult * pCfg.fireRateBias;
   const dmgBase = opts.baseDmg * tier.dmgMult;
   const fast = !!opts.friendlySpeedBoost;
+  const ally = !!opts.allyShot;
   const front = build.slots.front;
   const side = build.slots.side;
 
@@ -103,11 +107,11 @@ export function firePilotAiWeapons(
     const mx = agent.x + Math.cos(aim) * 24;
     const my = agent.y + Math.sin(aim) * 24;
     if (front === 'cannon') {
-      spawnAiShot(projPool, opts.fromPlayer, opts.targetId, fast ? 'heavy' : 'shell', mx, my, aim, pSpd, dmgBase * 1.75, 6.5, 1.85);
+      spawnAiShot(projPool, opts.fromPlayer, ally, opts.targetId, fast ? 'heavy' : 'shell', mx, my, aim, pSpd, dmgBase * 1.75, 6.5, 1.85);
     } else if (front === 'gatling') {
-      spawnAiShot(projPool, opts.fromPlayer, opts.targetId, fast ? 'tracer' : 'orb', mx, my, aim, pSpd, dmgBase * 0.72, 4.5, 1.5);
+      spawnAiShot(projPool, opts.fromPlayer, ally, opts.targetId, fast ? 'tracer' : 'orb', mx, my, aim, pSpd, dmgBase * 0.72, 4.5, 1.5);
     } else {
-      spawnAiShot(projPool, opts.fromPlayer, opts.targetId, fast ? 'tracer' : 'orb', mx, my, aim, pSpd, dmgBase, 5, 1.6);
+      spawnAiShot(projPool, opts.fromPlayer, ally, opts.targetId, fast ? 'tracer' : 'orb', mx, my, aim, pSpd, dmgBase, 5, 1.6);
     }
   }
 
@@ -121,28 +125,28 @@ export function firePilotAiWeapons(
     const pSpd = fast ? 640 : 440;
     const aim = computeLeadAngle(agent.x, agent.y, target.x, target.y, target.vx, target.vy, pSpd, tier.leadFactor, tier.aimSpread * 0.9);
     for (const s of [-1, 1]) {
-      spawnAiShot(projPool, opts.fromPlayer, opts.targetId, 'lightning', agent.x + perpX * s * 18, agent.y + perpY * s * 18, aim + s * 0.07, pSpd, dmgBase * 0.9, 6.5, 1.15);
+      spawnAiShot(projPool, opts.fromPlayer, ally, opts.targetId, 'lightning', agent.x + perpX * s * 18, agent.y + perpY * s * 18, aim + s * 0.07, pSpd, dmgBase * 0.9, 6.5, 1.15);
     }
     agent.ai.sideCd = 1.15 / frMult;
   } else if (side === 'flamer' && dist < 390) {
     const pSpd = Math.max(540, agent.speed + 500);
     const aim = computeLeadAngle(agent.x, agent.y, target.x, target.y, target.vx, target.vy, pSpd, tier.leadFactor * 0.7, 0.22);
     for (const s of [-1, 1]) {
-      spawnAiShot(projPool, opts.fromPlayer, opts.targetId, 'flamer', agent.x + perpX * s * 18, agent.y + perpY * s * 18, aim + (Math.random() - 0.5) * 0.22, pSpd, dmgBase * 0.55, 9, 0.65);
+      spawnAiShot(projPool, opts.fromPlayer, ally, opts.targetId, 'flamer', agent.x + perpX * s * 18, agent.y + perpY * s * 18, aim + (Math.random() - 0.5) * 0.22, pSpd, dmgBase * 0.55, 9, 0.65);
     }
     agent.ai.sideCd = 0.24 / frMult;
   } else if (side === 'missiles' && dist < 720) {
     const aim = computeLeadAngle(agent.x, agent.y, target.x, target.y, target.vx, target.vy, 430, tier.leadFactor, 0.08);
     const kind: PooledProjectile['kind'] = opts.fromPlayer || opts.targetId >= 200 ? 'missile' : 'shell';
     for (const s of [-1, 1]) {
-      spawnAiShot(projPool, opts.fromPlayer, opts.targetId, kind, agent.x + perpX * s * 18, agent.y + perpY * s * 18, aim + s * 0.24, 420, dmgBase * 1.15, 6, 2.0);
+      spawnAiShot(projPool, opts.fromPlayer, ally, opts.targetId, kind, agent.x + perpX * s * 18, agent.y + perpY * s * 18, aim + s * 0.24, 420, dmgBase * 1.15, 6, 2.0);
     }
     agent.ai.sideCd = 2.2 / frMult;
   } else if (side === 'wing_guns' && dist < 640) {
     const pSpd = fast ? 660 : 410;
     const aim = computeLeadAngle(agent.x, agent.y, target.x, target.y, target.vx, target.vy, pSpd, tier.leadFactor, tier.aimSpread);
     for (const s of [-1, 1]) {
-      spawnAiShot(projPool, opts.fromPlayer, opts.targetId, fast ? 'tracer' : 'orb', agent.x + perpX * s * 18, agent.y + perpY * s * 18, aim + s * 0.14, pSpd, dmgBase * 0.72, 4.5, 1.5);
+      spawnAiShot(projPool, opts.fromPlayer, ally, opts.targetId, fast ? 'tracer' : 'orb', agent.x + perpX * s * 18, agent.y + perpY * s * 18, aim + s * 0.14, pSpd, dmgBase * 0.72, 4.5, 1.5);
     }
     agent.ai.sideCd = 0.78 / frMult;
   }

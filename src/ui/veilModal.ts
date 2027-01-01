@@ -67,7 +67,7 @@ export function createVeilResultModal(res: VeilResult, onReturnBase: () => void)
   let rankHtml = '';
   if (res.mode === 'global_boss' && res.clanRankings && res.pilotRankings) {
     const cRows = res.clanRankings.map((c, i) => `<div class="fw-veil-rkrow"><span>#${i + 1} ${t(`species.${c.species}`)}</span><strong>${c.damage.toLocaleString()}</strong></div>`).join('');
-    const pRows = res.pilotRankings.map((p, i) => `<div class="fw-veil-rkrow${p.isPlayer ? ' me' : ''}"><span>#${i + 1} ${p.name}${p.isLastHit ? ' ⚡' : ''}</span><strong>${p.damage.toLocaleString()}</strong></div>`).join('');
+    const pRows = res.pilotRankings.map((p, i) => `<div class="fw-veil-rkrow${p.isPlayer ? ' me' : ''}"><span>#${i + 1} ${p.name}${p.isLastHit ? ` [${t('veil.prize_last_hit')}]` : ''}</span><strong>${p.damage.toLocaleString()}</strong></div>`).join('');
     rankHtml = `<div class="fw-veil-rank-grid"><div><h4>${t('veil.rank_clans')}</h4>${cRows}</div><div><h4>${t('veil.rank_pilots')}</h4>${pRows}</div></div>`;
   }
 

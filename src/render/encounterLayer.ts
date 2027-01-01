@@ -2,9 +2,11 @@ import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { GameSimulation } from '../core/simulation';
 import type { SpriteBank } from './spriteBaker';
 import { getHeroDef } from '../data/heroes';
+import { t as tr } from '../i18n';
 import { CLAN_META, INTERACT_RANGE, isSameClan, type NpcPilot } from '../core/encounterTypes';
 import { getRelationScore, getRelationTier } from '../core/relationshipSystem';
 import { drawEnemyArcHp } from './arcBars';
+import { PilotLabelGroup } from './pilotLabelHelper';
 
 interface BakedTexPair {
   tex: Texture;
@@ -21,8 +23,11 @@ export class EncounterLayer {
   private readonly bakedCache = new Map<string, BakedTexPair>();
   private readonly spritesMap = new Map<number, Sprite>();
   private readonly shadowsMap = new Map<number, Sprite>();
+  private readonly labels = new PilotLabelGroup();
 
-  constructor(private readonly sprites: SpriteBank) {}
+  constructor(private readonly sprites: SpriteBank) {
+    this.airContainer.addChild(this.labels.container);
+  }
 
   private getBakedPair(n: NpcPilot): BakedTexPair | null {
     const existing = this.bakedCache.get(n.heroId);
@@ -77,7 +82,10 @@ export class EncounterLayer {
       sh.rotation = n.angle + Math.PI * 0.5;
       sh.scale.set(bankX * (82 / 128), 82 / 128);
 
-      // Stance ring & radar beacon
+      // Stance ring, HP arc & pilot nameplate
+      const pName = n.isRebel ? tr('dossier.unit.rebel_scout.name') : tr(getHeroDef(n.heroId).nameKey);
+      let lblColor = same ? '#9effe0' : CLAN_META[n.species].color;
+      let lblY = n.y + 50;
       if (n.stance === 'neutral' && !n.dismissed) {
         const ringCol = same ? 0x58ffd2 : CLAN_META[n.species].hex;
         pg.circle(n.x, n.y, 44 + pulse * 8).stroke({ width: 2.2, color: ringCol, alpha: 0.45 + pulse * 0.32 });
@@ -95,12 +103,17 @@ export class EncounterLayer {
           pg.circle(n.x, n.y, 42).stroke({ width: 2.0, color: 0x58ffd2, alpha: 0.62 });
         }
         this.drawArcBar(ag, n.x, n.y, 48, hpRatio, tier === 'bonded' ? 0xffdf72 : 0x4dff98);
+        lblColor = tier === 'bonded' ? '#ffe27a' : '#72ffda';
+        lblY = n.y + 56;
       } else if (n.stance === 'hostile') {
         pg.circle(n.x, n.y, 44 + pulse * 3).stroke({ width: 2.4, color: 0xff463c, alpha: 0.72 });
         if (n.aiLevel >= 4) pg.circle(n.x, n.y, 38).stroke({ width: 1.8, color: n.aiLevel === 5 ? 0xffd858 : 0xff9a38, alpha: 0.82 });
         if (n.ai.dashTimer > 0) pg.circle(n.x, n.y, 54).stroke({ width: 2.0, color: 0x96f6ff, alpha: 0.65 });
         drawEnemyArcHp(ag, n.x, n.y, 48, hpRatio);
+        lblColor = n.aiLevel >= 4 ? '#ffbe78' : '#ff8c84';
+        lblY = n.y + 56;
       }
+      this.labels.set(n.id, n.x, lblY, pName, lblColor);
 
       // Main modular aircraft sprite
       let sp = this.spritesMap.get(n.id);
@@ -117,6 +130,8 @@ export class EncounterLayer {
       sp.tint = n.flash > 0.1 ? 0xffe4b8 : (n.stance === 'hostile' ? 0xffd2cc : 0xffffff);
     }
 
+    this.airContainer.addChild(this.labels.container);
+    this.labels.prune(seen);
     for (const [id, sp] of this.spritesMap) {
       if (!seen.has(id)) { sp.parent?.removeChild(sp); sp.destroy(); this.spritesMap.delete(id); }
     }

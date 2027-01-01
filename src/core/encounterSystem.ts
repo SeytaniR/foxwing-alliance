@@ -167,7 +167,7 @@ export function updateEncounters(
       stepAllyWingmanAi(dt, n, player, tgt, neighbors, projPool, FORMATION_OFFSETS[n.formationSlot % FORMATION_OFFSETS.length], cb);
       const dmgBase = Math.round(14 * (1 + (worldTier - 1) * 0.22) * relBuff.dmgMult);
       firePilotAiWeapons(dt, n, n.build, player.hp > 0 ? tgt : null, projPool, {
-        fromPlayer: true, targetId: 0, baseDmg: dmgBase, friendlySpeedBoost: true, maxRange: 720, fireRateMult: relBuff.fireRateMult
+        fromPlayer: true, allyShot: true, targetId: 0, baseDmg: dmgBase, friendlySpeedBoost: true, maxRange: 720, fireRateMult: relBuff.fireRateMult
       });
       if (!tgt && n.hp < n.maxHp) n.hp = Math.min(n.maxHp, n.hp + dt * 2.4);
       continue;
@@ -183,7 +183,7 @@ export function updateEncounters(
     stepPilotFlightAi(dt, n, tgt, neighbors, projPool, (pr) => pr.fromPlayer, n.isRebel ? 228 : 220, cb);
     const dmgBase = Math.round((11 + zone.ring * 2.5) * (1 + (worldTier - 1) * 0.25) * (n.isRebel ? 0.72 : 1) * (hitShip ? 0.65 : 1));
     firePilotAiWeapons(dt, n, n.build, tgt, projPool, {
-      fromPlayer: hitShip, targetId: 0, baseDmg: dmgBase, friendlySpeedBoost: hitShip, maxRange: 690
+      fromPlayer: hitShip, allyShot: hitShip, targetId: 0, baseDmg: dmgBase, friendlySpeedBoost: hitShip, maxRange: 690
     });
   }
 

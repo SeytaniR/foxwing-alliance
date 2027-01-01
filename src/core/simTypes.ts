@@ -96,6 +96,7 @@ export type ProjectileKind =
 
 export interface PooledProjectile extends Poolable {
   fromPlayer: boolean;
+  allyShot: boolean;
   kind: ProjectileKind;
   x: number;
   y: number;

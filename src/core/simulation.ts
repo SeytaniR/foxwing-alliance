@@ -56,9 +56,9 @@ export class GameSimulation {
 
     this.enemyPool = new ObjectPool<PooledEnemy>(16, WORLD_CONFIG.maxActiveEnemies, createEmptyEnemy, resetEnemy);
     this.projPool = new ObjectPool<PooledProjectile>(96, WORLD_CONFIG.maxActiveProjectiles, () => ({
-      active: false, fromPlayer: true, kind: 'tracer', x: 0, y: 0, x0: 0, y0: 0, tx: 0, ty: 0,
+      active: false, fromPlayer: true, allyShot: false, kind: 'tracer', x: 0, y: 0, x0: 0, y0: 0, tx: 0, ty: 0,
       vx: 0, vy: 0, angle: 0, speed: 0, damage: 1, radius: 4, life: 0, maxLife: 1, z: 1, vz: 0, targetId: 0, hitChecked: false, flybyDone: false
-    }), (p) => { p.life = 0; p.hitChecked = false; p.flybyDone = false; });
+    }), (p) => { p.life = 0; p.hitChecked = false; p.flybyDone = false; p.allyShot = false; });
     this.particlePool = new ObjectPool<PooledParticle>(80, WORLD_CONFIG.maxActiveParticles, () => ({
       active: false, kind: 'spark', x: 0, y: 0, x2: 0, y2: 0, vx: 0, vy: 0, size: 3, r1: 0, color: '#ffd478', life: 0, maxLife: 0.3
     }), (p) => { p.life = 0; });

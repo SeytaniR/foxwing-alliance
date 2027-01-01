@@ -145,9 +145,9 @@ async function bootstrap(): Promise<void> {
     if (!sim) return;
     const dock = sim.getDockContext();
     if (dock.kind === 'base') {
-      openModal(new BaseHubModal(sim, 'base', openDockedHangar, openInventory, persistCurrent, closeModal).el);
+      openModal(new BaseHubModal(sim, sprites, 'base', openDockedHangar, openInventory, persistCurrent, closeModal).el);
     } else if (dock.kind === 'outpost') {
-      openModal(new BaseHubModal(sim, 'outpost', openDockedHangar, openInventory, persistCurrent, closeModal).el);
+      openModal(new BaseHubModal(sim, sprites, 'outpost', openDockedHangar, openInventory, persistCurrent, closeModal).el);
     } else {
       openInventory();
     }

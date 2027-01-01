@@ -197,9 +197,10 @@ export function stepVeilCombat(dt: number, sim: GameSimulation, cb: SimCallbacks
       228, cb, bounds
     );
     const dmgBase = Math.max(18, Math.round(sim.stats.dmgMult * (v.mode === 'global_boss' ? 46 : 26)));
+    const isFriendly = v.mode === 'global_boss' || (v.mode === 'clan_vs_clan' && f.team === pTeam);
     firePilotAiWeapons(dt, f, f.build, tgt, sim.projPool, {
       fromPlayer: f.team === pTeam && v.mode === 'clan_vs_clan',
-      targetId: f.id, baseDmg: dmgBase, friendlySpeedBoost: true, maxRange: v.mode === 'global_boss' ? 880 : 780
+      allyShot: isFriendly, targetId: f.id, baseDmg: dmgBase, friendlySpeedBoost: isFriendly, maxRange: v.mode === 'global_boss' ? 880 : 780
     });
   }
 

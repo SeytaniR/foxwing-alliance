@@ -2,6 +2,22 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.29.0-alpha] - 2027-01-01
+### Melhorado e Corrigido
+- **Leitura imediata de projéteis aliados vs inimigos (`src/core/simTypes.ts`, `src/core/simulation.ts`, `src/core/pilotAiCombat.ts`, `src/core/encounterSystem.ts`, `src/core/veilCombat.ts`, `src/render/projectileVisuals.ts`, `src/render/entityLayer.ts`):**
+  - Adicionado flag `allyShot` em `PooledProjectile` (resetado no pool) corrigindo também os aliados do **Boss Global**, que antes disparavam orbes vermelhos.
+  - Novo renderizador de 3 camadas: **Aliados NPC** em menta-ciano translúcido suave; **Inimigos** em vermelho-carmesim com borda escura de alto contraste e núcleo claro (incluindo armas laterais de ases Nv. 3+); **Jogador** em dourado/âmbar e ciano elétrico.
+- **Climas mais calmos, limpos e transições naturais (`src/data/weather.ts`, `src/core/weatherSystem.ts`, `src/render/weatherLayer.ts`):**
+  - Ciclo dia/noite desacelerado (`60s → 85s`), durações de clima maiores (`clear`: 125–170s, `rain`: 95–130s), predominância forte de **Sol e Chuva** sem tempestades consecutivas e neblina/chuva mais sutis para não atrapalhar a visibilidade.
+  - Transição atmosférica suave (~5s com fade dos raios de sol via `clearIntensity`); barris radioativos, raios e feixes solares **não somem mais abruptamente** na troca de clima — eles terminam e desaparecem com fade-out natural ou ao sair da tela.
+- **HUD e modais do Véu sem sobreposição (`src/ui/hud.ts`, `src/ui/veilHud.ts`, `src/ui/veilModal.ts`, `src/ui/veilStyles.css`):**
+  - Elementos do mundo aberto (`Mochila`, `Base (3s)`, `Dossiê`, kits, zona e clima) são ocultados durante Campeonatos e Boss Global.
+  - `.fw-veil-hud` reposicionado no mobile retrato para o topo central livre (abaixo do card do piloto/minimapa) e ajustado em paisagem — **zero sobreposição** com os botões de controle inferiores. Modais do Véu elevados para `z-index: 40` e símbolos/emojis substituídos por texto limpo (`#1`, `[Último Golpe!]`).
+- **Prévia visual dos módulos na Oficina (`src/ui/moduleThumb.ts`, `src/ui/baseHubModal.ts`, `src/ui/hangarModal.ts`, `src/ui/dockStyles.css`, `src/main.ts`):**
+  - Criado helper compartilhado exibindo a miniatura real (sprite do atlas, hélice de latão, mina naval ou ícone Ultimate) em todos os 8 slots da lista de upgrades da **Oficina**.
+- **Nome dos pilotos aliados e inimigos junto às barras de HP (`src/render/pilotLabelHelper.ts`, `src/render/encounterLayer.ts`, `src/render/veilLayer.ts`):**
+  - Nomes exibidos abaixo do arco de HP com cache de texto PixiJS (sem re-rasterizar por frame), mais arcos de HP verde-menta distintos para aliados no Véu.
+
 ## [0.28.1-alpha] - 2026-12-30
 ### Simplificado e Unificado
 - **Remoção total da aba/interface separada de Metas (`src/ui/metaMissionsModal.ts` removido):**

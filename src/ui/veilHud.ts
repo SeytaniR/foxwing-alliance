@@ -59,7 +59,7 @@ export class VeilHudOverlay {
       html = `
         <div class="fw-veil-row"><strong>${t('veil.hud_boss', { name: bName })}</strong><span class="fw-veil-clock">${rem}</span></div>
         <div class="fw-veil-hpbar"><i style="width:${bPct.toFixed(1)}%"></i></div>
-        <div class="fw-veil-ranks">${top3}<span class="fw-veil-clan" style="color:${CLAN_META[topClan[0] as keyof typeof CLAN_META].color}">★ ${t(`clan.${topClan[0]}`)}</span></div>`;
+        <div class="fw-veil-ranks">${top3}<span class="fw-veil-clan" style="color:${CLAN_META[topClan[0] as keyof typeof CLAN_META].color}">#1 ${t(`clan.${topClan[0]}`)}</span></div>`;
     } else {
       const aliveClans = new Set<string>();
       if (v.playerAlive) aliveClans.add(pSp);

@@ -3,7 +3,7 @@ export type WeatherKind = 'clear' | 'rain' | 'fog' | 'radioactive' | 'lightning'
 
 export const TIME_ORDER: readonly TimeOfDay[] = ['morning', 'afternoon', 'night', 'dawn'];
 export const WEATHER_ORDER: readonly WeatherKind[] = ['clear', 'rain', 'fog', 'radioactive', 'lightning', 'solar'];
-export const PERIOD_DURATION_SEC = 60;
+export const PERIOD_DURATION_SEC = 85;
 
 export const TIME_ICONS: Record<TimeOfDay, string> = {
   morning: '🌅',
@@ -38,6 +38,7 @@ export interface AtmosphereProfile {
   cloudTint: number;
   cloudAlphaMul: number;
   nightFactor: number;
+  clearIntensity: number;
   rainIntensity: number;
   fogIntensity: number;
   radIntensity: number;
@@ -56,8 +57,8 @@ const TIME_STOPS: readonly ColorStop[] = [
 
 const WEATHER_OVERLAYS: Record<WeatherKind, WeatherOverlay> = {
   clear:       { color: 0xfff4dc, alpha: 0.0,  cloudTint: 0xffffff, cloudMul: 1.0 },
-  rain:        { color: 0x1e364c, alpha: 0.15, cloudTint: 0x8aa0b4, cloudMul: 1.35 },
-  fog:         { color: 0xbcd0dc, alpha: 0.20, cloudTint: 0xd8e4ec, cloudMul: 1.5 },
+  rain:        { color: 0x1e364c, alpha: 0.09, cloudTint: 0x8aa0b4, cloudMul: 1.2 },
+  fog:         { color: 0xbcd0dc, alpha: 0.12, cloudTint: 0xd8e4ec, cloudMul: 1.3 },
   radioactive: { color: 0x163e12, alpha: 0.28, cloudTint: 0x8cd66a, cloudMul: 1.4 },
   lightning:   { color: 0x0e1a30, alpha: 0.28, cloudTint: 0x6a7c9c, cloudMul: 1.55 },
   solar:       { color: 0x7c3406, alpha: 0.20, cloudTint: 0xffbe6b, cloudMul: 1.15 }
@@ -116,6 +117,7 @@ export function computeAtmosphere(
     cloudTint: lerpRgb(baseCloudTint, ovCloudTint, Math.min(1, ovAlpha * 2.4)),
     cloudAlphaMul,
     nightFactor,
+    clearIntensity: lerp(weatherFlag(prevWeather, 'clear'), weatherFlag(weather, 'clear'), wt),
     rainIntensity: lerp(weatherFlag(prevWeather, 'rain'), weatherFlag(weather, 'rain'), wt),
     fogIntensity: lerp(weatherFlag(prevWeather, 'fog'), weatherFlag(weather, 'fog'), wt),
     radIntensity: lerp(weatherFlag(prevWeather, 'radioactive'), weatherFlag(weather, 'radioactive'), wt),
@@ -124,14 +126,18 @@ export function computeAtmosphere(
 }
 
 export function pickNextWeather(current: WeatherKind, ring: number): WeatherKind {
+  // Never chain hazardous storms or fog back-to-back: return cleanly to sun or rain
+  if (HAZARD_WEATHERS.has(current) || current === 'fog') {
+    return Math.random() < 0.65 ? 'clear' : 'rain';
+  }
   const r = Math.max(0, Math.min(5, ring));
   const weights: Record<WeatherKind, number> = {
-    clear:       Math.max(12, 42 - r * 6),
-    rain:        18 + (r <= 2 ? 4 : 0),
-    fog:         14 + (r === 2 || r === 3 ? 4 : 0),
-    radioactive: 4 + r * 5,
-    lightning:   5 + r * 5,
-    solar:       4 + r * 4
+    clear:       Math.max(42, 58 - r * 3),
+    rain:        32,
+    fog:         5,
+    radioactive: 3 + r * 1.4,
+    lightning:   3 + r * 1.4,
+    solar:       2 + r * 1.2
   };
   weights[current] = 0;
   let total = 0;

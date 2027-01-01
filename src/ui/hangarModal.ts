@@ -4,23 +4,12 @@ import { AircraftBuild, MODULES, SlotId, SLOT_ORDER, computeAircraftStats, getMo
 import { DEFAULT_ULTIMATE_ID, getUltimateDef } from '../data/ultimates';
 import type { HeroDef } from '../data/heroes';
 import type { SpriteBank } from '../render/spriteBaker';
+import { createModuleThumb } from './moduleThumb';
 
 export interface HangarOptions {
   mode: 'setup' | 'ingame';
   onBack?: () => void;
   talents?: Record<string, number>;
-}
-
-function getModuleSpriteKey(slot: SlotId, id: string): string | null {
-  if (id === 'none') return null;
-  if (slot === 'hull') return `mod_hull_${id}`;
-  if (slot === 'cabin') return `mod_cabin_${id}`;
-  if (slot === 'lift') return `mod_lift_${id}`;
-  if (slot === 'prop') return id === 'propeller' ? null : `mod_prop_${id}`;
-  if (slot === 'front') return `mod_wpn_${id}`;
-  if (slot === 'side') return id === 'missiles' ? 'mod_wpn_side_pod' : id === 'wing_guns' ? 'mod_wpn_mg' : `mod_wpn_${id}`;
-  if (slot === 'rear') return id === 'shield' ? 'mod_wpn_shield_gen' : id === 'turret' ? 'mod_wpn_turret' : null;
-  return null;
 }
 
 /**
@@ -78,26 +67,7 @@ export class HangarModal {
   }
 
   private makeThumb(slot: SlotId, id: string): HTMLElement {
-    const wrap = document.createElement('div');
-    wrap.className = 'fw-mod-thumb';
-    if (slot === 'ultimate') {
-      wrap.innerHTML = `<img class="fw-ult-thumb-img" src="${getUltimateDef(id).icon}" alt="" />`;
-      return wrap;
-    }
-    const key = getModuleSpriteKey(slot, id);
-    if (key && this.sprites.isReady(key)) {
-      const src = this.sprites.images[key];
-      const c = document.createElement('canvas');
-      c.width = 48; c.height = 48;
-      const ctx = c.getContext('2d')!;
-      const scale = Math.min(42 / src.width, 42 / src.height);
-      const dw = src.width * scale; const dh = src.height * scale;
-      ctx.drawImage(src, (48 - dw) * 0.5, (48 - dh) * 0.5, dw, dh);
-      wrap.appendChild(c);
-    } else {
-      wrap.innerHTML = `<span class="fw-mod-glyph">${id === 'none' ? '∅' : slot === 'prop' ? '⚙' : '●'}</span>`;
-    }
-    return wrap;
+    return createModuleThumb(this.sprites, slot, id, 48, 'fw-mod-thumb');
   }
 
   private render(): void {
@@ -214,9 +184,9 @@ export class HangarModal {
       if (isUlt) {
         const uDef = getUltimateDef(m.id);
         tile.title = t(uDef.descKey);
-        bodyInfo.innerHTML = `<div class="fw-mod-name">${t(m.nameKey)}</div><div class="fw-mod-meta">${t(m.tagKey)} · ${t('hangar.lvl', { n: ms.level })}${selected ? ' · ✓' : ''}</div><div class="fw-ult-desc">${t(uDef.descKey)}</div>`;
+        bodyInfo.innerHTML = `<div class="fw-mod-name">${t(m.nameKey)}</div><div class="fw-mod-meta">${t(m.tagKey)} · ${t('hangar.lvl', { n: ms.level })}${selected ? ` · ${t('dock.equipped_badge')}` : ''}</div><div class="fw-ult-desc">${t(uDef.descKey)}</div>`;
       } else {
-        bodyInfo.innerHTML = `<div class="fw-mod-name">${t(m.nameKey)}</div><div class="fw-mod-tag">${t(m.tagKey)}</div><div class="fw-mod-meta">${t('hangar.lvl', { n: ms.level })}${selected ? ' · ✓' : ''}</div>`;
+        bodyInfo.innerHTML = `<div class="fw-mod-name">${t(m.nameKey)}</div><div class="fw-mod-tag">${t(m.tagKey)}</div><div class="fw-mod-meta">${t('hangar.lvl', { n: ms.level })}${selected ? ` · ${t('dock.equipped_badge')}` : ''}</div>`;
       }
       tile.append(this.makeThumb(this.activeSlot, m.id), bodyInfo);
       tile.addEventListener('click', () => {

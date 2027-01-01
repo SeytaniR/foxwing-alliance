@@ -1,11 +1,12 @@
 import { t } from '../i18n';
 import { RARITY_META } from '../data/balance';
 import { MODULES, SLOT_ORDER, type SlotId, getModuleDurability, getModuleMaxDurability, getModuleState } from '../data/modules';
-import { getUltimateDef } from '../data/ultimates';
 import { ITEMS } from '../data/items';
 import { SHOP_BRONZE_AMMO_QTY, SHOP_ITEMS, type ShopItemId, getLevelMaterial, getNextRarity, getPromoteCrystalCost, getPromoteRarityCost, getUpgradeLevelCost } from '../data/workshop';
 import { getTotalRepairCost, repairAllModules } from '../core/inventorySystem';
 import { renderForgeTab } from './forgeTab';
+import { createModuleThumb } from './moduleThumb';
+import type { SpriteBank } from '../render/spriteBaker';
 import type { GameSimulation } from '../core/simulation';
 
 declare const __APP_VERSION__: string;
@@ -20,6 +21,7 @@ export class BaseHubModal {
 
   constructor(
     private readonly sim: GameSimulation,
+    private readonly sprites: SpriteBank,
     private readonly mode: 'base' | 'outpost',
     private readonly onOpenHangar: () => void,
     private readonly onOpenBag: () => void,
@@ -156,7 +158,6 @@ export class BaseHubModal {
 
     const list = document.createElement('div');
     list.className = 'fw-workshop-list';
-    const isUlt = this.wsSlot === 'ultimate';
     const equippedId = this.sim.build.slots[this.wsSlot];
     const items = MODULES[this.wsSlot].filter((m) => m.id !== 'none');
 
@@ -176,15 +177,18 @@ export class BaseHubModal {
       const row = document.createElement('div');
       row.className = 'fw-workshop-row';
       row.style.borderColor = rMeta.border;
-      const iconHtml = isUlt ? `<img class="fw-ws-ult-icon" src="${getUltimateDef(modDef.id).icon}" alt="" />` : '';
+      const thumb = createModuleThumb(this.sprites, this.wsSlot, modDef.id, 42, 'fw-ws-thumb');
+      thumb.style.borderColor = rMeta.border;
       const eqHtml = modDef.id === equippedId ? `<span class="fw-ws-eq-pill">${t('dock.equipped_badge')}</span>` : '';
       const brkHtml = curD <= 0 ? `<span class="fw-ws-brk-pill">${t('dock.broken_tag')}</span>` : '';
       const dCol = curD <= 0 ? '#ff5248' : (dPct < 35 ? '#ffaa38' : '#52e688');
-      row.innerHTML = `${iconHtml}<div class="fw-ws-info">
-        <div class="fw-ws-head"><span class="fw-ws-name">${t(modDef.nameKey)}</span>${eqHtml}${brkHtml}</div>
+      row.appendChild(thumb);
+      const info = document.createElement('div');
+      info.className = 'fw-ws-info';
+      info.innerHTML = `<div class="fw-ws-head"><span class="fw-ws-name">${t(modDef.nameKey)}</span>${eqHtml}${brkHtml}</div>
         <span class="fw-ws-meta">${t(rMeta.labelKey)} · ${t('hangar.lvl', { n: st.level })} · ${t('dock.durability', { cur: curD, max: maxD })}</span>
-        <div class="fw-dur-track"><i style="width:${dPct}%;background:${dCol}"></i></div>
-      </div>`;
+        <div class="fw-dur-track"><i style="width:${dPct}%;background:${dCol}"></i></div>`;
+      row.appendChild(info);
 
       const btns = document.createElement('div');
       btns.className = 'fw-ws-btns';

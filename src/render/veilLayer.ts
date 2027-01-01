@@ -3,8 +3,10 @@ import type { GameSimulation } from '../core/simulation';
 import type { SpriteBank } from './spriteBaker';
 import { CLAN_META } from '../core/encounterTypes';
 import { getHeroDef } from '../data/heroes';
+import { t as tr } from '../i18n';
 import type { VeilFighter } from '../core/veilTypes';
 import { drawEnemyArcHp } from './arcBars';
+import { PilotLabelGroup } from './pilotLabelHelper';
 
 declare const __APP_VERSION__: string;
 
@@ -37,6 +39,7 @@ export class VeilLayer {
   private readonly centerSp = new Sprite(Texture.EMPTY);
   private readonly bakedCache = new Map<string, TexPair>();
   private readonly fighterSprites = new Map<number, Sprite>();
+  private readonly labels = new PilotLabelGroup();
   private wormholeTex: Texture | null = null;
   private centerTex: Texture | null = null;
   private readonly dustSeeds = Array.from({ length: 42 }, (_, i) => ({
@@ -51,7 +54,7 @@ export class VeilLayer {
     this.wormholeSp.anchor.set(0.5);
     this.centerSp.anchor.set(0.5);
     this.bgContainer.addChild(this.bgG, this.wormholeSp, this.centerSp);
-    this.airContainer.addChild(this.stormG, this.fxG);
+    this.airContainer.addChild(this.stormG, this.fxG, this.labels.container);
     this.screenContainer.addChild(this.screenG);
     loadVeilPng('veil_wormhole', (t) => { this.wormholeTex = t; this.wormholeSp.texture = t; });
     loadVeilPng('veil_arena_center', (t) => { this.centerTex = t; this.centerSp.texture = t; });
@@ -78,6 +81,7 @@ export class VeilLayer {
     this.screenContainer.visible = active && v.stage === 'warping';
     if (!active) {
       for (const sp of this.fighterSprites.values()) sp.visible = false;
+      this.labels.hideAll();
       return;
     }
 
@@ -160,12 +164,22 @@ export class VeilLayer {
       if (v.stage !== 'entering') {
         const isAlly = v.mode === 'global_boss' || (v.mode === 'clan_vs_clan' && f.species === playerSp);
         const col = CLAN_META[f.species].hex;
+        const hpRatio = Math.max(0, Math.min(1, f.hp / Math.max(1, f.maxHp)));
         fxG.circle(f.x, f.y, 44).stroke({ width: isAlly ? 2.6 : 2.2, color: isAlly ? 0x58ffd2 : col, alpha: 0.78 });
         if (f.aiLevel >= 4) fxG.circle(f.x, f.y, 38).stroke({ width: 1.6, color: f.aiLevel === 5 ? 0xffdf68 : 0xffaa44, alpha: 0.72 });
         if (f.ai.dashTimer > 0) fxG.circle(f.x, f.y, 54).stroke({ width: 2.0, color: 0x98f6ff, alpha: 0.6 });
-        drawEnemyArcHp(fxG, f.x, f.y, 50, f.hp / Math.max(1, f.maxHp));
+        if (isAlly) {
+          const a0 = Math.PI * 0.24; const a1 = Math.PI * 0.76;
+          fxG.arc(f.x, f.y, 50, a0, a1).stroke({ width: 5, color: 0x0b1118, alpha: 0.78 });
+          if (hpRatio > 0.01) fxG.arc(f.x, f.y, 50, a0, a0 + (a1 - a0) * hpRatio).stroke({ width: 3.2, color: 0x4dff98, alpha: 0.96 });
+        } else {
+          drawEnemyArcHp(fxG, f.x, f.y, 50, hpRatio);
+        }
+        this.labels.set(f.id, f.x, f.y + 57, tr(getHeroDef(f.heroId).nameKey), isAlly ? '#7effdf' : '#ff8e86');
       }
     }
+    this.airContainer.addChild(this.labels.container);
+    this.labels.prune(v.stage === 'entering' ? new Set() : seen);
     for (const [id, sp] of this.fighterSprites) {
       if (!seen.has(id)) { sp.parent?.removeChild(sp); sp.destroy(); this.fighterSprites.delete(id); }
     }

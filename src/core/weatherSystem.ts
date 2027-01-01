@@ -57,7 +57,10 @@ export interface WeatherState {
 }
 
 function nextWeatherDuration(w: WeatherKind): number {
-  return w === 'clear' ? 42 + Math.random() * 18 : 34 + Math.random() * 16;
+  if (w === 'clear') return 125 + Math.random() * 45;
+  if (w === 'rain') return 95 + Math.random() * 35;
+  if (w === 'fog') return 65 + Math.random() * 25;
+  return 48 + Math.random() * 18;
 }
 
 export function createWeatherState(dayProgress = 0.35, weather: WeatherKind = 'clear'): WeatherState {
@@ -81,10 +84,10 @@ export function createWeatherState(dayProgress = 0.35, weather: WeatherKind = 'c
     solarBeams: Array.from({ length: 5 }, () => ({
       active: false, x: 0, y: 0, angle: 0, halfWidth: 30, length: 1800, timer: 0, warnDur: 1.15, fireDur: 0.42, fired: false, hitPlayer: false
     })),
-    radSpawnCd: 0.4,
-    boltSpawnCd: 0.8,
-    solarSpawnCd: 0.8,
-    geigerCd: 1.4
+    radSpawnCd: 1.4,
+    boltSpawnCd: 1.6,
+    solarSpawnCd: 1.6,
+    geigerCd: 1.8
   };
 }
 
@@ -103,13 +106,11 @@ export function setWeather(ws: WeatherState, next: WeatherKind, lockByGm = false
   }
   ws.lockedByGm = lockByGm;
   ws.weatherTimer = lockByGm ? 120 : nextWeatherDuration(next);
-  ws.radSpawnCd = 0.25;
-  ws.boltSpawnCd = 0.45;
-  ws.solarSpawnCd = 0.45;
-  ws.geigerCd = 0.6;
-  if (next !== 'radioactive') for (const d of ws.radDebris) d.active = false;
-  if (next !== 'lightning') for (const s of ws.lightningStrikes) s.active = false;
-  if (next !== 'solar') for (const b of ws.solarBeams) b.active = false;
+  // Ramp in gently; existing hazards finish & fade naturally instead of vanishing mid-screen
+  ws.radSpawnCd = 1.4;
+  ws.boltSpawnCd = 1.6;
+  ws.solarSpawnCd = 1.6;
+  ws.geigerCd = 1.8;
 }
 
 export function cycleWeather(ws: WeatherState): WeatherKind {
@@ -183,7 +184,7 @@ export function updateWeatherSystem(
 ): void {
   ws.dayProgress = (ws.dayProgress + dt / PERIOD_DURATION_SEC) % 4;
   ws.timeOfDay = TIME_ORDER[Math.floor(ws.dayProgress) % 4];
-  ws.transition = Math.min(1, ws.transition + dt * 0.45);
+  ws.transition = Math.min(1, ws.transition + dt * 0.20);
   ws.screenFlash = Math.max(0, ws.screenFlash - dt * 2.6);
 
   if (!ws.lockedByGm) {
@@ -192,19 +193,20 @@ export function updateWeatherSystem(
   }
 
   const allowHazards = player.hp > 0 && (!isSafe || ws.lockedByGm);
+  const stormReady = allowHazards && ws.transition >= 0.45;
   const dmgMult = 1 + ring * 0.14 + (worldTier - 1) * 0.32;
 
-  if (allowHazards && ws.weather === 'radioactive') {
+  if (stormReady && ws.weather === 'radioactive') {
     ws.radSpawnCd -= dt;
     if (ws.radSpawnCd <= 0) { ws.radSpawnCd = Math.max(0.55, 1.05 - ring * 0.08); spawnRadDebris(ws, player); }
     ws.geigerCd -= dt;
     if (ws.geigerCd <= 0) { ws.geigerCd = 2.4 + Math.random() * 1.1; cb.emitEvent({ type: 'weather_geiger' }); }
   }
-  if (allowHazards && ws.weather === 'lightning') {
+  if (stormReady && ws.weather === 'lightning') {
     ws.boltSpawnCd -= dt;
     if (ws.boltSpawnCd <= 0) { ws.boltSpawnCd = Math.max(1.25, 2.05 - ring * 0.12); spawnLightning(ws, player); cb.emitEvent({ type: 'weather_lightning_warn' }); }
   }
-  if (allowHazards && ws.weather === 'solar') {
+  if (stormReady && ws.weather === 'solar') {
     ws.solarSpawnCd -= dt;
     if (ws.solarSpawnCd <= 0) { ws.solarSpawnCd = Math.max(1.3, 2.05 - ring * 0.11); spawnSolarBeam(ws, player); cb.emitEvent({ type: 'weather_solar_warn' }); }
   }
@@ -213,7 +215,7 @@ export function updateWeatherSystem(
     if (!d.active) continue;
     d.life += dt; d.x += d.vx * dt; d.y += d.vy * dt; d.rot += d.vrot * dt;
     if (Math.random() < 0.09) cb.spawnParticle('spark', d.x + (Math.random() - 0.5) * 18, d.y + (Math.random() - 0.5) * 18, -d.vx * 0.15, -d.vy * 0.15, 2.6, '#7dff52', 0.32);
-    if (d.life >= d.maxLife) { d.active = false; continue; }
+    if (d.life >= d.maxLife || (ws.weather !== 'radioactive' && Math.hypot(d.x - player.x, d.y - player.y) > 1350)) { d.active = false; continue; }
     if (player.hp > 0 && Math.hypot(d.x - player.x, d.y - player.y) < d.radius + hitboxR) {
       if (cb.damagePlayer(Math.round(14 * dmgMult), Math.round(4 * dmgMult))) {
         cb.emitEvent({ type: 'weather_rad_hit' });

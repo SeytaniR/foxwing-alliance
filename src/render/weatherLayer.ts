@@ -126,9 +126,13 @@ export class WeatherLayer {
       sp.position.set(d.x, d.y);
       sp.rotation = d.rot;
       sp.width = 58; sp.height = 58;
+      const fadeIn = Math.min(1, d.life / 0.45);
+      const fadeOut = Math.min(1, Math.max(0, (d.maxLife - d.life) / 0.9));
+      const alpha = fadeIn * fadeOut;
+      sp.alpha = alpha;
       const pulse = 0.85 + 0.15 * Math.sin(this.animTime * 8 + i);
-      g.circle(d.x, d.y, 30 * pulse).fill({ color: 0x6cff48, alpha: 0.24 });
-      g.circle(d.x, d.y, 26).stroke({ width: 1.8, color: 0x9bff6e, alpha: 0.6 });
+      g.circle(d.x, d.y, 30 * pulse).fill({ color: 0x6cff48, alpha: 0.24 * alpha });
+      g.circle(d.x, d.y, 26).stroke({ width: 1.8, color: 0x9bff6e, alpha: 0.6 * alpha });
     }
 
     // 2. Lightning strike telegraphs & jagged sky bolts
@@ -222,15 +226,15 @@ export class WeatherLayer {
         const px = (((f.ox + this.animTime * f.spdX) % 1.4) - 0.2) * vw;
         const py = (((f.oy + this.animTime * f.spdY) % 1.4) - 0.2) * vh;
         f.sprite.position.set(px, py);
-        f.sprite.alpha = Math.min(0.65, 0.52 * atm.fogIntensity);
+        f.sprite.alpha = Math.min(0.42, 0.34 * atm.fogIntensity);
       }
     }
 
     const pg = this.precipG;
     pg.clear();
-    // Golden diagonal sunbeams in clear morning/afternoon
-    if (weather === 'clear' && (timeOfDay === 'morning' || timeOfDay === 'afternoon')) {
-      const a = timeOfDay === 'morning' ? 0.09 : 0.055;
+    // Golden diagonal sunbeams fading naturally with clearIntensity
+    if (atm.clearIntensity > 0.02 && (timeOfDay === 'morning' || timeOfDay === 'afternoon')) {
+      const a = (timeOfDay === 'morning' ? 0.09 : 0.055) * atm.clearIntensity;
       for (let i = 0; i < 4; i++) {
         const bx = ((i * 0.29 + 0.08 + Math.sin(this.animTime * 0.2 + i) * 0.02) % 1.1) * vw;
         const bw = 68 + (i % 2) * 38;
@@ -240,13 +244,14 @@ export class WeatherLayer {
     }
     // Rain streaks
     if (atm.rainIntensity > 0.02) {
-      const count = 75;
+      const count = 56;
       for (let i = 0; i < count; i++) {
         const sx = ((i * 97.3 - this.animTime * (260 + (i % 5) * 30)) % (vw + 120) + vw + 120) % (vw + 120) - 60;
         const sy = ((i * 61.7 + this.animTime * (680 + (i % 4) * 90)) % (vh + 120)) - 60;
-        pg.moveTo(sx, sy).lineTo(sx - 14, sy + 38).stroke({ width: 1.4, color: 0xcce6ff, alpha: 0.42 * atm.rainIntensity });
+        pg.moveTo(sx, sy).lineTo(sx - 14, sy + 38).stroke({ width: 1.4, color: 0xcce6ff, alpha: 0.34 * atm.rainIntensity });
       }
     }
+    void weather;
     // Radioactive fallout dust + green vignette frame
     if (atm.radIntensity > 0.02) {
       const pulse = 0.72 + 0.28 * Math.sin(this.animTime * 3.5);

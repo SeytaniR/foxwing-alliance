@@ -242,6 +242,7 @@ export class HudView {
     const p = sim.player;
     this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
     this.borderWarn.classList.toggle('visible', p.borderWarn);
+    this.el.classList.toggle('fw-in-veil', sim.veil.active);
     updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, hangarBtn: this.hangarBtn, recallBtn: this.recallBtn, dossierBtn: this.dossierBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
     this.veilHud.update(sim);
     updateEncounterHud(sim, this.encounterBtn, this.squadStrip, this.encState);

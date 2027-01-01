@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.29.1-alpha] - 2027-01-01
+### Corrigido
+- **Traços radiais indesejados nos arcos de HP no PixiJS v8 (`src/render/arcBars.ts`, `src/render/veilLayer.ts`, `src/render/encounterLayer.ts`, `src/render/skillVisuals.ts`, `src/render/structureLayer.ts`):**
+  - Exportado helper compartilhado `drawAllyArcHp` com `moveTo` antes de cada `arc(...)` e extremidades arredondadas (`cap: 'round'`), eliminando as linhas pretas que irradiavam do centro `(0,0)` até os arcos dos pilotos aliados no Véu e nos encontros de mundo aberto.
+  - Adicionado `moveTo` e `cap: 'round'` preventivamente nos arcos do escudo frontal (`bulwarkTimer`) e do portal de retorno (`recall`).
+
 ## [0.29.0-alpha] - 2027-01-01
 ### Melhorado e Corrigido
 - **Leitura imediata de projéteis aliados vs inimigos (`src/core/simTypes.ts`, `src/core/simulation.ts`, `src/core/pilotAiCombat.ts`, `src/core/encounterSystem.ts`, `src/core/veilCombat.ts`, `src/render/projectileVisuals.ts`, `src/render/entityLayer.ts`):**

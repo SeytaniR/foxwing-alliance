@@ -71,10 +71,14 @@ export function drawSkillVisuals(gg: Graphics, pg: Graphics, ag: Graphics, sim: 
   // 3. Active defensive/offensive auras on player
   if (s.bulwarkTimer > 0) {
     const r = 56;
-    ag.arc(p.x, p.y, r, p.angle - 1.15, p.angle + 1.15)
-      .stroke({ width: 6, color: 0xc8d9ea, alpha: 0.85 });
-    ag.arc(p.x, p.y, r + 3, p.angle - 1.05, p.angle + 1.05)
-      .stroke({ width: 2, color: 0xffe48c, alpha: 0.9 });
+    const a0 = p.angle - 1.15;
+    const a1 = p.angle - 1.05;
+    ag.moveTo(p.x + Math.cos(a0) * r, p.y + Math.sin(a0) * r)
+      .arc(p.x, p.y, r, a0, p.angle + 1.15)
+      .stroke({ width: 6, color: 0xc8d9ea, alpha: 0.85, cap: 'round' });
+    ag.moveTo(p.x + Math.cos(a1) * (r + 3), p.y + Math.sin(a1) * (r + 3))
+      .arc(p.x, p.y, r + 3, a1, p.angle + 1.05)
+      .stroke({ width: 2, color: 0xffe48c, alpha: 0.9, cap: 'round' });
   }
   if (s.domeTimer > 0 && s.domeHp > 0) {
     const ratio = s.domeMaxHp > 0 ? s.domeHp / s.domeMaxHp : 1;

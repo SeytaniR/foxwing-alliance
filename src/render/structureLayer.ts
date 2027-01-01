@@ -138,8 +138,9 @@ export class StructureLayer {
       const prog = Math.max(0, Math.min(1, rc.timer / rc.duration));
       const spin = t * 3.8;
       vg.circle(p.x, p.y, 68).stroke({ width: 2, color: 0x58ffd2, alpha: 0.32 });
-      vg.arc(p.x, p.y, 68, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2)
-        .stroke({ width: 4.5, color: 0xffe066, alpha: 0.95 });
+      vg.moveTo(p.x + Math.cos(-Math.PI * 0.5) * 68, p.y + Math.sin(-Math.PI * 0.5) * 68)
+        .arc(p.x, p.y, 68, -Math.PI * 0.5, -Math.PI * 0.5 + prog * Math.PI * 2)
+        .stroke({ width: 4.5, color: 0xffe066, alpha: 0.95, cap: 'round' });
       vg.circle(p.x, p.y, 62 * (1 - prog * 0.65)).stroke({ width: 2.2, color: 0x8ef8ff, alpha: 0.72 });
       for (let k = 0; k < 4; k++) {
         const a = spin + k * Math.PI * 0.5;

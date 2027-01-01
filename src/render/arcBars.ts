@@ -70,6 +70,22 @@ export function drawEnemyArcHp(g: Graphics, x: number, y: number, r: number, hpR
   g.stroke({ width: 2.8, color: 0xff5a42, alpha: 0.92, cap: 'round' });
 }
 
+export function drawAllyArcHp(g: Graphics, x: number, y: number, r: number, hpRatio: number, color = 0x4dff98): void {
+  const startA = Math.PI * 0.24;
+  const endA = Math.PI * 0.76;
+  const span = endA - startA;
+  g.moveTo(x + Math.cos(startA) * r, y + Math.sin(startA) * r);
+  g.arc(x, y, r, startA, endA);
+  g.stroke({ width: 5, color: 0x0b1118, alpha: 0.78, cap: 'round' });
+
+  const c = Math.max(0, Math.min(1, hpRatio));
+  if (c > 0.01) {
+    g.moveTo(x + Math.cos(startA) * r, y + Math.sin(startA) * r);
+    g.arc(x, y, r, startA, startA + span * c);
+    g.stroke({ width: 3.2, color, alpha: 0.96, cap: 'round' });
+  }
+}
+
 export function drawSegmentedPips(g: Graphics, x: number, y: number, pips: number, maxPips: number): void {
   const w = 15;
   const h = 6;

@@ -5,7 +5,7 @@ import { getHeroDef } from '../data/heroes';
 import { t as tr } from '../i18n';
 import { CLAN_META, INTERACT_RANGE, isSameClan, type NpcPilot } from '../core/encounterTypes';
 import { getRelationScore, getRelationTier } from '../core/relationshipSystem';
-import { drawEnemyArcHp } from './arcBars';
+import { drawAllyArcHp, drawEnemyArcHp } from './arcBars';
 import { PilotLabelGroup } from './pilotLabelHelper';
 
 interface BakedTexPair {
@@ -40,16 +40,6 @@ export class EncounterLayer {
     };
     this.bakedCache.set(n.heroId, pair);
     return pair;
-  }
-
-  private drawArcBar(ag: Graphics, x: number, y: number, r: number, ratio: number, color: number): void {
-    const c = Math.max(0, Math.min(1, ratio));
-    const a0 = Math.PI * 0.24;
-    const a1 = Math.PI * 0.76;
-    ag.arc(x, y, r, a0, a1).stroke({ width: 5, color: 0x0b1118, alpha: 0.78 });
-    if (c > 0.01) {
-      ag.arc(x, y, r, a0, a0 + (a1 - a0) * c).stroke({ width: 3.2, color, alpha: 0.96 });
-    }
   }
 
   render(sim: GameSimulation, pg: Graphics, ag: Graphics): void {
@@ -102,7 +92,7 @@ export class EncounterLayer {
         } else {
           pg.circle(n.x, n.y, 42).stroke({ width: 2.0, color: 0x58ffd2, alpha: 0.62 });
         }
-        this.drawArcBar(ag, n.x, n.y, 48, hpRatio, tier === 'bonded' ? 0xffdf72 : 0x4dff98);
+        drawAllyArcHp(ag, n.x, n.y, 48, hpRatio, tier === 'bonded' ? 0xffdf72 : 0x4dff98);
         lblColor = tier === 'bonded' ? '#ffe27a' : '#72ffda';
         lblY = n.y + 56;
       } else if (n.stance === 'hostile') {

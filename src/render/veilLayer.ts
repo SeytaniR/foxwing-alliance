@@ -5,7 +5,7 @@ import { CLAN_META } from '../core/encounterTypes';
 import { getHeroDef } from '../data/heroes';
 import { t as tr } from '../i18n';
 import type { VeilFighter } from '../core/veilTypes';
-import { drawEnemyArcHp } from './arcBars';
+import { drawAllyArcHp, drawEnemyArcHp } from './arcBars';
 import { PilotLabelGroup } from './pilotLabelHelper';
 
 declare const __APP_VERSION__: string;
@@ -169,9 +169,7 @@ export class VeilLayer {
         if (f.aiLevel >= 4) fxG.circle(f.x, f.y, 38).stroke({ width: 1.6, color: f.aiLevel === 5 ? 0xffdf68 : 0xffaa44, alpha: 0.72 });
         if (f.ai.dashTimer > 0) fxG.circle(f.x, f.y, 54).stroke({ width: 2.0, color: 0x98f6ff, alpha: 0.6 });
         if (isAlly) {
-          const a0 = Math.PI * 0.24; const a1 = Math.PI * 0.76;
-          fxG.arc(f.x, f.y, 50, a0, a1).stroke({ width: 5, color: 0x0b1118, alpha: 0.78 });
-          if (hpRatio > 0.01) fxG.arc(f.x, f.y, 50, a0, a0 + (a1 - a0) * hpRatio).stroke({ width: 3.2, color: 0x4dff98, alpha: 0.96 });
+          drawAllyArcHp(fxG, f.x, f.y, 50, hpRatio);
         } else {
           drawEnemyArcHp(fxG, f.x, f.y, 50, hpRatio);
         }

@@ -99,9 +99,8 @@ export class FiniteWorldMap {
     return BIOMES[biomeId] ?? BIOMES.emerald;
   }
 
-  getColor(sample: TerrainSample, out: [number, number, number]): [number, number, number] {
-    const b = this.getBiomeDef(sample.biomeId);
-    const e = sample.elevation;
+  private getBiomeColor(biomeId: string, e: number, out: [number, number, number]): void {
+    const b = this.getBiomeDef(biomeId);
     let c0: [number, number, number];
     let c1: [number, number, number];
     let t: number;
@@ -118,19 +117,41 @@ export class FiniteWorldMap {
       c0 = b.grassHigh; c1 = b.rock; t = clamp((e - 0.69) / 0.15, 0, 1);
     } else {
       c0 = b.rock;
-      if (sample.biomeId === 'cobalt' || sample.biomeId === 'emerald') {
-        c1 = [210, 218, 224];
-      } else if (sample.biomeId === 'bronze') {
-        c1 = [212, 168, 114];
-      } else {
-        c1 = [48, 44, 46];
-      }
+      if (biomeId === 'cobalt' || biomeId === 'emerald') c1 = [210, 218, 224];
+      else if (biomeId === 'bronze') c1 = [212, 168, 114];
+      else c1 = [48, 44, 46];
       t = clamp((e - 0.84) / 0.14, 0, 1);
     }
+    out[0] = c0[0] + (c1[0] - c0[0]) * t;
+    out[1] = c0[1] + (c1[1] - c0[1]) * t;
+    out[2] = c0[2] + (c1[2] - c0[2]) * t;
+  }
 
-    out[0] = Math.round(c0[0] + (c1[0] - c0[0]) * t);
-    out[1] = Math.round(c0[1] + (c1[1] - c0[1]) * t);
-    out[2] = Math.round(c0[2] + (c1[2] - c0[2]) * t);
+  private readonly blendTmp: [number, number, number] = [0, 0, 0];
+
+  getColor(sample: TerrainSample, out: [number, number, number]): [number, number, number] {
+    const e = sample.elevation;
+    const m = sample.moisture;
+    this.getBiomeColor(sample.biomeId, e, out);
+    // Soft moisture cross-fade eliminating hard curved biome borders
+    if (m > 0.28 && m < 0.40) {
+      const k = (m - 0.28) / 0.12;
+      this.getBiomeColor('bronze', e, out);
+      this.getBiomeColor('emerald', e, this.blendTmp);
+      out[0] += (this.blendTmp[0] - out[0]) * k;
+      out[1] += (this.blendTmp[1] - out[1]) * k;
+      out[2] += (this.blendTmp[2] - out[2]) * k;
+    } else if (m > 0.58 && m < 0.70) {
+      const k = (m - 0.58) / 0.12;
+      this.getBiomeColor('emerald', e, out);
+      this.getBiomeColor('cobalt', e, this.blendTmp);
+      out[0] += (this.blendTmp[0] - out[0]) * k;
+      out[1] += (this.blendTmp[1] - out[1]) * k;
+      out[2] += (this.blendTmp[2] - out[2]) * k;
+    }
+    out[0] = Math.round(out[0]);
+    out[1] = Math.round(out[1]);
+    out[2] = Math.round(out[2]);
     return out;
   }
 }

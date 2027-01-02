@@ -84,22 +84,27 @@ export class TerrainLayer {
       }
     }
 
-    // Pass 2: true NW hillshade + painted surface grain + coastline surf/reef
-    for (let gy = 0; gy < n; gy++) {
+    // Pass 2: sample full -1..n halo so bilinear edge upscale never blends with transparent black
+    for (let gy = -1; gy <= n; gy++) {
       const wy = wy0 + (gy + 0.5) * this.step;
-      const rOff = (gy + 1) * stride;
-      const rUp = gy * stride;
-      const rDn = (gy + 2) * stride;
-      for (let gx = 0; gx < n; gx++) {
+      const ry = gy + 1;
+      const rOff = ry * stride;
+      const rUp = Math.max(0, ry - 1) * stride;
+      const rDn = Math.min(stride - 1, ry + 1) * stride;
+      for (let gx = -1; gx <= n; gx++) {
+        const wx = wx0 + (gx + 0.5) * this.step;
         const col = gx + 1;
+        const cL = Math.max(0, col - 1);
+        const cR = Math.min(stride - 1, col + 1);
         const pIdx = rOff + col;
         const e = this.elevBuf[pIdx];
         const bId = BIOME_LIST[this.biomeBuf[pIdx]]?.id ?? 'emerald';
         this.tmpSample.elevation = e;
         this.tmpSample.biomeId = bId;
+        this.tmpSample.moisture = this.world.moistNoise.fbm(wx * 0.00022, wy * 0.00022, 3);
         const rgb = this.world.getColor(this.tmpSample, this.tmpRgb);
 
-        const dx = this.elevBuf[pIdx + 1] - this.elevBuf[pIdx - 1];
+        const dx = this.elevBuf[rOff + cR] - this.elevBuf[rOff + cL];
         const dy = this.elevBuf[rDn + col] - this.elevBuf[rUp + col];
         const slope = Math.hypot(dx, dy);
 
@@ -109,10 +114,10 @@ export class TerrainLayer {
           const cliff = slope > 0.028 ? clamp(1 - (slope - 0.028) * 4.5, 0.78, 1.0) : 1.0;
           shade = hill * cliff;
         } else {
-          shade = 0.94 + Math.sin(wx0 * 0.001 + (gx * 0.42) + wy * 0.015) * 0.04;
+          shade = 0.96 + Math.sin(wx * 0.018 + wy * 0.015) * 0.035;
         }
 
-        const grain = this.assets.sampleGrain(this.pickSwatch(e, bId), wx0 + (gx + 0.5) * this.step, wy);
+        const grain = this.assets.sampleGrain(this.pickSwatch(e, bId), wx, wy);
         let r = rgb[0] * shade * grain;
         let g = rgb[1] * shade * grain;
         let b = rgb[2] * shade * grain;
@@ -125,7 +130,6 @@ export class TerrainLayer {
           b = b * (1 - rt) + 194 * rt;
         }
         if (e >= 0.392 && e < 0.432) {
-          const wx = wx0 + (gx + 0.5) * this.step;
           const surfN = this.world.detailNoise.sample2D(wx * 0.018, wy * 0.018);
           const band = 1 - Math.abs(e - 0.412) / 0.02;
           const foam = clamp(band * (0.65 + surfN * 0.7) - 0.28, 0, 1);
@@ -153,11 +157,12 @@ export class TerrainLayer {
       canvas.height = this.chunkSize;
       const ctx = canvas.getContext('2d')!;
       const texture = Texture.from(canvas);
+      texture.source.addressMode = 'clamp-to-edge';
       const sprite = new Sprite(texture);
       sprite.x = wx0;
       sprite.y = wy0;
-      sprite.width = this.chunkSize + 0.5;
-      sprite.height = this.chunkSize + 0.5;
+      sprite.width = this.chunkSize + 0.8;
+      sprite.height = this.chunkSize + 0.8;
       this.container.addChild(sprite);
       chunk = { key, cx, cy, canvas, ctx, texture, sprite, lastUsed: this.frameCounter, assetVersion: this.assets.version, landmarks: [] };
       this.cache.set(key, chunk);

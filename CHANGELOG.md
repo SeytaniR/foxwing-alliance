@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.30.1-alpha] - 2027-01-01
+### Polido e Corrigido
+- **Remoção total das linhas de grade nos chunks (`src/render/terrainLayer.ts`):** Pass 2 agora preenche também o halo de 1px (`-1..n`) antes do upscale bilinear (evitando mistura com borda transparente escura), usa coordenadas contínuas de mundo nas ondas do oceano e `clamp-to-edge` na textura.
+- **Transição suave entre biomas (`src/core/worldGen.ts`):** cross-fade de umidade entre `bronze`, `emerald` e `cobalt`, eliminando cortes secos.
+- **Orientação e escala dos props (`src/render/terrainPropBaker.ts`):** pinheiros, mesas, casas, ruínas e estruturas agora permanecem eretos com inclinação sutil (`±0.16 rad`), grade mais calma (`3x3`) e silhuetas maiores (`40–60px`).
+
 ## [0.30.0-alpha] - 2027-01-01
 ### Adicionado e Melhorado
 - **Reforma visual completa do cenário e mapa aberto (`public/assets/terrain/`, `src/core/worldGen.ts`, `src/render/terrainAssets.ts`, `src/render/terrainPropBaker.ts`, `src/render/terrainLayer.ts`):**

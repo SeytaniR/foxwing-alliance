@@ -75,12 +75,12 @@ export function stampChunkProps(
 
   const wx0 = cx * chunkSize;
   const wy0 = cy * chunkSize;
-  const margin = 20;
-  const cellSpan = (chunkSize - margin * 2) / 4;
+  const margin = 32;
+  const cellSpan = (chunkSize - margin * 2) / 3;
 
-  for (let gy = 0; gy < 4; gy++) {
-    for (let gx = 0; gx < 4; gx++) {
-      const idx = gy * 4 + gx;
+  for (let gy = 0; gy < 3; gy++) {
+    for (let gx = 0; gx < 3; gx++) {
+      const idx = gy * 3 + gx;
       const r0 = hash3(cx, cy, idx * 7 + 1);
       const r1 = hash3(cx, cy, idx * 7 + 2);
       const r2 = hash3(cx, cy, idx * 7 + 3);
@@ -100,9 +100,9 @@ export function stampChunkProps(
       const bio = tmpSample.biomeId;
 
       // Coastal Lighthouse
-      if (e >= 0.42 && e <= 0.485 && r2 < 0.11 && hasDeepWaterNeighbor(world, wx, wy)) {
-        stampProp(ctx, img, 'lighthouse', lx, ly, 36 + r3 * 6, (r4 - 0.5) * 0.24);
-        landmarksOut.push({ kind: 'lighthouse', x: wx, y: wy - 4, phase: r3 * Math.PI * 2 });
+      if (e >= 0.42 && e <= 0.485 && r2 < 0.14 && hasDeepWaterNeighbor(world, wx, wy)) {
+        stampProp(ctx, img, 'lighthouse', lx, ly, 46 + r3 * 8, (r4 - 0.5) * 0.14);
+        landmarksOut.push({ kind: 'lighthouse', x: wx, y: wy - 6, phase: r3 * Math.PI * 2 });
         continue;
       }
 
@@ -115,63 +115,64 @@ export function stampChunkProps(
       const flat = slope < 0.025;
 
       let pick: PropId | null = null;
-      let size = 32 + r3 * 10;
-      let naturalRot = false;
+      let size = 44 + r3 * 14;
+      let fullSpin = false;
 
       if (bio === 'emerald') {
         if (e > 0.67) {
-          if (r2 < 0.42) { pick = 'stone_boulders'; naturalRot = true; size = 28 + r3 * 10; }
-          else if (r2 < 0.62) { pick = 'pine_cluster'; naturalRot = true; size = 34 + r3 * 10; }
-        } else if (e >= 0.52 && e <= 0.64 && flat && r2 < 0.09) {
-          pick = 'farm_house'; size = 34 + r3 * 5;
-        } else if (tmpSample.moisture > 0.52 && r2 < 0.55) {
-          pick = 'pine_cluster'; naturalRot = true; size = 34 + r3 * 12;
-        } else if (r2 < 0.48) {
-          pick = 'oak_grove'; naturalRot = true; size = 32 + r3 * 12;
-        } else if (r2 < 0.54 && flat) {
-          pick = 'ruin_arch'; size = 28 + r3 * 6;
+          if (r2 < 0.40) { pick = 'stone_boulders'; fullSpin = true; size = 38 + r3 * 12; }
+          else if (r2 < 0.64) { pick = 'pine_cluster'; size = 48 + r3 * 12; }
+        } else if (e >= 0.52 && e <= 0.64 && flat && r2 < 0.07) {
+          pick = 'farm_house'; size = 46 + r3 * 8;
+        } else if (tmpSample.moisture > 0.50 && r2 < 0.48) {
+          pick = 'pine_cluster'; size = 48 + r3 * 12;
+        } else if (r2 < 0.44) {
+          pick = 'oak_grove'; fullSpin = true; size = 46 + r3 * 12;
+        } else if (r2 < 0.49 && flat) {
+          pick = 'ruin_arch'; size = 40 + r3 * 8;
         }
       } else if (bio === 'bronze') {
         if (e > 0.65 && r2 < 0.46) {
-          pick = 'mesa_spire'; naturalRot = true; size = 34 + r3 * 10;
+          pick = 'mesa_spire'; size = 48 + r3 * 12;
         } else if (flat && r2 < 0.14) {
-          pick = 'oil_derrick'; size = 32 + r3 * 6;
+          pick = 'oil_derrick'; size = 46 + r3 * 8;
         } else if (flat && e < 0.64 && r2 < 0.21) {
-          pick = 'rail_depot'; size = 36 + r3 * 6;
-          landmarksOut.push({ kind: 'smoke', x: wx + 4, y: wy - 10, phase: r4 * 10 });
+          pick = 'rail_depot'; size = 48 + r3 * 8;
+          landmarksOut.push({ kind: 'smoke', x: wx + 5, y: wy - 14, phase: r4 * 10 });
         } else if (r2 < 0.36) {
-          pick = 'stone_boulders'; naturalRot = true; size = 26 + r3 * 9;
-        } else if (r2 < 0.44 && flat) {
-          pick = 'ruin_arch'; size = 28 + r3 * 6;
+          pick = 'stone_boulders'; fullSpin = true; size = 36 + r3 * 12;
+        } else if (r2 < 0.43 && flat) {
+          pick = 'ruin_arch'; size = 40 + r3 * 8;
         }
       } else if (bio === 'cobalt') {
-        if (e > 0.66 && r2 < 0.50) {
-          pick = 'stone_boulders'; naturalRot = true; size = 30 + r3 * 10;
-        } else if (r2 < 0.48) {
-          pick = 'pine_cluster'; naturalRot = true; size = 32 + r3 * 11;
-        } else if (flat && e < 0.62 && r2 < 0.55) {
-          pick = 'farm_house'; size = 32 + r3 * 5;
-        } else if (r2 < 0.62 && flat) {
-          pick = 'ruin_arch'; size = 28 + r3 * 6;
+        if (e > 0.66 && r2 < 0.48) {
+          pick = 'stone_boulders'; fullSpin = true; size = 40 + r3 * 12;
+        } else if (r2 < 0.44) {
+          pick = 'pine_cluster'; size = 46 + r3 * 12;
+        } else if (flat && e < 0.62 && r2 < 0.49) {
+          pick = 'farm_house'; size = 44 + r3 * 8;
+        } else if (r2 < 0.56 && flat) {
+          pick = 'ruin_arch'; size = 40 + r3 * 8;
         }
       } else {
         // ash (Hive volcanic frontier)
         if (flat && r2 < 0.16) {
-          pick = 'ash_foundry'; size = 34 + r3 * 6;
-          landmarksOut.push({ kind: 'smoke', x: wx, y: wy - 6, phase: r4 * 10 });
+          pick = 'ash_foundry'; size = 48 + r3 * 8;
+          landmarksOut.push({ kind: 'smoke', x: wx, y: wy - 8, phase: r4 * 10 });
         } else if (e > 0.58 && r2 < 0.30) {
-          pick = 'volcanic_vent'; naturalRot = true; size = 32 + r3 * 9;
+          pick = 'volcanic_vent'; fullSpin = true; size = 42 + r3 * 12;
           landmarksOut.push({ kind: 'magma', x: wx, y: wy, phase: r4 * Math.PI * 2 });
-        } else if (r2 < 0.52) {
-          pick = 'stone_boulders'; naturalRot = true; size = 28 + r3 * 10;
-        } else if (r2 < 0.59 && flat) {
-          pick = 'ruin_arch'; size = 28 + r3 * 6;
+        } else if (r2 < 0.50) {
+          pick = 'stone_boulders'; fullSpin = true; size = 38 + r3 * 12;
+        } else if (r2 < 0.57 && flat) {
+          pick = 'ruin_arch'; size = 40 + r3 * 8;
         }
       }
 
       if (!pick) continue;
-      const rot = naturalRot ? (r4 * Math.PI * 2) : (r4 - 0.5) * 0.28;
-      stampProp(ctx, img, pick, lx, ly, Math.min(44, size), rot);
+      // Keep 3/4-painted trees, cottages, mesas, and structures upright with subtle tilt
+      const rot = fullSpin ? (r4 * Math.PI * 2) : (r4 - 0.5) * 0.16;
+      stampProp(ctx, img, pick, lx, ly, Math.min(60, size), rot);
     }
   }
 }

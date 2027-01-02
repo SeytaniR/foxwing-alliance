@@ -134,7 +134,7 @@ export class GameSimulation {
   teleportTo(x: number, y: number, label: string): void {
     if (this.mining.mission) failActiveMiningMission(this, 'mining.failed_left');
     this.clearEnemies(); const p = this.player; p.x = x; p.y = y; p.invuln = 1.6; p.kbVx = 0; p.kbVy = 0; p.hooked = false; p.honeySlowTimer = 0;
-    if (x === 0 && y === 0) onPlayerReturnToBase(this.encounters, this.cb, true, this.heroId, this.relationships);
+    if (x === 0 && y === 0) onPlayerReturnToBase(this.encounters, this.cb, true, this.heroId, this.relationships); else for (const n of this.encounters.pilots) if (n.stance === 'ally') { n.x = x + (Math.random() - 0.5) * 140; n.y = y + (Math.random() - 0.5) * 140; }
     this.ascension.active = false; this.ascension.bossId = 0; this.recall.active = false; this.recall.timer = 0; clearWeatherHazards(this.weather); clearBossHazards(this.bossHazards);
     this.cb.spawnParticle('ring', x, y, 0, 0, 14, '#58ffd2', 0.45, 160); this.cb.spawnFloat(x, y - 38, t('world.warped', { name: label }), '#7affdf'); this.events.push({ type: 'dash' });
   }

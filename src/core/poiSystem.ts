@@ -55,7 +55,6 @@ function resolvePoiOnLand(kind: PoiKind, x: number, y: number, world?: FiniteWor
 
 export function createPoiState(worldSeed: number, worldTier = 1, clearedPoiIds: string[] = [], world?: FiniteWorldMap): PoiSystemState {
   const clearedSet = new Set(clearedPoiIds);
-  const rng = mulberry32((worldSeed ^ Math.imul(worldTier, 2654435761)) >>> 0);
   const pois: WorldPoi[] = [];
 
   // 2 guaranteed starter POIs close to Safe Base so players discover events right away
@@ -71,17 +70,33 @@ export function createPoiState(worldSeed: number, worldTier = 1, clearedPoiIds: 
     });
   }
 
-  // Remaining 22 POIs distributed across all 5 concentric Danger Rings (total = 24 POIs)
-  const counts = [4, 5, 5, 4, 4];
+  // Remaining POIs distributed across all 5 Danger Rings (denser in outer zones & higher worlds)
+  const baseCounts = [4, 10, 16, 24, 32];
+  const minSep2 = 1800 * 1800;
   DANGER_RINGS.forEach((ringDef, idx) => {
-    const n = counts[idx];
+    const rRng = mulberry32((worldSeed ^ Math.imul(worldTier, 2654435761) ^ Math.imul(ringDef.id, 374761393)) >>> 0);
+    const tierExtra = ringDef.id >= 2 ? Math.min(6, (worldTier - 1) * 2) : 0;
+    const n = baseCounts[idx] + tierExtra;
+    const innerPad = ringDef.id === 1 ? 1900 : 800;
+    const outerPad = ringDef.id === 1 ? 2300 : 1600;
+    const spanR = Math.max(800, ringDef.maxDist - ringDef.minDist - outerPad);
+    const bands = ringDef.id <= 2 ? 2 : 3;
+    const bandW = spanR / bands;
     for (let i = 0; i < n; i++) {
       const id = `t${worldTier}_r${ringDef.id}_${i}`;
-      const baseAng = (i / n) * Math.PI * 2 + rng() * (Math.PI * 2 / n) * 0.7;
-      const dist = ringDef.minDist + (ringDef.id === 1 ? 1900 : 800) + rng() * (ringDef.maxDist - ringDef.minDist - (ringDef.id === 1 ? 2300 : 1600));
-      const r = resolvePoiOnLand(pickPoiKind(ringDef.id, rng), Math.round(Math.cos(baseAng) * dist), Math.round(Math.sin(baseAng) * dist), world);
+      const band = i % bands;
+      const dist = ringDef.minDist + innerPad + band * bandW + rRng() * bandW * 0.85;
+      const baseAng = (i / n) * Math.PI * 2 + rRng() * (Math.PI * 2 / n) * 0.65;
+      const rawKind = pickPoiKind(ringDef.id, rRng);
+      let placed = resolvePoiOnLand(rawKind, Math.round(Math.cos(baseAng) * dist), Math.round(Math.sin(baseAng) * dist), world);
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        const tooClose = pois.some((q) => (q.x - placed.x) ** 2 + (q.y - placed.y) ** 2 < minSep2);
+        if (!tooClose) break;
+        const altAng = baseAng + (attempt % 2 === 0 ? -1 : 1) * Math.ceil(attempt / 2) * (Math.PI / Math.max(6, n));
+        placed = resolvePoiOnLand(rawKind, Math.round(Math.cos(altAng) * dist), Math.round(Math.sin(altAng) * dist), world);
+      }
       pois.push({
-        id, kind: r.kind, ring: ringDef.id, x: r.x, y: r.y,
+        id, kind: placed.kind, ring: ringDef.id, x: placed.x, y: placed.y,
         radius: 460, cleared: clearedSet.has(id), active: false, wave: 0, maxWaves: 3, waveDelay: 0
       });
     }
@@ -211,12 +226,13 @@ export function updatePoiSystem(
 }
 
 export function findNearestUnclearedPoi(
-  state: PoiSystemState, x: number, y: number
+  state: PoiSystemState, x: number, y: number, ringFilter?: number
 ): { poi: WorldPoi; dist: number; angle: number } | null {
   let best: WorldPoi | null = null;
   let bestD = Infinity;
   for (const poi of state.pois) {
     if (poi.cleared) continue;
+    if (ringFilter !== undefined && poi.ring !== ringFilter) continue;
     const d = Math.hypot(poi.x - x, poi.y - y);
     if (d < bestD) { bestD = d; best = poi; }
   }

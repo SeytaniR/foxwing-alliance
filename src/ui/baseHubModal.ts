@@ -25,6 +25,7 @@ export class BaseHubModal {
     private readonly mode: 'base' | 'outpost',
     private readonly onOpenHangar: () => void,
     private readonly onOpenBag: () => void,
+    private readonly onOpenTeleport: () => void,
     private readonly onSave: () => void,
     private readonly onClose: () => void
   ) {
@@ -70,11 +71,21 @@ export class BaseHubModal {
         <div class="fw-hub-rivet-pill"><img src="assets/ui/rivet_icon.png?v=${__APP_VERSION__}" alt="" /><span>${this.sim.player.rivets} ${t('hud.rivets')}</span></div>
       </div>
     </div>`;
+    const headActions = document.createElement('div');
+    headActions.className = 'fw-modal-head-actions';
+    if (isBase) {
+      const tpBtn = document.createElement('button');
+      tpBtn.type = 'button'; tpBtn.className = 'fw-btn small fw-hud-teleport';
+      tpBtn.textContent = t('teleport.btn_hud');
+      tpBtn.addEventListener('click', () => this.onOpenTeleport());
+      headActions.appendChild(tpBtn);
+    }
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button'; closeBtn.className = 'fw-btn small';
     closeBtn.textContent = t('settings.close');
     closeBtn.addEventListener('click', () => this.onClose());
-    head.appendChild(closeBtn);
+    headActions.appendChild(closeBtn);
+    head.appendChild(headActions);
     card.appendChild(head);
 
     if (!isBase) {
@@ -85,6 +96,7 @@ export class BaseHubModal {
         b.addEventListener('click', fn); actions.appendChild(b);
       };
       mk(t('dock.open_field_hangar'), 'fw-btn primary', () => this.onOpenHangar());
+      mk(t('teleport.open_panel'), 'fw-btn', () => this.onOpenTeleport());
       mk(t('dock.open_bag'), 'fw-btn', () => this.onOpenBag());
       mk(t('dock.warp_base'), 'fw-btn', () => { this.sim.teleportTo(0, 0, t('zone.safe')); this.onSave(); this.onClose(); });
       card.appendChild(actions); this.el.appendChild(card); return;

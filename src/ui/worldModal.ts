@@ -151,8 +151,10 @@ export class WorldThreatModal {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'fw-btn small primary';
+        btn.disabled = this.sim.mining.mission !== null;
         btn.textContent = t('world.teleport');
         btn.addEventListener('click', () => {
+          if (this.sim.mining.mission !== null) return;
           this.sim.teleportTo(x, y, name);
           this.onSave();
           this.onClose();

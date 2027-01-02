@@ -4,8 +4,8 @@ import { ENEMY_ARCHETYPES } from '../data/enemies';
 import { t } from '../i18n';
 
 const BOSS_LABEL_Y_OFFSET: Record<string, number> = {
-  centipede: 78, colossus: 178, crab: 108, leviathan: 152, hive_carrier: 146,
-  bee_queen: 112, wasp_queen: 106, starfish: 124, mining_crane: 118, mining_mothership: 140, vault_airship: 184
+  centipede: 96, colossus: 196, crab: 148, leviathan: 196, hive_carrier: 184,
+  bee_queen: 144, wasp_queen: 128, starfish: 156, mining_crane: 154, mining_mothership: 166, vault_airship: 208
 };
 
 /**
@@ -31,7 +31,7 @@ export class FxLayer {
     for (let i = 0; i < 4; i++) {
       const bl = new Text({
         text: '',
-        style: { fontFamily: 'sans-serif', fontSize: 10.5, fontWeight: '700', fill: '#ffeeb8', stroke: { color: '#081018', width: 2.8 } }
+        style: { fontFamily: 'sans-serif', fontSize: 13.5, fontWeight: '800', fill: '#ffeeb8', stroke: { color: '#081018', width: 3.4 } }
       });
       bl.anchor.set(0.5); bl.alpha = 0.9; bl.visible = false;
       this.bossLabels.push(bl); this.container.addChild(bl);
@@ -82,7 +82,7 @@ export class FxLayer {
         : (e.shielded ? t('boss.armored_block') : `${Math.ceil(e.hp)}/${Math.ceil(e.maxHp)}`);
       const lx = e.kind === 'centipede' ? e.segments[0].x : e.x;
       const lyBase = e.kind === 'centipede' ? e.segments[0].y : e.y;
-      const yOff = e.kind === 'crab' && e.isSupreme ? 138 : (BOSS_LABEL_Y_OFFSET[e.kind] ?? 108);
+      const yOff = e.kind === 'crab' && e.isSupreme ? 186 : (BOSS_LABEL_Y_OFFSET[e.kind] ?? 148);
       bl.visible = true;
       bl.text = `${name} · ${suffix}`;
       bl.style.fill = e.isSupreme || e.kind === 'vault_airship' || e.kind === 'mining_mothership' || e.kind === 'mining_crane'

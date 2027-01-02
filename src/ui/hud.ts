@@ -27,15 +27,11 @@ export class HudView {
   private readonly poiBanner = document.createElement('div');
   private readonly zoneToast = document.createElement('div');
   private readonly borderWarn = document.createElement('div');
-  private readonly pilotChip = document.createElement('button');
-  private readonly hangarBtn = document.createElement('button');
-  private readonly recallBtn = document.createElement('button');
-  private readonly dossierBtn = document.createElement('button');
-  private readonly weldBtn = document.createElement('button');
-  private readonly ammoBtn = document.createElement('button');
-  private readonly squadStrip = document.createElement('div');
-  private readonly encounterBtn = document.createElement('button');
-  private readonly miningBtn = document.createElement('button');
+  private readonly pilotChip = document.createElement('button'); private readonly hangarBtn = document.createElement('button');
+  private readonly recallBtn = document.createElement('button'); private readonly dossierBtn = document.createElement('button');
+  private readonly teleportBtn = document.createElement('button'); private readonly weldBtn = document.createElement('button');
+  private readonly ammoBtn = document.createElement('button'); private readonly squadStrip = document.createElement('div');
+  private readonly encounterBtn = document.createElement('button'); private readonly miningBtn = document.createElement('button');
   private readonly gearBtn = document.createElement('button');
   private readonly btns = new Map<string, HTMLButtonElement>();
   private readonly joyEl = document.createElement('div');
@@ -54,7 +50,7 @@ export class HudView {
     private readonly input: InputManager,
     layout: Record<string, ControlPosition>,
     keybinds: KeyBinds,
-    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onOpenDossier(): void; onExitVeil(): void; onTriggerRecall(): void; onInteractEncounter(groupId: number): void; onInteractMining(): void; onUseWeld(): void; onCycleAmmo(): void }
+    private readonly cbs: { onOpenSettings(): void; onOpenHangar(): void; onOpenPilot(): void; onOpenWorld(): void; onOpenDossier(): void; onOpenTeleport(): void; onExitVeil(): void; onTriggerRecall(): void; onInteractEncounter(groupId: number): void; onInteractMining(): void; onUseWeld(): void; onCycleAmmo(): void }
   ) {
     this.customLayout = { ...layout };
     this.keybinds = { ...keybinds };
@@ -99,7 +95,9 @@ export class HudView {
     this.recallBtn.addEventListener('click', () => this.cbs.onTriggerRecall());
     this.dossierBtn.type = 'button'; this.dossierBtn.className = 'fw-btn small fw-hud-dossier'; this.dossierBtn.textContent = t('dossier.hud_btn');
     this.dossierBtn.addEventListener('click', () => this.cbs.onOpenDossier());
-    tlActions.append(this.hangarBtn, this.recallBtn, this.dossierBtn);
+    this.teleportBtn.type = 'button'; this.teleportBtn.className = 'fw-btn small fw-hud-teleport'; this.teleportBtn.textContent = t('teleport.btn_hud');
+    this.teleportBtn.addEventListener('click', () => this.cbs.onOpenTeleport());
+    tlActions.append(this.hangarBtn, this.dossierBtn, this.teleportBtn, this.recallBtn);
     const gearStrip = document.createElement('div'); gearStrip.className = 'fw-flight-gear';
     this.weldBtn.type = 'button'; this.ammoBtn.type = 'button';
     this.weldBtn.addEventListener('click', (e) => { e.stopPropagation(); this.cbs.onUseWeld(); });
@@ -243,7 +241,7 @@ export class HudView {
     this.coords.textContent = `${Math.round(p.x / 10)}E ${Math.round(-p.y / 10)}N`;
     this.borderWarn.classList.toggle('visible', p.borderWarn);
     this.el.classList.toggle('fw-in-veil', sim.veil.active);
-    updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, hangarBtn: this.hangarBtn, recallBtn: this.recallBtn, dossierBtn: this.dossierBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
+    updateWorldAndBannerHud(sim, dt, { zoneBtn: this.zoneBtn, weatherPill: this.weatherPill, hangarBtn: this.hangarBtn, recallBtn: this.recallBtn, dossierBtn: this.dossierBtn, teleportBtn: this.teleportBtn, zoneToast: this.zoneToast, poiBanner: this.poiBanner }, this.wbState);
     this.veilHud.update(sim);
     updateEncounterHud(sim, this.encounterBtn, this.squadStrip, this.encState);
     updateMiningPromptHud(sim, this.miningBtn, this.miningState);

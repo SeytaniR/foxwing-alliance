@@ -34,7 +34,7 @@ export class StructureLayer {
     this.baseSprite.visible = false;
     this.container.addChild(this.deckG, this.baseSprite);
 
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 12; i++) {
       const sp = new Sprite(Texture.EMPTY);
       sp.anchor.set(0.5);
       sp.visible = false;

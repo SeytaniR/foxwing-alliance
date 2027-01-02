@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.32.0-alpha] - 2027-01-01
+### Adicionado e Polido
+- **Rótulos de chefes mais baixos e legíveis (`src/render/fxLayer.ts`, `src/render/entityLayer.ts`):** `BOSS_LABEL_Y_OFFSET` afastado abaixo das silhuetas e arcos de HP ampliados (Caranguejo `148`, Soberano `186`, Leviatã/Colosso `196`, Dirigível `208`, etc.), fonte ampliada (`13.5px`, contorno `3.4`) e arco de HP do Caranguejo ajustado para `118`/`152` fora das patas.
+- **Mais anéis conquistáveis em zonas avançadas (`src/core/poiSystem.ts`, `src/render/structureLayer.ts`, `src/core/simulation.ts`, `src/gm/gmPanel.ts`):**
+  - Contagem base expandida para `[4, 10, 16, 24, 32]` (88 POIs no Mundo I) com bônus adicional em mundos avançados (`+2` por nível nos Anéis 2–5, até `+6`), distribuição em faixas radiais e separação mínima de `1800px`.
+  - Pool de estruturas de posto avançado ampliado (`8 -> 12`), aliados teletransportados junto ao jogador ao saltar para Bases Avançadas e atalho GM `Liberar 3 POIs` liberando 1 setor nos Anéis 1, 2 e 3.
+- **Painel de Teleporte dedicado (`src/ui/teleportModal.ts`, `src/ui/teleportStyles.css`, `src/ui/baseHubModal.ts`, `src/ui/worldModal.ts`, `src/main.ts`):**
+  - Novo modal acessível direto pelo HUD, Base Segura e Postos Aliados com filtros por Anel (1–5), coordenadas, distância, serviços, bloqueio durante missão de mineração e dica do anel não conquistado mais próximo quando vazio.
+- **Grid alinhado na HUD superior esquerda e i18n limpo (`src/ui/hud.ts`, `src/ui/hudBannerHelper.ts`, `src/ui/teleportStyles.css`, `src/ui/worldStyles.css`, `src/i18n/dock-*.json`, `src/i18n/world-*.json`):**
+  - Largura única (`248px` desktop, adaptativo mobile) com grade 2x2 alinhada (`Base/Mochila` | `Dossiê`, `Teleporte` | `Base (3s) / Na Base`) e faixa de equipamentos (`Kit Solda` | `Munição`) nas mesmas colunas; banner/toast mobile reposicionado para `168px` e emojis legados removidos das chaves de dock e mundo.
+
 ## [0.31.0-alpha] - 2027-01-01
 ### Polido e Corrigido
 - **Nuvens ancoradas ao mundo com brisa independente (`src/render/cloudLayer.ts`):** removida a paralaxe `0.78x` que arrastava as nuvens na direção de curva do piloto; agora elas derivam em direção constante independente do rumo da aeronave, com sombra travada em `(+68, +80)` e opacidade suavizada.

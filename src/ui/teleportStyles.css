@@ -1,0 +1,190 @@
+/* Aligned Top-Left HUD Grid + Dedicated Forward-Base Teleport Panel */
+.fw-hud-tl {
+  width: 248px;
+  align-items: stretch;
+  gap: 5px;
+}
+.fw-pilot-hud {
+  width: 100%;
+  max-width: 100%;
+}
+.fw-hud-tl-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+  max-width: 100%;
+}
+.fw-hud-tl-actions .fw-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 5px 6px;
+  font-size: 10.5px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fw-hud-dossier { overflow: visible !important; }
+.fw-hud-teleport {
+  border-color: rgba(104, 226, 255, 0.72);
+  color: #d8f8ff;
+  background: linear-gradient(180deg, rgba(20, 62, 86, 0.94), rgba(10, 28, 42, 0.96));
+}
+.fw-hud-teleport.locked {
+  opacity: 0.55;
+  border-color: rgba(255, 130, 96, 0.65);
+}
+.fw-hud-recall.at-base {
+  opacity: 0.62;
+  cursor: default;
+  border-color: rgba(104, 226, 255, 0.42);
+  color: #a8dce8;
+}
+.fw-flight-gear {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  width: 100%;
+  margin-top: 0;
+}
+.fw-gear-btn {
+  width: 100%;
+  justify-content: center;
+  border-radius: 8px;
+  padding: 3.5px 6px;
+}
+.fw-squad-strip { width: 100%; }
+
+/* Teleport Panel Modal */
+.fw-tp-modal {
+  width: min(620px, 100%);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.fw-tp-banner {
+  font-size: 10.5px;
+  line-height: 1.35;
+  text-align: center;
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: #b7f5e1;
+  background: rgba(56, 220, 178, 0.1);
+  border: 1px solid rgba(88, 255, 210, 0.35);
+}
+.fw-tp-banner.locked {
+  color: #ffc2b0;
+  background: rgba(180, 46, 34, 0.22);
+  border-color: rgba(255, 118, 92, 0.6);
+}
+.fw-tp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.fw-tp-pill {
+  appearance: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #efe2c0;
+  background: rgba(12, 20, 30, 0.88);
+  border: 1.5px solid rgba(214, 174, 96, 0.34);
+  transition: border-color 0.12s, background 0.12s;
+}
+.fw-tp-pill.empty { opacity: 0.56; }
+.fw-tp-pill.active {
+  border-color: #ffe28a;
+  background: rgba(94, 68, 26, 0.65);
+  color: #fff6dc;
+  opacity: 1;
+}
+.fw-tp-pill .fw-ring-dot { width: 8px; height: 8px; }
+.fw-tp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  max-height: 50vh;
+  padding-right: 2px;
+  touch-action: pan-y;
+}
+.fw-tp-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(12, 20, 30, 0.9);
+  border: 1.5px solid #3ecf6b;
+}
+.fw-tp-card.active {
+  background: rgba(48, 40, 22, 0.68);
+  box-shadow: inset 0 0 0 1px rgba(255, 244, 196, 0.42);
+}
+.fw-tp-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.fw-tp-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.fw-tp-top strong { font-size: 11.5px; color: #fff5d8; }
+.fw-tp-tag {
+  font-size: 8.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: rgba(255, 255, 255, 0.06);
+  white-space: nowrap;
+}
+.fw-tp-meta { font-size: 9.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fw-tp-services { font-size: 9px; color: #9de8dc; }
+.fw-tp-go { flex-shrink: 0; }
+.fw-tp-go:disabled { opacity: 0.45; cursor: not-allowed; }
+.fw-tp-empty {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(14, 24, 34, 0.85);
+  border: 1px dashed rgba(214, 174, 96, 0.42);
+  text-align: center;
+}
+.fw-tp-empty p { margin: 0 0 8px; font-size: 10.5px; color: var(--muted); line-height: 1.35; }
+.fw-tp-nearest {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffe08a;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(255, 214, 92, 0.08);
+  border: 1px solid rgba(255, 214, 92, 0.3);
+}
+
+@media (max-width: 640px) {
+  .fw-hud-tl { width: min(228px, calc(100vw - 144px)); gap: 4px; }
+  .fw-pilot-hud { padding: 4px 7px 4px 4px; gap: 6px; }
+  .fw-hud-tl-actions { gap: 4px; }
+  .fw-hud-tl-actions .fw-btn { font-size: 9.5px; padding: 4px 4px; }
+  .fw-flight-gear { gap: 4px; }
+  .fw-gear-btn { font-size: 9.5px; padding: 3px 4px; }
+  .fw-tp-card { flex-wrap: wrap; }
+  .fw-tp-go { width: 100%; }
+}

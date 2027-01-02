@@ -91,7 +91,10 @@ export function mountGmPanel(host: HTMLElement, getSim: () => GameSimulation | n
     if (q) { s.player.x = q.x - 160; s.player.y = q.y; s.player.angle = 0; }
   });
   mk(t('gm.clear_3_pois'), (s) => {
-    for (let i = 0; i < Math.min(3, s.pois.pois.length); i++) s.pois.pois[i].cleared = true;
+    for (const r of [1, 2, 3]) {
+      const q = s.pois.pois.find((x) => !x.cleared && x.ring === r) ?? s.pois.pois.find((x) => !x.cleared);
+      if (q) q.cleared = true;
+    }
     s.pois.clearedCount = s.pois.pois.filter((q) => q.cleared).length;
     onBuildChange();
   });

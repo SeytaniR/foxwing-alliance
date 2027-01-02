@@ -183,7 +183,7 @@ export class EntityLayer {
         tsp.width = tSz; tsp.height = tSz; tsp.rotation = e.turretAngle + Math.PI * 0.5;
         tsp.position.set(e.x - Math.cos(e.turretAngle) * e.recoil, e.y + bob - Math.sin(e.turretAngle) * e.recoil);
         tsp.tint = e.flash > 0.1 ? 0xffe4b8 : baseTint;
-        if (!e.defeated) drawEnemyArcHp(ag, e.x, e.y + bob, sup ? 116 : 89, e.hp / e.maxHp);
+        if (!e.defeated) drawEnemyArcHp(ag, e.x, e.y + bob, sup ? 152 : 118, e.hp / e.maxHp);
       } else if (e.kind === 'centipede') {
         seenSeg.add(e.id);
         drawCentipedeTelegraph(pg, e);

@@ -17,6 +17,7 @@ export interface WorldBannerEls {
   hangarBtn: HTMLButtonElement;
   recallBtn: HTMLButtonElement;
   dossierBtn: HTMLButtonElement;
+  teleportBtn: HTMLButtonElement;
   zoneToast: HTMLElement;
   poiBanner: HTMLElement;
 }
@@ -47,21 +48,22 @@ export function updateWorldAndBannerHud(
   const dock = sim.getDockContext();
   const onMission = sim.mining.mission !== null;
   const remRecall = sim.recall.active ? (sim.recall.duration - sim.recall.timer).toFixed(1) : '';
-  const dockKey = `${dock.kind}:${sim.recall.active}:${remRecall}:${onMission}:${getLocale()}`;
+  const dockKey = `${dock.kind}:${sim.recall.active}:${remRecall}:${onMission}:${sim.pois.clearedCount}:${getLocale()}`;
   if (st.lastDockKey !== dockKey) {
     st.lastDockKey = dockKey;
+    els.recallBtn.style.display = '';
     if (dock.kind === 'base') {
       els.hangarBtn.className = 'fw-btn small fw-hud-hangar dock-base';
       els.hangarBtn.textContent = t('dock.btn_base');
-      els.recallBtn.style.display = 'none';
+      els.recallBtn.disabled = true;
+      els.recallBtn.className = 'fw-btn small fw-hud-recall at-base';
+      els.recallBtn.textContent = t('dock.btn_at_base');
     } else if (dock.kind === 'outpost') {
       els.hangarBtn.className = 'fw-btn small fw-hud-hangar dock-outpost';
       els.hangarBtn.textContent = t('dock.btn_outpost');
-      els.recallBtn.style.display = '';
     } else {
       els.hangarBtn.className = 'fw-btn small fw-hud-hangar';
       els.hangarBtn.textContent = t('dock.btn_bag');
-      els.recallBtn.style.display = '';
     }
     if (dock.kind !== 'base') {
       els.recallBtn.disabled = onMission;
@@ -72,6 +74,8 @@ export function updateWorldAndBannerHud(
         ? t('dock.btn_recall')
         : (sim.recall.active ? t('dock.btn_recalling', { s: remRecall }) : t('dock.btn_recall'));
     }
+    els.teleportBtn.className = onMission ? 'fw-btn small fw-hud-teleport locked' : 'fw-btn small fw-hud-teleport';
+    els.teleportBtn.textContent = sim.pois.clearedCount > 0 ? t('teleport.btn_hud_count', { n: sim.pois.clearedCount }) : t('teleport.btn_hud');
   }
 
   const totalClaim = countTotalArchiveClaimable(sim);

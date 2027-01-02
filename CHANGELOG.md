@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes em **Foxwing Alliance** são registradas aqui seguindo [SemVer](https://semver.org/).
 
+## [0.31.0-alpha] - 2027-01-01
+### Polido e Corrigido
+- **Nuvens ancoradas ao mundo com brisa independente (`src/render/cloudLayer.ts`):** removida a paralaxe `0.78x` que arrastava as nuvens na direção de curva do piloto; agora elas derivam em direção constante independente do rumo da aeronave, com sombra travada em `(+68, +80)` e opacidade suavizada.
+- **Limpeza visual do cenário (`src/render/terrainAssets.ts`, `src/render/ambientGroundLayer.ts`, `src/render/terrainPropBaker.ts`):** removidas barcaças/navios das águas e rochas/pedregulhos espalhados que poluíam a leitura em combate.
+- **Sombras realistas sob nuvens (`src/render/cloudLayer.ts`, `src/render/pixiRenderer.ts`, `src/render/entityLayer.ts`, `src/render/encounterLayer.ts`, `src/render/newBossLayer.ts`, `src/render/hiveBossLayer.ts`, `src/render/airshipBossLayer.ts`, `src/render/miningLayer.ts`):** `clouds.shadowContainer` agora fica abaixo das entidades terrestres e `getSunlitShadowFactor` reduz suavemente a sombra das aeronaves/chefes dentro de nuvens e sombras de nuvens.
+- **Escala de chefes e mega chefes (+35%) e zoom mais aberto (-15%):**
+  - Todos os 11 chefes e mega chefes tiveram `radius`, `drawSize`, hitboxes, segmentos da centopeia, armas/mísseis, sombras e arcos de HP ampliados em `1.35x` (`src/data/enemies.ts`, `src/core/enemyHelpers.ts`, `src/core/bossAirshipSystem.ts`, `src/render/fxLayer.ts`, `src/render/enemyVisuals.ts`, `src/render/bossAnimFx.ts`, `src/render/starfishVisuals.ts`, camadas de renderização).
+  - Zoom padrão afastado em ~15%: desktop `0.60 -> 0.51`, mobile `0.48 -> 0.41` (`src/render/pixiRenderer.ts`, `src/data/balance.ts`, `src/render/terrainLayer.ts`).
+- **Inimigos terrestres estritamente em terra firme (`src/core/landPlacement.ts`, `src/core/bossColossusSystem.ts`, `src/core/poiSystem.ts`, `src/core/simulation.ts`, `src/core/enemySystems.ts`):**
+  - Criados `isDryLand`, `findDryLandSpawn` e `snapPointToDryLand` garantindo que `aa_turret` e `colossus` nunca nasçam nem entrem na água (substituindo por unidade aérea quando não houver terra firme próxima e guiando o Colosso para desviar de litorais).
+
 ## [0.30.1-alpha] - 2027-01-01
 ### Polido e Corrigido
 - **Remoção total das linhas de grade nos chunks (`src/render/terrainLayer.ts`):** Pass 2 agora preenche também o halo de 1px (`-1..n`) antes do upscale bilinear (evitando mistura com borda transparente escura), usa coordenadas contínuas de mundo nas ondas do oceano e `clamp-to-edge` na textura.

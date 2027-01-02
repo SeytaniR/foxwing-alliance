@@ -13,8 +13,10 @@ import { updateColossusBoss } from './bossColossusSystem';
 import { updateBeeQueenBoss, updateBeeWorker, updateHiveCarrierBoss } from './bossHiveSystem';
 import { updateStarfishBoss } from './bossStarfishSystem';
 import { updateMiningCrane, updateMiningDrone, updateMiningMothership } from './miningCombat';
+import type { FiniteWorldMap } from './worldGen';
 
-export { createEmptyEnemy, findLandSpawn, getEnemyClosestPoint, resetEnemy, spawnEnemyFromPool } from './enemyHelpers';
+export { createEmptyEnemy, getEnemyClosestPoint, resetEnemy, spawnEnemyFromPool } from './enemyHelpers';
+export { findDryLandSpawn, isDryLand } from './landPlacement';
 export type { SimCallbacks } from './enemyHelpers';
 
 function buildKamikazeCurve(e: PooledEnemy, player: PlayerState): void {
@@ -39,7 +41,8 @@ export function updateEnemies(
   dt: number, player: PlayerState, enemyPool: ObjectPool<PooledEnemy>,
   projPool: ObjectPool<PooledProjectile>, bossHazards: BossHazardState, cb: SimCallbacks,
   onKill: (x: number, y: number, xp: number, rivets?: number, isBoss?: boolean, isMega?: boolean, kind?: PooledEnemy['kind']) => void, hitboxR: number,
-  spawnMinion: (kind: EnemyKind, x: number, y: number, poiId: string) => PooledEnemy | null
+  spawnMinion: (kind: EnemyKind, x: number, y: number, poiId: string) => PooledEnemy | null,
+  world?: FiniteWorldMap
 ): void {
   const alive = player.hp > 0;
   const items = enemyPool.items;
@@ -53,7 +56,7 @@ export function updateEnemies(
     if (e.kind === 'centipede') { updateCentipedeBoss(dt, e, player, enemyPool, cb, hitboxR); continue; }
     if (e.kind === 'leviathan') { updateLeviathanBoss(dt, e, player, enemyPool, projPool, bossHazards, cb, hitboxR, spawnMinion); continue; }
     if (e.kind === 'wasp_queen') { updateWaspQueenBoss(dt, e, player, enemyPool, projPool, bossHazards, cb, hitboxR); continue; }
-    if (e.kind === 'colossus') { updateColossusBoss(dt, e, player, enemyPool, projPool, cb); continue; }
+    if (e.kind === 'colossus') { updateColossusBoss(dt, e, player, enemyPool, projPool, cb, world); continue; }
     if (e.kind === 'hive_carrier') { updateHiveCarrierBoss(dt, e, player, enemyPool, projPool, cb, hitboxR, spawnMinion); continue; }
     if (e.kind === 'bee_queen') { updateBeeQueenBoss(dt, e, player, enemyPool, projPool, bossHazards, cb, hitboxR, spawnMinion); continue; }
     if (e.kind === 'bee_worker') { updateBeeWorker(dt, e, player, enemyPool, cb, hitboxR); continue; }

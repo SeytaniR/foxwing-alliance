@@ -7,16 +7,25 @@ interface CloudPuff {
   variant: number;
   ox: number;
   oy: number;
+  wx: number;
+  wy: number;
+  sx: number;
+  sy: number;
+  activeR: number;
   scale: number;
   speedMul: number;
   alpha: number;
 }
 
+const SUN_OFF_X = 68;
+const SUN_OFF_Y = 80;
+
 /**
- * Two-plane painted cumulus cloud system:
- * - `shadowContainer` (0.92x parallax, offset +72/+84): drifts OVER terrain/islands/AA, BELOW altitude haze veil.
- * - `container` (0.78x parallax): painted sunlit cumulus deck BETWEEN altitude haze veil and flying aircraft!
- * Immediately sells crisp altitude depth while flying over ground targets.
+ * World-space painted cumulus cloud system:
+ * - Clouds move independently with a fixed steady breeze (never follow player steering!).
+ * - Each cloud casts a matching ground shadow at fixed sun offset (+68, +80).
+ * - Exposes `getSunlitShadowFactor(wx, wy)` so aircraft & boss shadows cleanly fade out
+ *   whenever passing over clouds or cloud shadows (zero awkward double-shadow overlap).
  */
 export class CloudLayer {
   readonly shadowContainer = new Container();
@@ -24,8 +33,8 @@ export class CloudLayer {
   private readonly puffs: CloudPuff[] = [];
   private readonly fallbackTex: Texture;
   private upgradedToPainted = false;
-  private readonly spanW = 3600;
-  private readonly spanH = 2400;
+  private readonly spanW = 4400;
+  private readonly spanH = 3000;
   private driftX = 0;
   private driftY = 0;
 
@@ -53,28 +62,33 @@ export class CloudLayer {
     }
     this.fallbackTex = Texture.from(c);
 
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 30; i++) {
       const sp = new Sprite(this.fallbackTex);
       sp.anchor.set(0.5);
       const sh = new Sprite(this.fallbackTex);
       sh.anchor.set(0.5);
       sh.tint = 0x071320;
       const scale = 1.0 + ((i * 37) % 10) * 0.14;
-      const alpha = 0.24 + ((i * 19) % 7) * 0.024;
+      const alpha = 0.30 + ((i * 19) % 7) * 0.026;
       sp.scale.set(scale);
       sh.scale.set(scale * 0.94);
       sp.alpha = alpha;
-      sh.alpha = alpha * 0.55;
+      sh.alpha = alpha * 0.42;
       this.container.addChild(sp);
       this.shadowContainer.addChild(sh);
       this.puffs.push({
         sprite: sp,
         shadow: sh,
         variant: i % 4,
-        ox: ((i * 547) % this.spanW) - this.spanW * 0.5,
-        oy: ((i * 389) % this.spanH) - this.spanH * 0.5,
+        ox: ((i * 641) % this.spanW) - this.spanW * 0.5,
+        oy: ((i * 449) % this.spanH) - this.spanH * 0.5,
+        wx: 0,
+        wy: 0,
+        sx: 0,
+        sy: 0,
+        activeR: 112 * scale,
         scale,
-        speedMul: 0.78 + (i % 4) * 0.14,
+        speedMul: 0.85 + (i % 4) * 0.1,
         alpha
       });
     }
@@ -85,6 +99,31 @@ export class CloudLayer {
     let r = (v + h) % span;
     if (r < 0) r += span;
     return r - h;
+  }
+
+  /**
+   * Returns 1.0 in open sunlight and smoothly fades to 0.0 when `(wx, wy)` lies
+   * inside a cloud puff or a cloud's ground shadow.
+   */
+  getSunlitShadowFactor(wx: number, wy: number): number {
+    let factor = 1;
+    for (let i = 0; i < this.puffs.length; i++) {
+      const p = this.puffs[i];
+      const r = p.activeR;
+      const r0 = r * 0.58;
+      const dCloud = Math.hypot(wx - p.wx, wy - p.wy);
+      if (dCloud < r) {
+        const f = dCloud <= r0 ? 0 : (dCloud - r0) / (r - r0);
+        if (f < factor) factor = f;
+      }
+      const dShad = Math.hypot(wx - p.sx, wy - p.sy);
+      if (dShad < r) {
+        const f = dShad <= r0 ? 0 : (dShad - r0) / (r - r0);
+        if (f < factor) factor = f;
+      }
+      if (factor <= 0.01) return 0;
+    }
+    return factor;
   }
 
   update(camX: number, camY: number, dt: number, tint = 0xffffff, alphaMul = 1, nightFactor = 0): void {
@@ -98,24 +137,27 @@ export class CloudLayer {
     }
 
     const stormMul = alphaMul > 1.1 ? 1.45 : 1;
-    this.driftX += 18 * stormMul * dt;
-    this.driftY += 8 * stormMul * dt;
+    this.driftX += 24 * stormMul * dt;
+    this.driftY += 10 * stormMul * dt;
     const shDayFade = 1 - nightFactor * 0.55;
 
     for (let i = 0; i < this.puffs.length; i++) {
       const p = this.puffs[i];
-      // Cloud deck: 0.78x parallax sweeps visibly slower beneath flying planes
-      const wx = camX + this.wrap(p.ox + this.driftX * p.speedMul - camX * 0.78, this.spanW);
-      const wy = camY + this.wrap(p.oy + this.driftY * p.speedMul - camY * 0.78, this.spanH);
+      // True world-anchored position: steady breeze independent of pilot heading!
+      const wx = camX + this.wrap(p.ox + this.driftX * p.speedMul - camX, this.spanW);
+      const wy = camY + this.wrap(p.oy + this.driftY * p.speedMul - camY, this.spanH);
+      const sx = wx + SUN_OFF_X;
+      const sy = wy + SUN_OFF_Y;
+      p.wx = wx;
+      p.wy = wy;
+      p.sx = sx;
+      p.sy = sy;
       p.sprite.position.set(wx, wy);
       p.sprite.tint = tint;
-      p.sprite.alpha = Math.min(0.62, p.alpha * alphaMul);
+      p.sprite.alpha = Math.min(0.68, p.alpha * alphaMul);
 
-      // Ground shadow: 0.92x parallax + sun offset (+72, +84) over islands and ocean
-      const sx = camX + this.wrap(p.ox + this.driftX * p.speedMul - camX * 0.92, this.spanW) + 72;
-      const sy = camY + this.wrap(p.oy + this.driftY * p.speedMul - camY * 0.92, this.spanH) + 84;
       p.shadow.position.set(sx, sy);
-      p.shadow.alpha = Math.min(0.26, p.alpha * 0.72 * shDayFade * alphaMul);
+      p.shadow.alpha = Math.min(0.15, p.alpha * 0.42 * shDayFade * alphaMul);
     }
   }
 

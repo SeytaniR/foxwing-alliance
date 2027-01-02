@@ -152,7 +152,7 @@ export function drawCrabTelegraphsAndChain(pg: Graphics, e: PooledEnemy): void {
   if (e.defeated) return;
   const locked = e.turretLockTimer > 0;
   const ca = Math.cos(e.turretAngle); const sa = Math.sin(e.turretAngle);
-  const mx = e.x + ca * 52; const my = e.y + sa * 52;
+  const mx = e.x + ca * 70; const my = e.y + sa * 70;
   const ex = mx + ca * 580; const ey = my + sa * 580;
   pg.moveTo(mx, my).lineTo(ex, ey).stroke({ width: locked ? 10 : 6, color: locked ? 0xff3a24 : 0xff7e30, alpha: locked ? 0.28 + Math.sin(e.hoverPhase * 34) * 0.14 : 0.14 });
   dashedLine(pg, mx, my, ex, ey, 12, 9, e.hoverPhase * (locked ? 150 : 65), locked ? 0xffe482 : 0xff7638, locked ? 2.4 : 1.7, locked ? 0.92 : 0.56);
@@ -162,8 +162,8 @@ export function drawCrabTelegraphsAndChain(pg: Graphics, e: PooledEnemy): void {
     const len = 410; const hw = e.radius * 0.9;
     const hca = Math.cos(e.angle); const hsa = Math.sin(e.angle);
     const px = -hsa; const py = hca;
-    const x0 = e.x + hca * 20; const y0 = e.y + hsa * 20;
-    const x1 = e.x + hca * (20 + len); const y1 = e.y + hsa * (20 + len);
+    const x0 = e.x + hca * 27; const y0 = e.y + hsa * 27;
+    const x1 = e.x + hca * (27 + len); const y1 = e.y + hsa * (27 + len);
     pg.poly([x0 + px * hw, y0 + py * hw, x1 + px * hw, y1 + py * hw, x1 - px * hw, y1 - py * hw, x0 - px * hw, y0 - py * hw], true)
       .fill({ color: 0xff5624, alpha: 0.22 + 0.14 * Math.sin(e.hoverPhase * 28) }).stroke({ width: 2.5, color: 0xffc65c, alpha: 0.85 });
     for (let k = 0; k < 4; k++) {
@@ -175,7 +175,7 @@ export function drawCrabTelegraphsAndChain(pg: Graphics, e: PooledEnemy): void {
   }
   if (e.state === CRAB_HOOK_WINDUP) dashedLine(pg, e.x, e.y, e.x + Math.cos(e.hookAngle) * 470, e.y + Math.sin(e.hookAngle) * 470, 8, 8, 0, 0xffd452, 4, 0.45 + Math.sin(e.hoverPhase * 32) * 0.25);
   if (e.state === CRAB_HOOK_FLYING || e.state === CRAB_HOOK_REELING || e.state === CRAB_HOOK_RETRACT) {
-    const ox = e.x + Math.cos(e.hookAngle) * 44; const oy = e.y + Math.sin(e.hookAngle) * 44;
+    const ox = e.x + Math.cos(e.hookAngle) * 59; const oy = e.y + Math.sin(e.hookAngle) * 59;
     const dx = e.hookX - ox; const dy = e.hookY - oy;
     const links = Math.max(2, Math.floor(Math.hypot(dx, dy) / 16));
     for (let i = 0; i <= links; i++) {

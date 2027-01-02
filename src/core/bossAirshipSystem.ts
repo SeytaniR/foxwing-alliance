@@ -9,7 +9,7 @@ import { spawnRebelFighter } from './miningCombat';
 import type { EncounterState } from './encounterTypes';
 import type { GameSimulation } from './simulation';
 
-export const AIRSHIP_FIELD_RADIUS = 360;
+export const AIRSHIP_FIELD_RADIUS = 390;
 export const AIRSHIP_MISSILE_BLAST_R = 135;
 
 // Exact Phase 2 corner turret offsets in ship-local coords (forward = +X, right = +Y)
@@ -214,7 +214,7 @@ function updateOneAirship(
       let actM = 0; for (const o of sim.enemyPool.items) if (o.active && o.kind === 'airship_missile' && o.parentId === e.id) actM++;
       e.turretCooldown = 4.4;
       if (actM < 3) {
-        const mx = e.x + Math.cos(e.turretAngle) * 52; const my = e.y + Math.sin(e.turretAngle) * 52;
+        const mx = e.x + Math.cos(e.turretAngle) * 70; const my = e.y + Math.sin(e.turretAngle) * 70;
         const m = sim.spawnEnemyAt('airship_missile', mx, my, '');
         if (m) { m.parentId = e.id; m.angle = e.turretAngle; m.timer = 7.5; m.dmgMult = e.dmgMult; }
         e.recoil = 1; cb.emitEvent({ type: 'shoot', weapon: 'missile' });
@@ -227,8 +227,8 @@ function updateOneAirship(
     const cosH = Math.cos(e.angle); const sinH = Math.sin(e.angle);
     for (let i = 0; i < AIRSHIP_CORNERS.length; i++) {
       const c = AIRSHIP_CORNERS[i];
-      const wx = e.x + cosH * c.fwd - sinH * c.side;
-      const wy = e.y + sinH * c.fwd + cosH * c.side;
+      const wx = e.x + (cosH * c.fwd - sinH * c.side) * 1.35;
+      const wy = e.y + (sinH * c.fwd + cosH * c.side) * 1.35;
       const outWorld = e.angle + c.outLocalAng;
       const tgt = findNearestAircraft(wx, wy, p, enc, 820);
       const wantA = tgt ? outWorld + clamp(angleDiff(outWorld, Math.atan2(tgt.y - wy, tgt.x - wx)), -1.36, 1.36) : outWorld;
@@ -236,7 +236,7 @@ function updateOneAirship(
       e.cornerAngles[i] = outWorld + clamp(angleDiff(outWorld, e.cornerAngles[i]), -1.36, 1.36);
       if (fireNow && tgt && Math.abs(angleDiff(outWorld, Math.atan2(tgt.y - wy, tgt.x - wx))) < 1.55) {
         const omega = (i % 2 === 0 ? 0.88 : -0.88);
-        fireAirshipProj(sim.projPool, 'curved', wx + Math.cos(e.cornerAngles[i]) * 20, wy + Math.sin(e.cornerAngles[i]) * 20, e.cornerAngles[i], 245, 16 * e.dmgMult, 7, 2.8, omega);
+        fireAirshipProj(sim.projPool, 'curved', wx + Math.cos(e.cornerAngles[i]) * 27, wy + Math.sin(e.cornerAngles[i]) * 27, e.cornerAngles[i], 245, 16 * e.dmgMult, 7, 2.8, omega);
       }
     }
     if (fireNow) cb.emitEvent({ type: 'shoot', weapon: 'cannon' });

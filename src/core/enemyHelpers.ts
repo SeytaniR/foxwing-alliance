@@ -1,13 +1,12 @@
 import { clamp } from './math';
 import { ObjectPool } from './pool';
-import { FiniteWorldMap } from './worldGen';
 import { ENEMY_ARCHETYPES, EnemyKind, isGroundEnemy } from '../data/enemies';
 import { COMBAT_BALANCE } from '../data/balance';
 import type { EnemyScaleOpts } from '../data/worldZones';
-import type { GroundRuin, PlayerState, PooledEnemy, PooledParticle, PooledProjectile, PooledSegment, SimEvent } from './simTypes';
+import type { PlayerState, PooledEnemy, PooledParticle, PooledProjectile, PooledSegment, SimEvent } from './simTypes';
 
 export const CENTIPEDE_SEG_COUNT = 12;
-export const CENTIPEDE_SEG_SPACING = 44;
+export const CENTIPEDE_SEG_SPACING = 59;
 export const KAMIKAZE_BLAST_RADIUS = 142;
 export const KAMIKAZE_CORE_RADIUS = 42;
 
@@ -34,7 +33,7 @@ export function spawnSparks(cb: SimCallbacks, x: number, y: number, count: numbe
 export function createEmptyEnemy(): PooledEnemy {
   const segments: PooledSegment[] = [];
   for (let i = 0; i < CENTIPEDE_SEG_COUNT; i++) {
-    segments.push({ x: 0, y: 0, angle: Math.PI * 0.5, radius: i === 0 ? 27 : (i === CENTIPEDE_SEG_COUNT - 1 ? 15 : 21), flash: 0 });
+    segments.push({ x: 0, y: 0, angle: Math.PI * 0.5, radius: i === 0 ? 36 : (i === CENTIPEDE_SEG_COUNT - 1 ? 20 : 28), flash: 0 });
   }
   return {
     active: false, id: 0, kind: 'kamikaze', x: 0, y: 0, vx: 0, vy: 0, angle: 0, turretAngle: 0, speed: 0,
@@ -104,45 +103,13 @@ export function spawnEnemyFromPool(
     for (let i = 0; i < CENTIPEDE_SEG_COUNT; i++) {
       const s = e.segments[i];
       s.x = x + backX * i * CENTIPEDE_SEG_SPACING; s.y = y + backY * i * CENTIPEDE_SEG_SPACING;
-      s.angle = angle; s.radius = i === 0 ? 27 : (i === CENTIPEDE_SEG_COUNT - 1 ? 15 : 21); s.flash = 0;
+      s.angle = angle; s.radius = i === 0 ? 36 : (i === CENTIPEDE_SEG_COUNT - 1 ? 20 : 28); s.flash = 0;
     }
   } else { e.timer = 0; e.phase = 0.92; }
   return e;
 }
 
-export function findLandSpawn(
-  world: FiniteWorldMap, ax: number, ay: number, heading: number,
-  enemyPool: ObjectPool<PooledEnemy>, ruins: GroundRuin[], startR = 300
-): { x: number; y: number; sea: boolean } {
-  const tooClose = (wx: number, wy: number, minD: number): boolean => {
-    const m2 = minD * minD;
-    for (let i = 0; i < enemyPool.items.length; i++) {
-      const o = enemyPool.items[i];
-      if (!o.active || !isGroundEnemy(o.kind)) continue;
-      if ((o.x - wx) ** 2 + (o.y - wy) ** 2 < m2) return true;
-    }
-    for (let i = 0; i < ruins.length; i++) {
-      if ((ruins[i].x - wx) ** 2 + (ruins[i].y - wy) ** 2 < m2 * 0.65) return true;
-    }
-    return false;
-  };
-  const rings = [startR, startR + 100, startR + 220, startR + 360, startR + 500];
-  for (const rad of rings) {
-    for (let s = 0; s < 16; s++) {
-      const off = (s % 2 === 0 ? 1 : -1) * Math.ceil(s / 2) * (Math.PI / 8);
-      const ang = heading + off + (Math.random() - 0.5) * 0.16;
-      const wx = ax + Math.cos(ang) * rad;
-      const wy = ay + Math.sin(ang) * rad;
-      if (tooClose(wx, wy, 230)) continue;
-      if (world.sample(wx, wy).elevation > 0.505) return { x: wx, y: wy, sea: false };
-    }
-  }
-  const ang = heading + (Math.random() - 0.5) * 1.4;
-  let sx = ax + Math.cos(ang) * startR;
-  let sy = ay + Math.sin(ang) * startR;
-  if (tooClose(sx, sy, 200)) { sx += Math.cos(ang + 1.1) * 230; sy += Math.sin(ang + 1.1) * 230; }
-  return { x: sx, y: sy, sea: true };
-}
+export { findDryLandSpawn, isDryLand } from './landPlacement';
 
 export function getEnemyClosestPoint(e: PooledEnemy, px: number, py: number): { x: number; y: number } {
   if (e.kind !== 'centipede') return { x: e.x, y: e.y };

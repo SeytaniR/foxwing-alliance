@@ -5,7 +5,7 @@ import { CRAB_CHARGE_DASH, CRAB_DASHING, CRAB_HOOK_FLYING, CRAB_HOOK_REELING, CR
 import { CENT_LUNGE } from '../core/bossCentipedeSystem';
 import { CENTIPEDE_SEG_COUNT } from '../core/enemyHelpers';
 import { drawAircraftArcs, drawEnemyArcHp } from './arcBars';
-import { drawAaGroundExtras, drawCentipedeTelegraph, drawCrabTelegraphsAndChain, drawFallingBombFx, drawFlybyPass, drawKamikazeTelegraph, drawRisingFlak, drawSeaPlatform } from './enemyVisuals';
+import { drawAaGroundExtras, drawCentipedeTelegraph, drawCrabTelegraphsAndChain, drawFallingBombFx, drawFlybyPass, drawKamikazeTelegraph, drawRisingFlak } from './enemyVisuals';
 import { applyPlayerFallVisuals, drawSkillVisuals } from './skillVisuals';
 import { drawUltimateVisuals } from './ultimateVisuals';
 import { drawPoiVisuals } from './poiVisuals';
@@ -105,7 +105,7 @@ export class EntityLayer {
     }
   }
 
-  render(sim: GameSimulation, camX: number, camY: number, viewW: number, viewH: number, zoom: number): void {
+  render(sim: GameSimulation, camX: number, camY: number, viewW: number, viewH: number, zoom: number, shadeAt: (x: number, y: number) => number = () => 1): void {
     this.ensurePlayerBaked(sim);
     const p = sim.player;
     const gg = this.groundGraphics; const pg = this.projGraphics; const ag = this.arcGraphics; const fg = this.flybyGraphics;
@@ -115,7 +115,6 @@ export class EntityLayer {
     // 1. Scorched AA bunker ruins on ground layer
     for (let i = 0; i < sim.ruins.length; i++) {
       const r = sim.ruins[i];
-      if (r.seaPlatform) drawSeaPlatform(gg, r.x, r.y, 35, sim.time);
       let rs = this.ruinSprites[i];
       if (!rs) { rs = new Sprite(); rs.anchor.set(0.5); this.groundContainer.addChildAt(rs, 1); this.ruinSprites[i] = rs; }
       const rt = this.getTex('aa_ruin'); if (rt) rs.texture = rt;
@@ -150,25 +149,26 @@ export class EntityLayer {
         seenTurret.add(e.id);
         drawCrabTelegraphsAndChain(pg, e);
         const sup = e.isSupreme;
-        const hSz = sup ? 244 : 188; const shSz = sup ? 224 : 176; const tSz = sup ? 136 : 104;
+        const hSz = sup ? 329 : 254; const shSz = sup ? 264 : 204; const tSz = sup ? 184 : 140;
         const frameIdx = (e.state === CRAB_HOOK_WINDUP || e.state === CRAB_HOOK_FLYING || e.state === CRAB_HOOK_REELING) ? 1 : (e.state === CRAB_CHARGE_DASH ? 2 : (e.state === CRAB_DASHING ? 3 : 0));
         const bob = Math.sin(e.hoverPhase * 3.2) * 3.5;
         const hKey = `crab_hull_${frameIdx}`;
         if (sup && !e.defeated) {
           const aCol = e.phase2 ? 0xff4c38 : 0xffcc48;
-          pg.circle(e.x, e.y + bob, 96 + Math.sin(sim.time * 5) * 6).stroke({ width: 3.2, color: aCol, alpha: 0.55 });
+          pg.circle(e.x, e.y + bob, 130 + Math.sin(sim.time * 5) * 6).stroke({ width: 3.2, color: aCol, alpha: 0.55 });
         }
         let sh = this.enemyShadows.get(e.id);
         if (!sh) { sh = new Sprite(); sh.anchor.set(0.5); sh.alpha = 0.30; this.groundContainer.addChild(sh); this.enemyShadows.set(e.id, sh); }
         const shT = this.getShad(hKey); if (shT) sh.texture = shT;
-        sh.alpha = 0.30; sh.width = shSz * 0.86; sh.height = shSz * 0.86; sh.position.set(e.x + 102, e.y + 118 + bob); sh.rotation = e.angle + Math.PI * 0.5;
+        const shx = e.x + 76; const shy = e.y + 88 + bob;
+        sh.alpha = 0.30 * shadeAt(shx, shy); sh.width = shSz * 0.86; sh.height = shSz * 0.86; sh.position.set(shx, shy); sh.rotation = e.angle + Math.PI * 0.5;
 
         if (e.state === CRAB_HOOK_FLYING || e.state === CRAB_HOOK_REELING || e.state === CRAB_HOOK_RETRACT) {
           seenHook.add(e.id);
           let hk = this.hookSprites.get(e.id);
           if (!hk) { hk = new Sprite(); hk.anchor.set(0.5); this.airContainer.addChild(hk); this.hookSprites.set(e.id, hk); }
           const hkT = this.getTex('crab_hook'); if (hkT) hk.texture = hkT;
-          hk.width = 46; hk.height = 46; hk.position.set(e.hookX, e.hookY); hk.rotation = e.hookAngle + Math.PI * 0.5;
+          hk.width = 62; hk.height = 62; hk.position.set(e.hookX, e.hookY); hk.rotation = e.hookAngle + Math.PI * 0.5;
           hk.tint = e.hookCaught ? 0xffd878 : 0xffffff;
         }
         let sp = this.enemySprites.get(e.id);
@@ -183,7 +183,7 @@ export class EntityLayer {
         tsp.width = tSz; tsp.height = tSz; tsp.rotation = e.turretAngle + Math.PI * 0.5;
         tsp.position.set(e.x - Math.cos(e.turretAngle) * e.recoil, e.y + bob - Math.sin(e.turretAngle) * e.recoil);
         tsp.tint = e.flash > 0.1 ? 0xffe4b8 : baseTint;
-        if (!e.defeated) drawEnemyArcHp(ag, e.x, e.y + bob, sup ? 86 : 66, e.hp / e.maxHp);
+        if (!e.defeated) drawEnemyArcHp(ag, e.x, e.y + bob, sup ? 116 : 89, e.hp / e.maxHp);
       } else if (e.kind === 'centipede') {
         seenSeg.add(e.id);
         drawCentipedeTelegraph(pg, e);
@@ -201,21 +201,22 @@ export class EntityLayer {
         for (let i = CENTIPEDE_SEG_COUNT - 1; i >= 0; i--) {
           const s = e.segments[i];
           const key = i === 0 ? 'centipede_head' : (i === CENTIPEDE_SEG_COUNT - 1 ? 'centipede_tail' : 'centipede_body');
-          const sz = i === 0 ? 86 : (i === CENTIPEDE_SEG_COUNT - 1 ? 74 : 82);
+          const sz = i === 0 ? 116 : (i === CENTIPEDE_SEG_COUNT - 1 ? 100 : 111);
           const sway = (i > 0 && i < CENTIPEDE_SEG_COUNT - 1) ? Math.sin(e.phase * (e.state === CENT_LUNGE ? 22 : 13) + i * 1.15) * 0.09 : 0;
           const sx = 1 + ((i > 0 && i < CENTIPEDE_SEG_COUNT - 1) ? Math.sin(e.phase * 16 + i * 1.4) * 0.04 : 0);
           const shT = this.getShad(key); if (shT) sArr[i].texture = shT;
-          sArr[i].width = sz * 0.78; sArr[i].height = sz * 0.78;
-          sArr[i].position.set(s.x + 88, s.y + 104); sArr[i].rotation = s.angle + Math.PI * 0.5;
+          const shx = s.x + 66; const shy = s.y + 76;
+          sArr[i].alpha = 0.28 * shadeAt(shx, shy); sArr[i].width = sz * 0.80; sArr[i].height = sz * 0.80;
+          sArr[i].position.set(shx, shy); sArr[i].rotation = s.angle + Math.PI * 0.5;
           if (i === 0 || i === CENTIPEDE_SEG_COUNT - 1) {
-            const off = i === 0 ? 12 : -12;
+            const off = i === 0 ? 16 : -16;
             pg.circle(s.x + Math.cos(s.angle) * off, s.y + Math.sin(s.angle) * off, sz * 0.36).fill({ color: e.state === CENT_LUNGE ? 0x84ff4a : 0x74ff44, alpha: e.state === CENT_LUNGE ? 0.28 : 0.16 });
           }
           const tex = this.getTex(key); if (tex) arr[i].texture = tex;
           arr[i].width = sz * sx; arr[i].height = sz; arr[i].position.set(s.x, s.y); arr[i].rotation = s.angle + Math.PI * 0.5 + sway;
           arr[i].tint = s.flash > 0.1 ? 0xd8ffb0 : 0xffffff;
         }
-        if (!e.defeated) drawEnemyArcHp(ag, e.segments[0].x, e.segments[0].y, 44, e.hp / e.maxHp);
+        if (!e.defeated) drawEnemyArcHp(ag, e.segments[0].x, e.segments[0].y, 59, e.hp / e.maxHp);
       } else if (e.kind === 'kamikaze') {
         drawKamikazeTelegraph(pg, e, sim.time);
         const key = e.state === 0 ? 'kamikaze_0' : 'kamikaze_1';
@@ -223,7 +224,8 @@ export class EntityLayer {
         let sh = this.enemyShadows.get(e.id);
         if (!sh) { sh = new Sprite(); sh.anchor.set(0.5); sh.alpha = 0.30; this.groundContainer.addChild(sh); this.enemyShadows.set(e.id, sh); }
         const shT = this.getShad(key); if (shT) sh.texture = shT;
-        sh.alpha = 0.30; sh.width = 42; sh.height = 42; sh.position.set(e.x + 86, e.y + 100); sh.rotation = e.angle + Math.PI * 0.5;
+        const shx = e.x + 62; const shy = e.y + 72;
+        sh.alpha = 0.30 * shadeAt(shx, shy); sh.width = 44; sh.height = 44; sh.position.set(shx, shy); sh.rotation = e.angle + Math.PI * 0.5;
         if (e.state !== 0) pg.circle(e.x - Math.cos(e.angle) * 6, e.y - Math.sin(e.angle) * 6, 22).fill({ color: 0xff762a, alpha: 0.28 });
         let sp = this.enemySprites.get(e.id);
         if (!sp) { sp = new Sprite(); sp.anchor.set(0.5); this.airContainer.addChild(sp); this.enemySprites.set(e.id, sp); }
@@ -234,7 +236,7 @@ export class EntityLayer {
       }
     }
 
-    this.newBossLayer.render(sim, gg, pg, ag); this.hiveBossLayer.render(sim, pg, ag); this.encounterLayer.render(sim, pg, ag);
+    this.newBossLayer.render(sim, gg, pg, ag, shadeAt); this.hiveBossLayer.render(sim, pg, ag, shadeAt); this.encounterLayer.render(sim, pg, ag, shadeAt);
     this.cleanupMap(this.enemySprites, seen); this.cleanupMap(this.enemyShadows, seen);
     this.cleanupMap(this.turretSprites, seenTurret); this.cleanupMap(this.hookSprites, seenHook);
     for (const [id, arr] of this.segSprites) { if (!seenSeg.has(id)) { arr.forEach((s) => { s.parent?.removeChild(s); s.destroy(); }); this.segSprites.delete(id); } }
@@ -254,8 +256,10 @@ export class EntityLayer {
       this.playerSprite.scale.set(bankX * (104 / 192), 104 / 192);
       this.playerSprite.alpha = pAlpha;
       this.playerSprite.tint = p.levelUpTimer > 0.75 ? 0xfff0a8 : 0xffffff;
-      this.playerShadow.position.set(p.x + 92, p.y + 108); this.playerShadow.rotation = p.angle + Math.PI * 0.5;
-      this.playerShadow.scale.set(Math.abs(bankX) * (76 / 128), 76 / 128);
+      const psx = p.x + 64; const psy = p.y + 74;
+      this.playerShadow.alpha = 0.30 * shadeAt(psx, psy);
+      this.playerShadow.position.set(psx, psy); this.playerShadow.rotation = p.angle + Math.PI * 0.5;
+      this.playerShadow.scale.set(Math.abs(bankX) * (80 / 128), 80 / 128);
       this.overlayCtx.clearRect(0, 0, 220, 220); this.overlayCtx.save(); this.overlayCtx.translate(110, 110);
       this.sprites.drawOverlays2D(this.overlayCtx, sim.build, this.lastSockets, 104 / 192, sim.time, p.boostHeat, p.turretLocalAngle, p.maxShield > 0 ? p.shield / p.maxShield : 0);
       this.overlayCtx.restore(); this.overlayTex.source.update();

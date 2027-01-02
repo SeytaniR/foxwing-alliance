@@ -84,7 +84,7 @@ export class MiningLayer {
     for (const [id, sp] of map) if (!seen.has(id)) { sp.parent?.removeChild(sp); sp.destroy(); map.delete(id); }
   }
 
-  render(sim: GameSimulation): void {
+  render(sim: GameSimulation, shadeAt: (x: number, y: number) => number = () => 1): void {
     const p = sim.player;
     const t = sim.time;
     const sg = this.shadowG; const pg = this.platG; const pog = this.platOverG;
@@ -188,51 +188,52 @@ export class MiningLayer {
         drawSegmentedPips(pog, e.x, e.y + 34, e.pips, e.maxPips);
       } else if (e.kind === 'mining_crane') {
         seenAir.add(e.id); seenBall.add(e.id);
-        const tipX = e.x + Math.cos(e.angle) * CRANE_TIP_OFFSET;
-        const tipY = e.y + Math.sin(e.angle) * CRANE_TIP_OFFSET;
+        const tipX = e.x + Math.cos(e.angle) * CRANE_TIP_OFFSET * 1.35;
+        const tipY = e.y + Math.sin(e.angle) * CRANE_TIP_OFFSET * 1.35;
         // Articulated heavy chain linking boom tip to spinning wrecking ball
         const distB = Math.hypot(e.hookX - tipX, e.hookY - tipY) || 1;
         const links = Math.max(4, Math.round(distB / 16));
-        af.moveTo(tipX, tipY).lineTo(e.hookX, e.hookY).stroke({ width: 5, color: 0x263038, alpha: 0.9 });
+        af.moveTo(tipX, tipY).lineTo(e.hookX, e.hookY).stroke({ width: 5.5, color: 0x263038, alpha: 0.9 });
         for (let k = 1; k < links; k++) {
           const u = k / links;
-          af.circle(tipX + (e.hookX - tipX) * u, tipY + (e.hookY - tipY) * u, 3.2).fill({ color: e.state === 2 ? 0xffae42 : 0x9aa6b2, alpha: 0.9 });
+          af.circle(tipX + (e.hookX - tipX) * u, tipY + (e.hookY - tipY) * u, 3.6).fill({ color: e.state === 2 ? 0xffae42 : 0x9aa6b2, alpha: 0.9 });
         }
         if (e.state === 1) ao.circle(e.x, e.y, e.phase).stroke({ width: 3, color: 0xff7a28, alpha: 0.5 + Math.sin(t * 20) * 0.3 });
-        if (e.state === 2) af.circle(e.hookX, e.hookY, 46).fill({ color: 0xff7a28, alpha: 0.22 });
+        if (e.state === 2) af.circle(e.hookX, e.hookY, 62).fill({ color: 0xff7a28, alpha: 0.22 });
         let sp = this.airSprites.get(e.id);
         if (!sp) { sp = new Sprite(); this.airContainer.addChildAt(sp, 1); this.airSprites.set(e.id, sp); }
         if (this.tex.crane_boom) sp.texture = this.tex.crane_boom;
         sp.anchor.set(CRANE_PIVOT_FRAC.x, CRANE_PIVOT_FRAC.y);
-        sp.position.set(e.x, e.y); sp.rotation = e.angle; sp.width = 216; sp.height = 110;
+        sp.position.set(e.x, e.y); sp.rotation = e.angle; sp.width = 292; sp.height = 148;
         sp.tint = e.flash > 0.1 ? 0xffe4b8 : 0xffffff;
         let bsp = this.ballSprites.get(e.id);
         if (!bsp) { bsp = new Sprite(); bsp.anchor.set(0.5); this.airContainer.addChild(bsp); this.ballSprites.set(e.id, bsp); }
         if (this.tex.wrecking_ball) bsp.texture = this.tex.wrecking_ball;
-        bsp.position.set(e.hookX, e.hookY); bsp.rotation = e.hookAngle; bsp.width = 80; bsp.height = 80;
-        if (!e.defeated) drawEnemyArcHp(ao, e.x, e.y, 72, e.hp / e.maxHp);
+        bsp.position.set(e.hookX, e.hookY); bsp.rotation = e.hookAngle; bsp.width = 108; bsp.height = 108;
+        if (!e.defeated) drawEnemyArcHp(ao, e.x, e.y, 97, e.hp / e.maxHp);
       } else if (e.kind === 'mining_mothership' || e.kind === 'mining_drone') {
         seenAir.add(e.id);
         const isMs = e.kind === 'mining_mothership';
-        const w = isMs ? 286 : 64; const h = isMs ? 131 : 52;
+        const w = isMs ? 386 : 64; const h = isMs ? 177 : 52;
         const shKey = isMs ? 'mothership' : 'scout_drone';
         let sh = this.airShadows.get(e.id);
         if (!sh) { sh = new Sprite(); sh.anchor.set(0.5); sh.alpha = 0.28; this.shadowContainer.addChild(sh); this.airShadows.set(e.id, sh); }
         if (this.shad[shKey]) sh.texture = this.shad[shKey]!;
-        sh.alpha = 0.28;
-        sh.position.set(e.x + (isMs ? 102 : 82), e.y + (isMs ? 120 : 96)); sh.rotation = e.angle; sh.width = w * 0.80; sh.height = h * 0.80;
+        const shx = e.x + (isMs ? 78 : 60); const shy = e.y + (isMs ? 90 : 70);
+        sh.alpha = 0.28 * shadeAt(shx, shy);
+        sh.position.set(shx, shy); sh.rotation = e.angle; sh.width = w * 0.80; sh.height = h * 0.80;
         if (isMs) {
           const ca = Math.cos(e.angle); const sa = Math.sin(e.angle);
-          for (const oy of [-38, -14, 14, 38]) {
-            const fl = Math.sin(t * 32 + oy) * 4;
-            const nx = e.x - ca * 138 - sa * oy; const ny = e.y - sa * 138 + ca * oy;
-            af.circle(nx - ca * 12, ny - sa * 12, 10 + fl * 0.5).fill({ color: e.phase2 ? 0xff4e22 : 0xff9a28, alpha: 0.78 });
-            af.circle(nx - ca * 2, ny - sa * 2, 6.2).fill({ color: 0xffe888, alpha: 0.92 });
+          for (const oy of [-51, -19, 19, 51]) {
+            const fl = Math.sin(t * 32 + oy) * 5.4;
+            const nx = e.x - ca * 186 - sa * oy; const ny = e.y - sa * 186 + ca * oy;
+            af.circle(nx - ca * 16, ny - sa * 16, 13.5 + fl * 0.5).fill({ color: e.phase2 ? 0xff4e22 : 0xff9a28, alpha: 0.78 });
+            af.circle(nx - ca * 3, ny - sa * 3, 8.4).fill({ color: 0xffe888, alpha: 0.92 });
           }
           if (e.beamTimer > 0) {
             const bx = e.x + Math.cos(e.beamAngle) * 560; const by = e.y + Math.sin(e.beamAngle) * 560;
-            ao.moveTo(e.x, e.y).lineTo(bx, by).stroke({ width: 18, color: 0x4ef2ff, alpha: 0.35 });
-            ao.moveTo(e.x, e.y).lineTo(bx, by).stroke({ width: 6, color: 0xe6ffff, alpha: 0.92 });
+            ao.moveTo(e.x, e.y).lineTo(bx, by).stroke({ width: 22, color: 0x4ef2ff, alpha: 0.35 });
+            ao.moveTo(e.x, e.y).lineTo(bx, by).stroke({ width: 7.5, color: 0xe6ffff, alpha: 0.92 });
           }
         }
         let sp = this.airSprites.get(e.id);
@@ -240,7 +241,7 @@ export class MiningLayer {
         if (this.tex[shKey]) sp.texture = this.tex[shKey]!;
         sp.position.set(e.x, e.y); sp.rotation = e.angle; sp.width = w; sp.height = h;
         sp.tint = e.flash > 0.1 ? 0xffe4b8 : (isMs && e.phase2 ? 0xffd0b8 : 0xffffff);
-        if (!e.defeated && (isMs || e.hp < e.maxHp)) drawEnemyArcHp(ao, e.x, e.y, isMs ? 88 : 28, e.hp / e.maxHp);
+        if (!e.defeated && (isMs || e.hp < e.maxHp)) drawEnemyArcHp(ao, e.x, e.y, isMs ? 119 : 28, e.hp / e.maxHp);
       }
     }
 

@@ -2,6 +2,8 @@ import { ObjectPool } from './pool';
 import type { EnemyKind } from '../data/enemies';
 import { DANGER_RINGS, getZoneAt } from '../data/worldZones';
 import type { PlayerState, PooledEnemy } from './simTypes';
+import type { FiniteWorldMap } from './worldGen';
+import { snapPointToDryLand } from './landPlacement';
 
 export type PoiKind = 'aa_battery' | 'wasp_nest' | 'armored_convoy' | 'hive_lair';
 
@@ -44,7 +46,14 @@ function pickPoiKind(ring: number, rng: () => number): PoiKind {
   return r < 0.35 ? 'armored_convoy' : r < 0.55 ? 'wasp_nest' : 'hive_lair';
 }
 
-export function createPoiState(worldSeed: number, worldTier = 1, clearedPoiIds: string[] = []): PoiSystemState {
+function resolvePoiOnLand(kind: PoiKind, x: number, y: number, world?: FiniteWorldMap): { kind: PoiKind; x: number; y: number } {
+  if (!world || (kind !== 'aa_battery' && kind !== 'armored_convoy')) return { kind, x, y };
+  const land = snapPointToDryLand(world, x, y, 56, 950);
+  if (land) return { kind, x: land.x, y: land.y };
+  return { kind: kind === 'aa_battery' ? 'wasp_nest' : kind, x, y };
+}
+
+export function createPoiState(worldSeed: number, worldTier = 1, clearedPoiIds: string[] = [], world?: FiniteWorldMap): PoiSystemState {
   const clearedSet = new Set(clearedPoiIds);
   const rng = mulberry32((worldSeed ^ Math.imul(worldTier, 2654435761)) >>> 0);
   const pois: WorldPoi[] = [];
@@ -55,9 +64,9 @@ export function createPoiState(worldSeed: number, worldTier = 1, clearedPoiIds: 
     { id: `t${worldTier}_r1_s1`, kind: 'wasp_nest', ang: Math.PI * 0.24, dist: 2450 }
   ];
   for (const s of starters) {
+    const r = resolvePoiOnLand(s.kind, Math.round(Math.cos(s.ang) * s.dist), Math.round(Math.sin(s.ang) * s.dist), world);
     pois.push({
-      id: s.id, kind: s.kind, ring: 1,
-      x: Math.round(Math.cos(s.ang) * s.dist), y: Math.round(Math.sin(s.ang) * s.dist),
+      id: s.id, kind: r.kind, ring: 1, x: r.x, y: r.y,
       radius: 460, cleared: clearedSet.has(s.id), active: false, wave: 0, maxWaves: 3, waveDelay: 0
     });
   }
@@ -70,9 +79,9 @@ export function createPoiState(worldSeed: number, worldTier = 1, clearedPoiIds: 
       const id = `t${worldTier}_r${ringDef.id}_${i}`;
       const baseAng = (i / n) * Math.PI * 2 + rng() * (Math.PI * 2 / n) * 0.7;
       const dist = ringDef.minDist + (ringDef.id === 1 ? 1900 : 800) + rng() * (ringDef.maxDist - ringDef.minDist - (ringDef.id === 1 ? 2300 : 1600));
+      const r = resolvePoiOnLand(pickPoiKind(ringDef.id, rng), Math.round(Math.cos(baseAng) * dist), Math.round(Math.sin(baseAng) * dist), world);
       pois.push({
-        id, kind: pickPoiKind(ringDef.id, rng), ring: ringDef.id,
-        x: Math.round(Math.cos(baseAng) * dist), y: Math.round(Math.sin(baseAng) * dist),
+        id, kind: r.kind, ring: ringDef.id, x: r.x, y: r.y,
         radius: 460, cleared: clearedSet.has(id), active: false, wave: 0, maxWaves: 3, waveDelay: 0
       });
     }

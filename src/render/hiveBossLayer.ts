@@ -138,7 +138,7 @@ export class HiveBossLayer {
     return sh;
   }
 
-  render(sim: GameSimulation, pg: Graphics, ag: Graphics): void {
+  render(sim: GameSimulation, pg: Graphics, ag: Graphics, shadeAt: (x: number, y: number) => number = () => 1): void {
     const t = sim.time;
     const seen = new Set<number>();
 
@@ -150,13 +150,14 @@ export class HiveBossLayer {
 
       if (e.kind === 'hive_carrier') {
         const sh = this.ensureShadow(e);
-        sh.alpha = 0.30; sh.width = 198; sh.height = 198;
-        sh.position.set(e.x + 108, e.y + 126 + bob);
+        const shx = e.x + 80; const shy = e.y + 92 + bob;
+        sh.alpha = 0.30 * shadeAt(shx, shy); sh.width = 267; sh.height = 267;
+        sh.position.set(shx, shy);
         sh.rotation = e.angle + Math.PI * 0.5;
 
         const rig = this.ensureRig(e);
         const shk = e.defeated ? (Math.random() - 0.5) * 6 : 0;
-        rig.container.scale.set(1);
+        rig.container.scale.set(1.35);
         rig.container.position.set(e.x + shk, e.y + bob + shk);
         rig.container.rotation = e.angle + Math.PI * 0.5;
         rig.hull.width = 248; rig.hull.height = 248;
@@ -171,20 +172,22 @@ export class HiveBossLayer {
           const coreA = 0.16 + 0.12 * Math.sin(t * (hot ? 12 : 6));
           rig.overFx.ellipse(0, -1, 34, 46).fill({ color: e.shielded ? 0xffe466 : 0xffae28, alpha: coreA });
           if (e.shielded) drawHexShieldDome(rig.overFx, 108, t);
-          drawEnemyArcHp(ag, e.x, e.y + bob, 92, e.hp / Math.max(1, e.maxHp));
+          drawEnemyArcHp(ag, e.x, e.y + bob, 124, e.hp / Math.max(1, e.maxHp));
         }
       } else if (e.kind === 'bee_queen') {
         const freq = e.state === 1 ? 156 : (e.phase2 ? 142 : 122);
         const flap = Math.sin(t * freq + e.id * 1.3);
         const sweep = Math.cos(t * freq + e.id * 1.3);
         const sh = this.ensureShadow(e);
-        sh.alpha = 0.30; sh.width = 144 + flap * 8; sh.height = 144 - flap * 4;
-        sh.position.set(e.x + 94, e.y + 112 + bob);
+        const shx = e.x + 70; const shy = e.y + 82 + bob;
+        sh.alpha = 0.30 * shadeAt(shx, shy);
+        sh.width = (144 + flap * 8) * 1.35; sh.height = (144 - flap * 4) * 1.35;
+        sh.position.set(shx, shy);
         sh.rotation = e.angle + Math.PI * 0.5;
 
         const rig = this.ensureRig(e);
         const shk = e.defeated ? (Math.random() - 0.5) * 5 : 0;
-        rig.container.scale.set(1);
+        rig.container.scale.set(1.35);
         rig.container.position.set(e.x + shk, e.y + bob + shk);
         rig.container.rotation = e.angle + Math.PI * 0.5;
         rig.hull.width = 184; rig.hull.height = 184;
@@ -209,18 +212,19 @@ export class HiveBossLayer {
           rig.overFx.circle(-24, 26, 9).fill({ color: 0xffbe28, alpha: glow });
           rig.overFx.circle(24, 26, 9).fill({ color: 0xffbe28, alpha: glow });
           rig.overFx.circle(0, 69, 9 + Math.sin(t * 16) * 3).fill({ color: 0xa4ff48, alpha: 0.42 });
-          drawEnemyArcHp(ag, e.x, e.y + bob, 66, e.hp / Math.max(1, e.maxHp));
+          drawEnemyArcHp(ag, e.x, e.y + bob, 89, e.hp / Math.max(1, e.maxHp));
         }
       } else {
         // Worker bee (alive buzzing vs realistic spinning dying fall!)
         const falling = e.state === 4;
         const fallRatio = falling ? clamp(e.deathTimer / 1.15, 0, 1) : 1;
         const sh = this.ensureShadow(e);
+        const shx = e.x + 54 * fallRatio; const shy = e.y + 64 * fallRatio + (falling ? 0 : bob * 0.6);
         sh.width = 40 * (falling ? 0.35 + 0.65 * fallRatio : 1);
         sh.height = 40 * (falling ? 0.35 + 0.65 * fallRatio : 1);
-        sh.position.set(e.x + 72 * fallRatio, e.y + 84 * fallRatio + (falling ? 0 : bob * 0.6));
+        sh.position.set(shx, shy);
         sh.rotation = e.angle + Math.PI * 0.5;
-        sh.alpha = falling ? 0.24 * fallRatio : 0.28;
+        sh.alpha = (falling ? 0.24 * fallRatio : 0.28) * shadeAt(shx, shy);
 
         const rig = this.ensureRig(e);
         rig.container.position.set(e.x, e.y + (falling ? 0 : bob * 0.6));

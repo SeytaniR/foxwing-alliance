@@ -42,7 +42,7 @@ export class EncounterLayer {
     return pair;
   }
 
-  render(sim: GameSimulation, pg: Graphics, ag: Graphics): void {
+  render(sim: GameSimulation, pg: Graphics, ag: Graphics, shadeAt: (x: number, y: number) => number = () => 1): void {
     const pilots = sim.encounters.pilots;
     const seen = new Set<number>();
     const playerSp = getHeroDef(sim.heroId).species;
@@ -57,21 +57,22 @@ export class EncounterLayer {
       const hpRatio = n.hp / Math.max(1, n.maxHp);
       const pulse = 0.5 + Math.sin(t * 5.2 + n.id) * 0.35;
 
-      // Ground shadow (below mid-altitude clouds)
+      // Ground shadow (below altitude haze, fades smoothly inside clouds & cloud shadows)
       let sh = this.shadowsMap.get(n.id);
       if (!sh) {
         sh = new Sprite();
         sh.anchor.set(0.5);
-        sh.alpha = 0.34;
+        sh.alpha = 0.28;
         this.groundContainer.addChild(sh);
         this.shadowsMap.set(n.id, sh);
       }
-      sh.alpha = 0.28;
       if (pair) sh.texture = pair.shadow;
       const bankX = 1 - Math.abs(n.bank) * 0.16;
-      sh.position.set(n.x + 88, n.y + 104);
+      const shx = n.x + 64; const shy = n.y + 74;
+      sh.alpha = 0.28 * shadeAt(shx, shy);
+      sh.position.set(shx, shy);
       sh.rotation = n.angle + Math.PI * 0.5;
-      sh.scale.set(bankX * (70 / 128), 70 / 128);
+      sh.scale.set(bankX * (74 / 128), 74 / 128);
 
       // Stance ring, HP arc & pilot nameplate
       const pName = n.isRebel ? tr('dossier.unit.rebel_scout.name') : tr(getHeroDef(n.heroId).nameKey);

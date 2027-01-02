@@ -21,6 +21,8 @@ function mixHex(a: number, b: number, t: number): number {
   return (r << 16) | (g << 8) | bl;
 }
 
+const FULL_SUN = (): number => 1;
+
 export class PixiRenderer {
   readonly app = new Application();
   readonly worldRoot = new Container();
@@ -38,9 +40,10 @@ export class PixiRenderer {
   weather!: WeatherLayer;
   camX = 0;
   camY = 0;
-  zoom = 0.60;
+  zoom = 0.51;
   private shakeMag = 0;
   private shakeTime = 0;
+  private readonly cloudShadeAt = (x: number, y: number): number => this.clouds.getSunlitShadowFactor(x, y);
   initialized = false;
 
   async init(host: HTMLElement, sprites: SpriteBank): Promise<void> {
@@ -56,7 +59,7 @@ export class PixiRenderer {
     host.innerHTML = '';
     host.appendChild(this.app.canvas);
     this.terrainAssets = new TerrainAssets();
-    this.ambientGround = new AmbientGroundLayer(this.terrainAssets);
+    this.ambientGround = new AmbientGroundLayer();
     this.entities = new EntityLayer(sprites);
     this.clouds = new CloudLayer(this.terrainAssets);
     this.structures = new StructureLayer();
@@ -65,13 +68,13 @@ export class PixiRenderer {
     this.veil = new VeilLayer(sprites);
     this.fx = new FxLayer();
     this.weather = new WeatherLayer(sprites);
-    // Stack: terrain -> ambient -> veil bg -> ground/shadows/AA -> cloud shadows -> ALTITUDE HAZE -> clouds -> structures -> air units -> fx
+    // Stack: terrain -> ambient -> cloud shadows -> veil bg -> ground/shadows/AA -> ALTITUDE HAZE -> clouds -> structures -> air units -> fx
     this.worldRoot.addChild(this.ambientGround.container);
+    this.worldRoot.addChild(this.clouds.shadowContainer);
     this.worldRoot.addChild(this.veil.bgContainer);
     this.worldRoot.addChild(this.entities.groundContainer);
     this.worldRoot.addChild(this.mining.shadowContainer);
     this.worldRoot.addChild(this.airships.groundContainer);
-    this.worldRoot.addChild(this.clouds.shadowContainer);
     this.worldRoot.addChild(this.altitudeHazeG);
     this.worldRoot.addChild(this.clouds.container);
     this.worldRoot.addChild(this.structures.container);
@@ -87,7 +90,7 @@ export class PixiRenderer {
     this.app.stage.addChild(this.weather.worldContainer);
     this.app.stage.addChild(this.weather.flashG);
     this.app.stage.addChild(this.veil.screenContainer);
-    this.app.stage.addChild(this.entities.flybyGraphics); // Cinema-3D above clouds & world!
+    this.app.stage.addChild(this.entities.flybyGraphics);
     this.initialized = true;
   }
 
@@ -113,8 +116,8 @@ export class PixiRenderer {
     const vh = this.app.screen.height;
     const v = sim.veil;
     const inVeilArena = v.active && v.stage !== 'entering';
-    const baseZ = Math.min(vw, vh) < 520 ? 0.48 : 0.60;
-    const wantZ = v.active && v.stage === 'countdown' ? 0.42 : (v.active && v.stage === 'entering' ? 0.68 : baseZ * (1 - sim.player.boostHeat * 0.08));
+    const baseZ = Math.min(vw, vh) < 520 ? 0.41 : 0.51;
+    const wantZ = v.active && v.stage === 'countdown' ? 0.36 : (v.active && v.stage === 'entering' ? 0.58 : baseZ * (1 - sim.player.boostHeat * 0.08));
     this.zoom += (wantZ - this.zoom) * Math.min(1, dt * 4);
     let focusX = sim.player.x + Math.cos(sim.player.angle) * (42 + sim.player.boostHeat * 30);
     let focusY = sim.player.y + Math.sin(sim.player.angle) * (42 + sim.player.boostHeat * 30);
@@ -151,10 +154,11 @@ export class PixiRenderer {
     this.weather.screenContainer.visible = !inVeilArena;
     this.weather.worldContainer.visible = !inVeilArena;
 
+    const shadeAt = inVeilArena ? FULL_SUN : this.cloudShadeAt;
     if (!inVeilArena) {
       this.terrain.update(this.camX, this.camY, vw, vh, this.zoom);
       const atm = this.weather.render(sim, dt, vw, vh);
-      this.ambientGround.render(sim, this.terrain, this.camX, this.camY, vw, vh, this.zoom, atm.nightFactor, dt);
+      this.ambientGround.render(sim, this.terrain, this.camX, this.camY, vw, vh, this.zoom, atm.nightFactor);
       this.clouds.update(this.camX, this.camY, dt, atm.cloudTint, atm.cloudAlphaMul, atm.nightFactor);
 
       // Subtle atmospheric perspective veil separating Ground & AA from Sky & Aircraft
@@ -170,11 +174,11 @@ export class PixiRenderer {
       this.altitudeHazeG.rect(this.camX - hw, this.camY - hh, hw * 2, hh * 2).fill({ color: hazeCol, alpha: hazeAlpha });
 
       this.structures.render(sim);
-      this.mining.render(sim);
+      this.mining.render(sim, shadeAt);
     }
     this.veil.render(sim, vw, vh);
-    this.airships.render(sim);
-    this.entities.render(sim, this.camX, this.camY, vw, vh, this.zoom);
+    this.airships.render(sim, shadeAt);
+    this.entities.render(sim, this.camX, this.camY, vw, vh, this.zoom, shadeAt);
     this.fx.render(sim);
   }
 }

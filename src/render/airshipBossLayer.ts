@@ -96,7 +96,7 @@ export class AirshipBossLayer {
     return rig;
   }
 
-  render(sim: GameSimulation): void {
+  render(sim: GameSimulation, shadeAt: (x: number, y: number) => number = () => 1): void {
     const t = sim.time;
     const fg = this.fieldG; const ag = this.arcG;
     fg.clear(); ag.clear();
@@ -114,14 +114,15 @@ export class AirshipBossLayer {
         const drawH = 320;
         const drawW = e.phase2 ? drawH * 0.4414 : drawH * 0.627;
 
-        // Ground shadow below altitude haze & clouds
+        // Ground shadow below altitude haze, attenuated inside clouds & cloud shadows
         let sh = this.shadows.get(e.id);
         if (!sh) { sh = new Sprite(Texture.EMPTY); sh.anchor.set(0.5); sh.alpha = 0.30; this.groundContainer.addChild(sh); this.shadows.set(e.id, sh); }
         const sTex = this.shad[e.phase2 ? 'airship_p2' : 'airship_p1'];
         if (sTex && sh.texture !== sTex) sh.texture = sTex;
-        sh.alpha = 0.30;
-        sh.width = drawW * 0.82; sh.height = drawH * 0.82;
-        sh.position.set(e.x + 116, e.y + 134 + bob); sh.rotation = rot;
+        const shx = e.x + 86; const shy = e.y + 98 + bob;
+        sh.alpha = 0.30 * shadeAt(shx, shy);
+        sh.width = drawW * 0.82 * 1.35; sh.height = drawH * 0.82 * 1.35;
+        sh.position.set(shx, shy); sh.rotation = rot;
 
         // Magnetic Force-Field & Shrapnel World Rings (behind hull)
         if (!e.defeated && e.state === 1) {
@@ -138,10 +139,11 @@ export class AirshipBossLayer {
           fg.circle(e.x, e.y, AIRSHIP_FIELD_RADIUS * ((1.5 - wave) % 1)).stroke({ width: 2, color: 0x62e8ff, alpha: 0.55 });
         } else if (!e.defeated && e.state === 3) {
           const pulse = 0.5 + 0.5 * Math.sin(t * 24);
-          fg.circle(e.x, e.y, 128 + pulse * 18).fill({ color: 0xff8228, alpha: 0.14 + pulse * 0.1 })
-            .stroke({ width: 3.5, color: 0xffcc62, alpha: 0.88 });
+          fg.circle(e.x, e.y, 173 + pulse * 24).fill({ color: 0xff8228, alpha: 0.14 + pulse * 0.1 })
+            .stroke({ width: 3.8, color: 0xffcc62, alpha: 0.88 });
         }
 
+        rig.container.scale.set(1.35);
         rig.container.position.set(e.x, e.y + bob);
         rig.container.rotation = rot;
         rig.hull.width = drawW; rig.hull.height = drawH;
@@ -184,12 +186,12 @@ export class AirshipBossLayer {
             sp.tint = e.flash > 0.1 ? 0xffe4b8 : 0xffffff;
           }
         }
-        if (!e.defeated) drawEnemyArcHp(ag, e.x, e.y + bob, 114, e.hp / e.maxHp);
+        if (!e.defeated) drawEnemyArcHp(ag, e.x, e.y + bob, 154, e.hp / e.maxHp);
       } else if (e.kind === 'airship_missile') {
         seenMis.add(e.id);
         let entry = this.missiles.get(e.id);
         if (!entry) {
-          const sh = new Sprite(Texture.EMPTY); sh.anchor.set(0.5); sh.alpha = 0.34;
+          const sh = new Sprite(Texture.EMPTY); sh.anchor.set(0.5); sh.alpha = 0.30;
           const fx = new Graphics();
           const sp = new Sprite(Texture.EMPTY); sp.anchor.set(0.5);
           this.groundContainer.addChild(sh);
@@ -203,8 +205,10 @@ export class AirshipBossLayer {
         entry.sp.width = 28; entry.sp.height = 52.7;
         entry.sp.position.set(e.x, e.y); entry.sp.rotation = e.angle + Math.PI * 0.5;
         entry.sp.tint = e.flash > 0.1 ? 0xffffff : 0xffe8c8;
+        const msx = e.x + 50; const msy = e.y + 58;
+        entry.sh.alpha = 0.30 * shadeAt(msx, msy);
         entry.sh.width = 24; entry.sh.height = 44;
-        entry.sh.position.set(e.x + 38, e.y + 44); entry.sh.rotation = e.angle + Math.PI * 0.5;
+        entry.sh.position.set(msx, msy); entry.sh.rotation = e.angle + Math.PI * 0.5;
         entry.fx.clear();
         const fl = 18 + Math.sin(t * 52 + e.id) * 5;
         const bx = e.x - Math.cos(e.angle) * 24; const by = e.y - Math.sin(e.angle) * 24;

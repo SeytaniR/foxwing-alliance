@@ -120,8 +120,7 @@ export function stampChunkProps(
 
       if (bio === 'emerald') {
         if (e > 0.67) {
-          if (r2 < 0.40) { pick = 'stone_boulders'; fullSpin = true; size = 38 + r3 * 12; }
-          else if (r2 < 0.64) { pick = 'pine_cluster'; size = 48 + r3 * 12; }
+          if (r2 < 0.36) { pick = 'pine_cluster'; size = 48 + r3 * 12; }
         } else if (e >= 0.52 && e <= 0.64 && flat && r2 < 0.07) {
           pick = 'farm_house'; size = 46 + r3 * 8;
         } else if (tmpSample.moisture > 0.50 && r2 < 0.48) {
@@ -132,21 +131,19 @@ export function stampChunkProps(
           pick = 'ruin_arch'; size = 40 + r3 * 8;
         }
       } else if (bio === 'bronze') {
-        if (e > 0.65 && r2 < 0.46) {
+        if (e > 0.65 && r2 < 0.42) {
           pick = 'mesa_spire'; size = 48 + r3 * 12;
         } else if (flat && r2 < 0.14) {
           pick = 'oil_derrick'; size = 46 + r3 * 8;
         } else if (flat && e < 0.64 && r2 < 0.21) {
           pick = 'rail_depot'; size = 48 + r3 * 8;
           landmarksOut.push({ kind: 'smoke', x: wx + 5, y: wy - 14, phase: r4 * 10 });
-        } else if (r2 < 0.36) {
-          pick = 'stone_boulders'; fullSpin = true; size = 36 + r3 * 12;
-        } else if (r2 < 0.43 && flat) {
+        } else if (r2 < 0.30 && flat) {
           pick = 'ruin_arch'; size = 40 + r3 * 8;
         }
       } else if (bio === 'cobalt') {
-        if (e > 0.66 && r2 < 0.48) {
-          pick = 'stone_boulders'; fullSpin = true; size = 40 + r3 * 12;
+        if (e > 0.66) {
+          if (r2 < 0.28) { pick = 'pine_cluster'; size = 46 + r3 * 12; }
         } else if (r2 < 0.44) {
           pick = 'pine_cluster'; size = 46 + r3 * 12;
         } else if (flat && e < 0.62 && r2 < 0.49) {
@@ -162,9 +159,7 @@ export function stampChunkProps(
         } else if (e > 0.58 && r2 < 0.30) {
           pick = 'volcanic_vent'; fullSpin = true; size = 42 + r3 * 12;
           landmarksOut.push({ kind: 'magma', x: wx, y: wy, phase: r4 * Math.PI * 2 });
-        } else if (r2 < 0.50) {
-          pick = 'stone_boulders'; fullSpin = true; size = 38 + r3 * 12;
-        } else if (r2 < 0.57 && flat) {
+        } else if (r2 < 0.39 && flat) {
           pick = 'ruin_arch'; size = 40 + r3 * 8;
         }
       }

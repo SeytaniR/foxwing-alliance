@@ -127,13 +127,13 @@ export function drawLeviathanWorldFx(afx: Graphics, ag: Graphics, e: PooledEnemy
       drawDashedLine(afx, e.x, e.y + bob, bx, by, 14, 10, 0xff5832, 2.5 + p * 3, 0.5 + p * 0.45, -t * 160);
       afx.circle(e.x, e.y + bob, 16 + p * 18).fill({ color: 0xffc852, alpha: 0.45 + p * 0.4 });
     } else {
-      afx.moveTo(e.x, e.y + bob).lineTo(bx, by).stroke({ width: 44, color: 0xff541e, alpha: 0.35, cap: 'round' });
-      afx.moveTo(e.x, e.y + bob).lineTo(bx, by).stroke({ width: 22, color: 0xffb638, alpha: 0.85, cap: 'round' });
-      afx.moveTo(e.x, e.y + bob).lineTo(bx, by).stroke({ width: 9, color: 0xfffce0, alpha: 0.98, cap: 'round' });
-      afx.circle(e.x, e.y + bob, 30 + Math.sin(t * 42) * 5).fill({ color: 0xfff4c0, alpha: 0.9 });
+      afx.moveTo(e.x, e.y + bob).lineTo(bx, by).stroke({ width: 58, color: 0xff541e, alpha: 0.35, cap: 'round' });
+      afx.moveTo(e.x, e.y + bob).lineTo(bx, by).stroke({ width: 28, color: 0xffb638, alpha: 0.85, cap: 'round' });
+      afx.moveTo(e.x, e.y + bob).lineTo(bx, by).stroke({ width: 12, color: 0xfffce0, alpha: 0.98, cap: 'round' });
+      afx.circle(e.x, e.y + bob, 40 + Math.sin(t * 42) * 6).fill({ color: 0xfff4c0, alpha: 0.9 });
     }
   }
-  drawEnemyArcHp(ag, e.x, e.y + bob, 96, e.hp / Math.max(1, e.maxHp));
+  drawEnemyArcHp(ag, e.x, e.y + bob, 130, e.hp / Math.max(1, e.maxHp));
 }
 
 /** Local-space high-speed wingbeat motion-blur fans, air vortex, stinger thruster & eye shimmer. */
@@ -183,9 +183,9 @@ export function drawWaspWorldFx(pg: Graphics, afx: Graphics, ag: Graphics, e: Po
   }
   for (let k = 0; k < 3; k++) {
     const pAng = e.turretAngle + k * ((Math.PI * 2) / 3);
-    drawHexPlate(afx, e.x + Math.cos(pAng) * 62, e.y + bob + Math.sin(pAng) * 62, pAng + Math.PI * 0.5, 16, e.phase2 ? 0x62ff9e : 0xffe066, 0.86);
+    drawHexPlate(afx, e.x + Math.cos(pAng) * 84, e.y + bob + Math.sin(pAng) * 84, pAng + Math.PI * 0.5, 21, e.phase2 ? 0x62ff9e : 0xffe066, 0.86);
   }
-  drawEnemyArcHp(ag, e.x, e.y + bob, 58, e.hp / Math.max(1, e.maxHp));
+  drawEnemyArcHp(ag, e.x, e.y + bob, 78, e.hp / Math.max(1, e.maxHp));
 }
 
 /** Local-space rolling treads, rear rocket exhausts, muzzle flashes, reactor iris & searchlights for Colossus. */
@@ -195,11 +195,11 @@ export function drawColossusLocalFx(underFx: Graphics, overFx: Graphics, e: Pool
   for (const sx of [-22, 22]) {
     drawFlamePlume(underFx, sx, 90, e.phase2 ? 42 : 30, e.phase2 ? 9.5 : 7.5, t * 1.2 + sx * 0.15, e.phase2);
   }
-  // Dust / water-wake streaks trailing behind both rear tracks
+  // Earth dust streaks trailing behind both rear tracks (dry-land dreadnought)
   const wakeA = 0.22 + 0.1 * Math.sin(t * 12);
   for (const tx of [-66, 66]) {
     const wOff = (e.phase * 0.8) % 16;
-    underFx.rect(tx - 12, 88 + wOff * 0.5, 24, 14).fill({ color: e.seaPlatform ? 0xbce6ff : 0x807860, alpha: wakeA });
+    underFx.rect(tx - 12, 88 + wOff * 0.5, 24, 14).fill({ color: 0x807860, alpha: wakeA });
   }
   // 4 rolling armored tank treads (front & rear on left/right sides)
   const cleatOff = e.phase % 12;

@@ -4,8 +4,8 @@ import { ENEMY_ARCHETYPES } from '../data/enemies';
 import { t } from '../i18n';
 
 const BOSS_LABEL_Y_OFFSET: Record<string, number> = {
-  centipede: 58, colossus: 134, crab: 80, leviathan: 112, hive_carrier: 108,
-  bee_queen: 82, wasp_queen: 78, starfish: 92, mining_crane: 88, mining_mothership: 104, vault_airship: 136
+  centipede: 78, colossus: 178, crab: 108, leviathan: 152, hive_carrier: 146,
+  bee_queen: 112, wasp_queen: 106, starfish: 124, mining_crane: 118, mining_mothership: 140, vault_airship: 184
 };
 
 /**
@@ -82,7 +82,7 @@ export class FxLayer {
         : (e.shielded ? t('boss.armored_block') : `${Math.ceil(e.hp)}/${Math.ceil(e.maxHp)}`);
       const lx = e.kind === 'centipede' ? e.segments[0].x : e.x;
       const lyBase = e.kind === 'centipede' ? e.segments[0].y : e.y;
-      const yOff = e.kind === 'crab' && e.isSupreme ? 102 : (BOSS_LABEL_Y_OFFSET[e.kind] ?? 86);
+      const yOff = e.kind === 'crab' && e.isSupreme ? 138 : (BOSS_LABEL_Y_OFFSET[e.kind] ?? 108);
       bl.visible = true;
       bl.text = `${name} · ${suffix}`;
       bl.style.fill = e.isSupreme || e.kind === 'vault_airship' || e.kind === 'mining_mothership' || e.kind === 'mining_crane'

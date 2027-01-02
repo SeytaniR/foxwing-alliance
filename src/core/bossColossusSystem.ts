@@ -2,6 +2,7 @@ import { angleDiff, clamp } from './math';
 import { ObjectPool } from './pool';
 import { t } from '../i18n';
 import { COMBAT_BALANCE } from '../data/balance';
+import type { FiniteWorldMap } from './worldGen';
 import type { PlayerState, PooledEnemy, PooledProjectile } from './simTypes';
 import { SimCallbacks, spawnSparks, updateGenericBossDeath } from './enemyHelpers';
 
@@ -23,16 +24,16 @@ export function applyColossusBombHit(
     e.phase2 = true;
     cb.emitEvent({ type: 'boss_roar' });
     cb.emitEvent({ type: 'shake', mag: 9, dur: 0.35 });
-    cb.spawnFloat(e.x, e.y - 54, t('boss.colossus_p2'), '#ff6e52');
+    cb.spawnFloat(e.x, e.y - 68, t('boss.colossus_p2'), '#ff6e52');
   }
   if (e.pips <= 0) {
     e.defeated = true;
     e.deathTimer = 1.4;
     e.deathStep = 0;
-    cb.spawnFloat(e.x, e.y - 44, t('boss.colossus_down'), '#ffd866');
+    cb.spawnFloat(e.x, e.y - 56, t('boss.colossus_down'), '#ffd866');
     onKill(e.x, e.y, e.xpValue, e.rivetValue, true, e.isSupreme, e.kind);
   } else {
-    cb.spawnFloat(e.x, e.y - 42, `-1 (${e.pips}/${e.maxPips})`, '#ffe078');
+    cb.spawnFloat(e.x, e.y - 52, `-1 (${e.pips}/${e.maxPips})`, '#ffe078');
   }
 }
 
@@ -49,7 +50,7 @@ function fireFlakAt(projPool: ObjectPool<PooledProjectile>, e: PooledEnemy, tx: 
 
 /**
  * AA Colossus ("Fortaleza Terrestre Gigante"):
- * - Colossal tracked land-dreadnought moving below the clouds.
+ * - Colossal tracked land-dreadnought moving strictly on dry land below the clouds.
  * - Alternates between Flak Barrage (state 0, hatch closed) and Reactor Hatch Open
  *   (state 1, fly overhead to drop bombs!).
  * - Segmented 6-block health bar damaged ONLY by player bombs & ground-strike skills.
@@ -61,7 +62,8 @@ export function updateColossusBoss(
   player: PlayerState,
   enemyPool: ObjectPool<PooledEnemy>,
   projPool: ObjectPool<PooledProjectile>,
-  cb: SimCallbacks
+  cb: SimCallbacks,
+  world?: FiniteWorldMap
 ): void {
   if (updateGenericBossDeath(dt, e, enemyPool, cb, true)) return;
 
@@ -75,38 +77,56 @@ export function updateColossusBoss(
   if (!e.poiId && dist > 2600) { enemyPool.release(e); return; }
   const toPlayer = Math.atan2(dy, dx);
 
-  // Slow dreadnought crawl toward player
+  // Slow dreadnought crawl toward player while staying strictly on dry land
   e.turretAngle += clamp(angleDiff(e.turretAngle, toPlayer) * 2.4, -1.6 * dt, 1.6 * dt);
-  const crawling = dist > 140 && player.hp > 0;
-  e.phase += dt * (crawling ? 58 : 12);
+  let crawling = dist > 165 && player.hp > 0;
   if (crawling) {
-    e.angle += clamp(angleDiff(e.angle, toPlayer) * 1.1, -0.55 * dt, 0.55 * dt);
-    e.x += Math.cos(e.angle) * e.speed * dt;
-    e.y += Math.sin(e.angle) * e.speed * dt;
+    const turn = clamp(angleDiff(e.angle, toPlayer) * 1.1, -0.55 * dt, 0.55 * dt);
+    const nextAng = e.angle + turn;
+    if (world) {
+      const lookX = e.x + Math.cos(nextAng) * 78;
+      const lookY = e.y + Math.sin(nextAng) * 78;
+      if (world.sample(lookX, lookY).elevation >= 0.50) {
+        e.angle = nextAng;
+        e.x += Math.cos(e.angle) * e.speed * dt;
+        e.y += Math.sin(e.angle) * e.speed * dt;
+      } else {
+        const leftOk = world.sample(e.x + Math.cos(e.angle - 0.72) * 78, e.y + Math.sin(e.angle - 0.72) * 78).elevation >= 0.505;
+        const rightOk = world.sample(e.x + Math.cos(e.angle + 0.72) * 78, e.y + Math.sin(e.angle + 0.72) * 78).elevation >= 0.505;
+        if (leftOk) e.angle -= 0.75 * dt;
+        else if (rightOk) e.angle += 0.75 * dt;
+        else crawling = false;
+      }
+    } else {
+      e.angle = nextAng;
+      e.x += Math.cos(e.angle) * e.speed * dt;
+      e.y += Math.sin(e.angle) * e.speed * dt;
+    }
   }
+  e.phase += dt * (crawling ? 58 : 12);
   e.smokeTimer -= dt;
   if (e.smokeTimer <= 0) {
     e.smokeTimer = crawling ? 0.16 : 0.28;
     const ca = Math.cos(e.angle); const sa = Math.sin(e.angle);
-    const rx = -sa * 62; const ry = ca * 62;
-    const bx = e.x - ca * 88; const by = e.y - sa * 88;
-    cb.spawnParticle('smoke', bx + rx, by + ry, -ca * 22, -sa * 22, crawling ? 10 : 7, '#4c493e', 0.65);
-    cb.spawnParticle('smoke', bx - rx, by - ry, -ca * 22, -sa * 22, crawling ? 10 : 7, '#4c493e', 0.65);
+    const rx = -sa * 84; const ry = ca * 84;
+    const bx = e.x - ca * 119; const by = e.y - sa * 119;
+    cb.spawnParticle('smoke', bx + rx, by + ry, -ca * 22, -sa * 22, crawling ? 12 : 8.5, '#4c493e', 0.65);
+    cb.spawnParticle('smoke', bx - rx, by - ry, -ca * 22, -sa * 22, crawling ? 12 : 8.5, '#4c493e', 0.65);
     if (Math.random() < (e.phase2 ? 0.95 : 0.72)) {
       const side = Math.random() < 0.5 ? -1 : 1;
-      cb.spawnParticle('spark', bx - sa * side * 22, by + ca * side * 22, -ca * (95 + Math.random() * 65), -sa * (95 + Math.random() * 65), 3.4, e.phase2 ? '#ff6a28' : '#ffae38', 0.28);
+      cb.spawnParticle('spark', bx - sa * side * 30, by + ca * side * 30, -ca * (95 + Math.random() * 65), -sa * (95 + Math.random() * 65), 3.8, e.phase2 ? '#ff6a28' : '#ffae38', 0.28);
     }
   }
 
   // Allow bombing whenever reactor hatch is open (state === 1)
-  if (e.state === 1 && player.hp > 0 && dist <= 112 && e.bombCooldown <= 0) {
+  if (e.state === 1 && player.hp > 0 && dist <= 150 && e.bombCooldown <= 0) {
     e.bombCooldown = 1.15;
     const b = projPool.acquire();
     if (b) {
       b.fromPlayer = true; b.kind = 'bomb';
       b.x = player.x; b.y = player.y; b.x0 = player.x; b.y0 = player.y;
       b.tx = e.x; b.ty = e.y; b.vx = 0; b.vy = 0; b.angle = player.angle;
-      b.speed = 0; b.damage = 1; b.radius = 14; b.life = 0; b.maxLife = 0.56;
+      b.speed = 0; b.damage = 1; b.radius = 16; b.life = 0; b.maxLife = 0.56;
       b.z = 1; b.vz = 0; b.targetId = e.id; b.hitChecked = false; b.flybyDone = false;
     }
     cb.spawnFloat(player.x, player.y - 26, 'BOMBA!', '#ffe27a');

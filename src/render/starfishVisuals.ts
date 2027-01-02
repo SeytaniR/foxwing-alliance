@@ -100,7 +100,7 @@ export function drawStarfishWorldFx(pg: Graphics, ag: Graphics, e: PooledEnemy, 
   if (e.defeated) return;
   if (e.state === 1) {
     drawDashedLine(pg, e.x, e.y + bob, e.lockX, e.lockY, 14, 10, 0xff5a28, 3.6, 0.88, -t * 190);
-    pg.circle(e.x, e.y + bob, 98 + Math.sin(t * 28) * 6).stroke({ width: 2.6, color: 0xffd058, alpha: 0.65 });
+    pg.circle(e.x, e.y + bob, 132 + Math.sin(t * 28) * 8).stroke({ width: 2.8, color: 0xffd058, alpha: 0.65 });
   }
-  drawEnemyArcHp(ag, e.x, e.y + bob, 78, e.hp / Math.max(1, e.maxHp));
+  drawEnemyArcHp(ag, e.x, e.y + bob, 105, e.hp / Math.max(1, e.maxHp));
 }

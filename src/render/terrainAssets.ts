@@ -5,21 +5,19 @@ declare const __APP_VERSION__: string;
 export type SurfaceSwatch = 'water' | 'meadow' | 'canyon' | 'basalt';
 
 export type PropId =
-  | 'pine_cluster' | 'oak_grove' | 'farm_house' | 'stone_boulders'
+  | 'pine_cluster' | 'oak_grove' | 'farm_house'
   | 'mesa_spire' | 'oil_derrick' | 'rail_depot' | 'ruin_arch'
-  | 'lighthouse' | 'cargo_barge' | 'ash_foundry' | 'volcanic_vent';
+  | 'lighthouse' | 'ash_foundry' | 'volcanic_vent';
 
 export const PROP_GRID: Record<PropId, readonly [number, number]> = {
   pine_cluster: [0, 0],
   oak_grove: [1, 0],
   farm_house: [2, 0],
-  stone_boulders: [3, 0],
   mesa_spire: [0, 1],
   oil_derrick: [1, 1],
   rail_depot: [2, 1],
   ruin_arch: [3, 1],
   lighthouse: [0, 2],
-  cargo_barge: [1, 2],
   ash_foundry: [2, 2],
   volcanic_vent: [3, 2]
 };
@@ -34,7 +32,7 @@ const SWATCH_COORDS: Record<SurfaceSwatch, readonly [number, number]> = {
 /**
  * Loads the 3 painted terrain sprite sheets (`surface_sheet`, `props_sheet`, `clouds_sheet`),
  * extracts fast 128x128 surface luminance grain lookup arrays for chunk baking,
- * frames PixiJS textures for cargo barges and painted cumulus clouds,
+ * frames PixiJS textures for painted cumulus clouds,
  * and pre-bakes tinted cloud shadow canvases once at startup.
  */
 export class TerrainAssets {
@@ -43,7 +41,6 @@ export class TerrainAssets {
   private readonly cloudShadowCanvases: HTMLCanvasElement[] = [];
 
   propsImg: HTMLImageElement | null = null;
-  bargeTex: Texture | null = null;
   cloudTex: Texture[] = [];
   cloudShadowTex: Texture[] = [];
   surfacesReady = false;
@@ -51,7 +48,6 @@ export class TerrainAssets {
   cloudsReady = false;
   version = 0;
 
-  private propsBaseTex: Texture | null = null;
   private cloudsBaseTex: Texture | null = null;
 
   constructor() {
@@ -101,9 +97,6 @@ export class TerrainAssets {
 
   private extractProps(img: HTMLImageElement): void {
     this.propsImg = img;
-    const base = Texture.from(img);
-    this.propsBaseTex = base;
-    this.bargeTex = new Texture({ source: base.source, frame: new Rectangle(128, 256, 128, 128) });
     this.propsReady = true;
     this.bumpVersion();
   }
@@ -145,8 +138,6 @@ export class TerrainAssets {
   }
 
   destroy(): void {
-    this.bargeTex?.destroy(false);
-    this.propsBaseTex?.destroy(true);
     for (const t of this.cloudTex) t.destroy(false);
     for (const t of this.cloudShadowTex) t.destroy(true);
     this.cloudsBaseTex?.destroy(true);
